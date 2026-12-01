@@ -46,6 +46,16 @@ const flag = (n) => args.includes(`--${n}`);
 const opt = (n) => (args.find((a) => a.startsWith(`--${n}=`)) || "").split("=")[1];
 const [FOOT, WORK] = args.filter((a) => !a.startsWith("--")).map((p) => path.resolve(p));
 const DRY = flag("dry"), REDO = flag("redo"), FORCE = flag("force") || REDO, CHECK = flag("check"), RESEND = flag("resend");
+// 1 Dec: Meta's developer site kept the owner locked out, so Make.com posts for us. Its scenario starts
+// at a custom webhook (secret MAKE_WEBHOOK_URL) and runs "Instagram for Business: Create a Reel Post"
+// with the video_url and caption we send. --make-test sends a sample so Make can learn the fields.
+const MAKE = (process.env.MAKE_WEBHOOK_URL || "").trim(), MAKE_TEST = flag("make-test");
+async function toMake(body) {
+  const r = await fetch(MAKE, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const text = (await r.text()).slice(0, 200);
+  if (!r.ok) throw new Error(`Make answered ${r.status}: ${text}`);
+  return text;
+}
 // --series=theo posts the daily "Fix Theo" cartoon instead of the rotation (scripts/cartoon/).
 // --series=updown posts the daily "Up or Down" price game (scripts/updown/).
 const SERIES = opt("series") || "";
@@ -440,7 +450,14 @@ try {
     if (!tok && CHECK) throw new Stop("Instagram is not connected yet (no INSTAGRAM_TOKEN secret).");
   }
   const MANUAL = !DRY && !tok;
-  if (MANUAL) log("  Manual mode: Instagram isn't connected, so the video goes to the owner's phone to post by hand.");
+  if (MAKE_TEST) {
+    if (!MAKE) throw new Stop("No MAKE_WEBHOOK_URL secret yet: add it in GitHub, then run this again.");
+    const { data: last } = await db.from("social_posts").select("video_url").eq("kind", "theo").not("video_url", "is", null).order("id", { ascending: false }).limit(1);
+    const answer = await toMake({ video_url: last?.[0]?.video_url || "https://example.com/sample.mp4", caption: "Ledge Desk test: if you can read this in Make, the fields are set up.", day: 0, test: true });
+    throw new Stop(`Sample sent to Make (it answered "${answer}"). Map video_url and caption in the Instagram module.`);
+  }
+  if (MANUAL && MAKE) log("  Make mode: Instagram isn't connected directly, so Make.com will post the Reel.");
+  else if (MANUAL) log("  Manual mode: Instagram isn't connected, so the video goes to the owner's phone to post by hand.");
   if (MANUAL) {
     const { data: done, error: dErr } = await mine(db.from("social_posts").select("id,kind").eq("day", today).in("status", ["posted", "partial"]));
     if (dErr) throw new Error("could not read social_posts: " + dErr.message);
@@ -510,9 +527,19 @@ try {
     stage = "publishing the video page for posting by hand";
     const title = THEO ? `Fix Theo, Day ${theoRun.ep.day} of ${theoRun.ep.of}` : UPDOWN ? udRun.title : null;
     const page = manualPage(kind, n, file, caption, videoUrl, title);
-    await db.from("social_posts").insert({ day: today, slot: THEO ? theoRun.ep.day : SERIES ? 0 : n % ROTATION.length, kind, status: "posted", video_url: videoUrl, caption, permalink: page, error: "Manual mode: sent to the owner's phone to post by hand." });
+    // Make posts it when it can; if Make fails (or there is no public video link) the owner posts by hand as before.
+    let viaMake = null;
+    if (MAKE && videoUrl) {
+      stage = "handing the video to Make";
+      try { viaMake = await toMake({ video_url: videoUrl, caption, day: THEO ? theoRun.ep.day : n, kind, page }); log(`  Make accepted it ("${viaMake}"); it posts the Reel within a minute or two.`); }
+      catch (e) { console.warn("  Make did not take it, so the owner posts by hand: " + e.message); }
+    }
+    await db.from("social_posts").insert({ day: today, slot: THEO ? theoRun.ep.day : SERIES ? 0 : n % ROTATION.length, kind, status: "posted", video_url: videoUrl, caption, permalink: page, error: viaMake !== null ? "Posted through Make.com." : "Manual mode: sent to the owner's phone to post by hand." });
     if (THEO) await theoSave(theoRun.next);
-    const sent = await tellOwner(THEO ? `Fix Theo, Day ${theoRun.ep.day} is ready` : UPDOWN ? "Today's Up or Down is ready" : "Today's Instagram video is ready", `Tap to open the video, then save it. Caption to copy:\n\n${caption}`.slice(0, 3800), videoUrl || page, videoUrl || page);
+    const head = THEO ? `Fix Theo, Day ${theoRun.ep.day}` : UPDOWN ? "Today's Up or Down" : "Today's Instagram video";
+    const sent = viaMake !== null
+      ? await tellOwner(`${head} is going up on Instagram`, `Make.com is posting it now. If it isn't on your profile in 10 minutes, tap to get the video and post it by hand. Caption:\n\n${caption}`.slice(0, 3800), videoUrl || page, videoUrl || page)
+      : await tellOwner(`${head} is ready`, `Tap to open the video, then save it. Caption to copy:\n\n${caption}`.slice(0, 3800), videoUrl || page, videoUrl || page);
     // 20 Nov: GitHub's download failed on the owner's phone, so the tap opens the
     // video itself (public Supabase Storage) and the caption travels in the message.
     log(`Done (manual): ${page}. Notified through ${sent} channel(s).`);

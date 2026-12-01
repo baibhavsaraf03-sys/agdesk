@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: "post (the normal daily episode), votes (enter today's A and B comment counts below), dry (write and draw the next episode without posting or moving the story on), redo (write and draw the latest episode again with the same choice, and send it again), check (test the Instagram connection), resend (send the latest Theo notification again)"
+        description: "post (the normal daily episode), votes (enter today's A and B comment counts below), dry (write and draw the next episode without posting or moving the story on), redo (write and draw the latest episode again with the same choice, and send it again), check (test the Instagram connection), resend (send the latest Theo notification again), maketest (send Make.com a sample so it learns the fields; nothing is posted unless the Make scenario is switched on)"
         default: "post"
         required: true
       votes_a:
@@ -57,6 +57,7 @@ jobs:
       NTFY_TOPIC: ${{ secrets.NTFY_TOPIC || secrets.NFTY_TOPIC || vars.NTFY_TOPIC }}
       NTFY_SERVER: ${{ vars.NTFY_SERVER }}
       NTFY_TOKEN: ${{ secrets.NTFY_TOKEN }}
+      MAKE_WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
       WHAT: ${{ github.event.inputs.what || 'post' }}
       VOICE: kokoro:/tmp/kokoro:${{ vars.THEO_VOICE || 'af_heart' }}
     steps:
@@ -79,6 +80,10 @@ jobs:
           VA: ${{ github.event.inputs.votes_a }}
           VB: ${{ github.event.inputs.votes_b }}
         run: node scripts/reels/post.mjs /tmp/footage /tmp/reel --series=theo --votes-a="$VA" --votes-b="$VB"
+
+      - name: Send Make.com a sample
+        if: env.WHAT == 'maketest'
+        run: node scripts/reels/post.mjs /tmp/footage /tmp/reel --series=theo --make-test
 
       - name: Send the latest notification again
         if: env.WHAT == 'resend'
