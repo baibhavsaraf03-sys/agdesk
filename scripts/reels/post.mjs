@@ -323,10 +323,12 @@ async function theoPrepare(tok) {
       const w = s.vote?.[1] === h.choice ? "b" : "a";
       s = advance(s, w, h.counts || null).state;
     }
-    if ((last.season || 1) === 2 && (s.season || 1) === 1) s = startSeason2(s);
-    s.deskUsed = (state.deskUsed || []).slice(0, -1);
+    // 2 Dec: the latest episode can be a season opener (history entry with start: true). Its
+    // episode is written from the finished season's state, so the new season is not started here.
+    if (!last.start && (last.season || 1) === 2 && (s.season || 1) === 1) s = startSeason2(s);
+    s.deskUsed = last.start ? (state.deskUsed || []).slice() : (state.deskUsed || []).slice(0, -1);
     const winner = s.vote?.[1] === last.choice ? "b" : "a";
-    log(`  Redo: Day ${last.day} again (${last.choice}, ${winner.toUpperCase()}), from the rebuilt Day ${s.day} state`);
+    log(last.start ? `  Redo: Season ${last.season} opener again, from the finished Season ${s.season || 1} state` : `  Redo: Day ${last.day} again (${last.choice}, ${winner.toUpperCase()}), from the rebuilt Day ${s.day} state`);
     const { writeEpisode } = await import("../cartoon/write.mjs");
     const r = await writeEpisode(s, winner, last.counts || null);
     ep = r.episode; next = r.state; caption = r.caption; tags = r.hashtags || [];

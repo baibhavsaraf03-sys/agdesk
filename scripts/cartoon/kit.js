@@ -379,7 +379,8 @@
       const talking = t >= B.voice && t <= B.vend, open = Math.floor(t * 11) % 3 !== 0;
       els.people.forEach((p) => { const me = p.dataset.who === b.who && talking && open; const mo = p.querySelector(".mo"), mc = p.querySelector(".mc"); if (mo) { mo.style.display = me ? "" : "none"; mc.style.display = me ? "none" : ""; } });
       if (els.tag) els.tag.style.transform = `scale(${0.7 + 0.3 * back(lt / 0.2)})`;
-    } else
+    } else if (els.td) window.World.frame(t, lt, D, B);   // 2 Dec: hand-written episodes (S2 day 1) drew a black 3D layer
+    else
     els.punch.style.transform = `scale(${1.07 - 0.07 * ease(lt / 0.28)})`;
     els.people.forEach((p, k) => { p.style.transform = `scale(${p.dataset.sc}) translateY(${Math.sin(t * 2.4 + k * 1.3) * 6}px)`; });
     const blink = (t % 3.3) < 0.12;
