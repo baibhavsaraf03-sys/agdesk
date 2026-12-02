@@ -458,6 +458,12 @@ try {
     const answer = await toMake({ video_url: last?.[0]?.video_url || "https://example.com/sample.mp4", caption: "Ledge Desk test: if you can read this in Make, the fields are set up.", day: 0, test: true });
     throw new Stop(`Sample sent to Make (it answered "${answer}"). Map video_url and caption in the Instagram module.`);
   }
+  // 2 Dec: GitHub's backup schedule fired a day late at 04:59 UTC and posted at 5am. A scheduled
+  // (backup) start never posts before 07:40 London time; the Supabase job and manual runs are unaffected.
+  if (process.env.GITHUB_EVENT_NAME === "schedule") {
+    const [hh, mm] = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date()).split(":").map(Number);
+    if (hh * 60 + mm < 7 * 60 + 40) throw new Stop(`Backup schedule started at ${hh}:${String(mm).padStart(2, "0")} London time, before 07:40. Not posting early.`);
+  }
   if (MANUAL && MAKE) log("  Make mode: Instagram isn't connected directly, so Make.com will post the Reel.");
   else if (MANUAL) log("  Manual mode: Instagram isn't connected, so the video goes to the owner's phone to post by hand.");
   if (MANUAL) {
