@@ -129,7 +129,7 @@ function clean(b) {
 function plainMiddle(f) {
   // Hand-written fallback in dialogue: the coach reads the facts at Theo, Dev and Theo answer with the choice's jokes.
   const r = f.result, out = [], jokes = f.jokes || [];
-  out.push({ who: "coach", scene: "room", say: r.facts[0], cap: "TODAY'S / *MOVE*", face: "worried", pose: "idle" });
+  out.push({ who: "coach", scene: "room", say: r.facts[0], cap: "TODAY'S / *MOVE*", face: "worried", pose: "idle", keep: true });   // 4 Dec: survives the short cut
   out.push({ who: "theo", scene: "room", say: "Okay. But I'm still broke. Spiritually.", cap: "STILL BROKE. / *SPIRITUALLY*", face: "sad", pose: "shrug" });
   out.push({ who: "dev", scene: "dev", say: "Mate, you tip a barista for pouring coffee. You're not broke, you're American.", cap: "NOT BROKE. / *AMERICAN*", face: "shock", pose: "idle", mface: "smug", mpose: "idle" });
   if (jokes[0]) out.push({ who: "dev", scene: "dev", say: jokes[0].say, cap: jokes[0].cap, face: jokes[0].face || "worried", pose: "idle", mface: "smug", mpose: "point" });
@@ -156,12 +156,12 @@ async function aiMiddle(f, last) {
   const plot = PLOT[f.season || 1]?.[f.day];
   const prompt = `${f.season === 2 ? "Season 2, " : ""}Day ${f.day} of ${f.of}. ${note ? "Background for today, use only where it fits the facts: " + note + "\n" : ""}` +
     (plot ? `A scene is added separately where: ${plot.say} Do not repeat it; you may refer to it.\n` : "") +
-    `Yesterday's choice, now happening: ${f.choice.label}.\n` +
+    `Theo's own choice today (he decided it himself, nobody voted): ${f.choice.label}.\n` +
     `Facts you must act out, in order:\n${f.result.facts.map((x) => "- " + x).join("\n")}\n` +
     (f.event ? `Then a surprise: ${f.event.text}${f.event.onCard ? ` His savings could not cover it, so ${money(f.event.onCard)} went on the credit card.` : ""}\n` : "") +
     `Big number for one stat scene: ${f.result.big} (${f.result.small}).\n` +
-    `Write 3 or 4 lines of dialogue (each under 12 words, said at a normal pace: the whole episode should stay under 50 seconds). The first line must not be Theo's (he has just spoken). Each line has who: coach, theo or dev${f.season === 2 || f.day >= 8 ? " (or maya)" : ""}. Never the same speaker twice in a row. Dev speaks at least once, Theo talks back at least once, and Theo insists he is broke at least once even if the figures say he is doing better; Coach or Dev shuts that down with a figure. Mark at most 2 lines loud (yelled), the ones with the biggest reaction; Dev's lines are never loud. Every figure in the facts must be said aloud in some line, by whoever fits. Scenes: room (Theo alone), dev (Theo and Dev; use for every Dev line), stat (big figure card), bank (his balance), receipt (up to 4 lines). Set face and pose for Theo and mface/mpose for Dev. Tell one clear story: what he did, what it changes, how he takes it. Never two stat scenes in a row.\n` +
-    `Do not write an opening, a vote or an ending: those are added separately (the episode opens with Coach yelling at Theo). Do not mention any app, website or brand by name.\n` +
+    `Most viewers have never seen the show, so every line must make sense on its own. Write 2 or 3 lines of dialogue (each under 12 words, said at a normal pace: the whole episode should stay under 35 seconds). The first line must not be Theo's (he has just spoken). Each line has who: coach, theo or dev${f.season === 2 || f.day >= 8 ? " (or maya)" : ""}. Never the same speaker twice in a row. Dev speaks at least once, Theo talks back at least once, and Theo insists he is broke at least once even if the figures say he is doing better; Coach or Dev shuts that down with a figure. Mark at most 2 lines loud (yelled), the ones with the biggest reaction; Dev's lines are never loud. Every figure in the facts must be said aloud in some line, by whoever fits. Scenes: room (Theo alone), dev (Theo and Dev; use for every Dev line), stat (big figure card), bank (his balance), receipt (up to 4 lines). Set face and pose for Theo and mface/mpose for Dev. Tell one clear story: what he did, what it changes, how he takes it. Never two stat scenes in a row.\n` +
+    `Do not write an opening or an ending, and never ask viewers to vote or comment: those are added separately (the episode opens with Coach yelling at Theo). Do not mention any app, website or brand by name.\n` +
     `The ONLY figures you may write: ${[...allowedNumbers(f)].filter((n) => Number(n) > 12 || n.includes(".")).join(", ")} (and small counts up to 12). Never add, subtract or multiply them into new figures.\n` +
     `Ideas for jokes you may use or improve:\n${(f.jokes || []).map((j) => "- " + j.say).join("\n")}` +
     (last ? `\n\nYour last attempt was rejected: ${last.join("; ")}. Fix exactly those problems.` : "");
@@ -174,6 +174,23 @@ async function aiMiddle(f, last) {
   }
   return null;
 }
+
+const FOLLOW = ["Follow to see if he actually listens.", "Follow. He'll need the supervision, mate.", "Follow to see how long this lasts.", "Follow. Tomorrow he'll undo all of it."];
+const COVER_COLORS = ["#c8202f", "#1f7a50", "#2856a8", "#c45f1c", "#6b3fa0", "#b98318", "#0f7c86", "#a0306a"];
+const QUESTIONS = [
+  "What's the dumbest thing you've spent $100 on?",
+  "What subscription are you still paying for and never use?",
+  "What's one thing you refuse to spend money on?",
+  "What did your first paycheck go on?",
+  "What's your most expensive 'I deserve this' purchase?",
+  "What money habit did you pick up from your parents?",
+  "How much is in your savings right now, roughly? No judgement.",
+  "What's the best money advice you've ever been given?",
+  "What do you spend too much on every month?",
+  "What's a cheap thing that made you genuinely happy this year?",
+  "What would you do with an extra $300 a month?",
+  "What's the worst financial decision you made at 23?"
+];
 
 /** Today's Ledge Desk moment: the one planned for today if it fits today's choice, else any unused one that does, else none. */
 function deskFor(season, day, key, used) {
@@ -248,9 +265,10 @@ export async function writeEpisode(state, winner, counts) {
   // Hand-written moments stay; the AI's lines give way so the middle stays short.
   // 27 Nov: trimming used to drop the last AI lines, which were Dev's and Theo's, leaving a
   // coach monologue. Coach lines go first; Dev and Theo keep at least one line each.
-  const cap = desk && plot ? 5 : 4;
+  // 4 Dec (owner: views plateaued): episodes are 25-35 s, so two AI lines plus any hand-written moments.
+  const cap = 2 + (desk ? 1 : 0) + (plot ? 1 : 0);
   while (middle.length > cap) {
-    const free = (b) => b !== desk && b !== plot;
+    const free = (b) => b !== desk && b !== plot && !b.keep;
     const keepOne = (w) => middle.filter((b) => b.who === w).length <= 1;
     let k = middle.findLastIndex((b) => free(b) && b.who === "coach");
     if (k < 0) k = middle.findLastIndex((b) => free(b) && !(b.who === "dev" && keepOne("dev")) && !(b.who === "theo" && keepOne("theo")));
@@ -270,11 +288,14 @@ export async function writeEpisode(state, winner, counts) {
     : f.card > 0 && lo < 60
       ? { say: `THEO! You still owe $${f.card} on that card!`, cap: `YOU OWE / *$${f.card}*`, stamp: "STILL OWES" }
       : { say: `THEO! You have $${lo} a month. Why the dry ramen?!`, cap: `*$${lo}* A MONTH. / DRY RAMEN?!`, stamp: "NOT BROKE" };
-  const opening = [{ who: "coach", loud: true, scene: duo ? "couple" : "room", face: "shock", pose: "shrug", mface: "worried", mpose: "idle", ...hook }];
+  const hookFace = ["shock", "worried", "sad", "smug", "shock", "worried"][f.day % 6];
+  const opening = [{ who: "coach", loud: true, scene: duo ? "couple" : "room", face: hookFace, pose: f.day % 2 ? "shrug" : "point", mface: "worried", mpose: "idle", ...hook }];
   const pct = tot > 0 ? Math.round(100 * (c.letter === "A" ? counts.a : counts.b) / tot) : 0;
   opening.push(tot >= 20
     ? { who: "theo", scene: "stat", say: `Relax! ${pct}% of you voted ${c.letter}. ${c.label}.`, cap: `*${pct}%* VOTED / *${c.letter}*`, big: `${pct}%`, small: `VOTED ${c.letter}`, bg: "green" }
-    : { who: "theo", scene: duo ? "couple" : "room", say: `Relax! ${tot > 0 ? "You voted" : "I picked"} ${c.letter}: ${c.label.toLowerCase()}.`, cap: `DAY ${f.day}: / *${c.letter}*`, face: "smug", pose: "point", mface: "happy", mpose: "idle" });
+    : tot > 0
+      ? { who: "theo", scene: duo ? "couple" : "room", say: `Relax! You voted ${c.letter}: ${c.label.toLowerCase()}.`, cap: `YOU VOTED / *${c.letter}*`, face: "smug", pose: "point", mface: "happy", mpose: "idle" }
+      : { who: "theo", scene: duo ? "couple" : "room", say: `Relax! I've decided. ${c.label}.`, cap: `HIS PLAN: / *${c.label.toUpperCase()}*`, face: "smug", pose: "point", mface: "happy", mpose: "idle" });
 
   const status = [lo >= 0
     ? { who: "coach", scene: "stat", say: `$${lo} left every month. You. Are not. Broke.`, cap: `*$${lo}* LEFT / NOT BROKE`, big: `$${lo}`, small: "LEFT EACH MONTH", bg: "green" }
@@ -292,12 +313,19 @@ export async function writeEpisode(state, winner, counts) {
     tail.push({ who: "coach", loud: true, scene: duo ? "couple" : "room", say: `Tomorrow is the finale! Last move: ${f.next[0].label.toLowerCase()}!`, cap: "TOMORROW: / *FINALE*", face: "worried", pose: "idle", mface: "happy", mpose: "idle" });
     tail.push({ who: "dev", scene: "end", say: "Follow, or he goes back to ramen.", cap: "FOLLOW / FOR THE *FINALE*" });
   } else {
-    const [va, vb] = f.next;
-    tail.push({ who: "coach", loud: true, scene: "vote", say: `Tomorrow! A, or B? Comment NOW!`, q: `DAY ${f.day + 1}: YOU DECIDE`, a: va.label.toUpperCase(), b: vb.label.toUpperCase(), cap: "COMMENT / *A* OR *B*" });
+    // 4 Dec: no vote card (nobody commented, so it showed an empty room); the ending is a reason to follow.
+    tail.push({ who: "dev", scene: duo ? "couple" : "dev", say: FOLLOW[f.day % FOLLOW.length], cap: "FOLLOW / *FIX THEO*", face: "worried", pose: "idle", mface: "smug", mpose: "idle" });
   }
-  const episode = { series: "Fix Theo", format: "coach", season, day: f.day, of: f.of, score: f.score, cur: "$", food: "Takeout", writer,
+  // Cover (4 Dec, owner: every video's first frame looked the same on the profile): the first
+  // second carries today's own headline figure on its own colour, and Make uses it as the cover.
+  const epNo = (season === 2 ? 14 : 0) + f.day;
+  const cover = { label: `FIX THEO · EP ${epNo}`, big: f.result.big, small: f.result.small, color: COVER_COLORS[epNo % COVER_COLORS.length] };
+  const episode = { series: "Fix Theo", format: "coach", season, day: f.day, of: f.of, score: f.score, cur: "$", food: "Takeout", writer, cover,
     facts: f.result.facts, beats: [...opening, ...middle, ...status, ...tail] };
-  const base = mid?.caption?.trim() || `Day ${f.day} of ${duo ? "Theo and Maya" : "fixing Theo"}: ${c.label.toLowerCase()}. ${f.result.facts.slice(1, 3).join(" ")}`;
-  const caption = base.replace(/\s*Comment A or B for tomorrow\.?/i, "") + (finale || f.next.length < 2 ? "" : "\n\nComment A or B for tomorrow.");
-  return { episode, state: next, caption, hashtags: mid?.hashtags || [] };
+  // Caption (4 Dec): a first line that works for a stranger, the day's facts, one question anyone can
+  // answer from their own life, and a comment for the owner to pin. No vote, few hashtags.
+  const q = QUESTIONS[epNo % QUESTIONS.length];
+  const caption = `${f.result.facts[0]} ${f.result.facts.slice(1, 3).join(" ")}`.trim() + `\n\n${q}`;
+  const pinned = `Theo's move today: ${c.label.toLowerCase()}. ${QUESTIONS[(epNo + 5) % QUESTIONS.length]}`;
+  return { episode, state: next, caption, pinned, hashtags: [] };
 }

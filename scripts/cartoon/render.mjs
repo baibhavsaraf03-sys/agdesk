@@ -64,6 +64,14 @@ html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:#000}
 .sketch .cap.loud .hi{background:linear-gradient(transparent 55%,#1d1b18 55%,#1d1b18 92%,transparent 92%);color:#ffd23f}
 .cap.loud{color:#ff4d5e}
 ${TD ? "#gl{position:absolute;inset:0;width:1080px;height:1920px}" : ""}
+/* Cover (4 Dec): kept inside the middle 3:4 so the profile grid crop shows all of it. */
+#cover{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,rgba(0,0,0,.15) 0%,rgba(0,0,0,.62) 32%,rgba(0,0,0,.62) 70%,rgba(0,0,0,.15) 100%)}
+#cover .cv-in{text-align:center;transform:rotate(-3deg);margin-top:-40px}
+#cover .cv-label{display:inline-block;font-family:'Permanent Marker';font-size:52px;color:#1d1b18;background:#f4eddc;padding:8px 28px 0;margin-bottom:26px;box-shadow:0 8px 0 rgba(0,0,0,.3)}
+#cover .cv-big{font-family:'Luckiest Guy';font-size:250px;line-height:1;color:#fff;background:var(--cv);padding:40px 50px 10px;margin:0 40px;
+  -webkit-text-stroke:14px #14131b;paint-order:stroke fill;box-shadow:0 16px 0 rgba(0,0,0,.35);border-radius:6px;white-space:nowrap}
+#cover .cv-small{display:inline-block;margin-top:30px;font-family:'Permanent Marker';font-size:68px;color:#1d1b18;background:#ffd23f;padding:8px 30px 0;box-shadow:0 8px 0 rgba(0,0,0,.3);max-width:900px}
 </style>${TD ? `<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>` : ""}</head><body class="${STYLE === "sketch" || TD ? "sketch" : ""} ${TD ? "td" : ""}">${TD ? `<canvas id="gl" width="1080" height="1920"></canvas>` : ""}<div id="stage"></div><div id="paper"></div>
 <svg width="0" height="0" style="position:absolute">${[0, 1, 2].map((k) => `<filter id="boil${k}" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="turbulence" baseFrequency="0.018" numOctaves="2" seed="${k * 11 + 3}" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>`).join("")}</svg>
 <script>${fs.readFileSync(path.join(here, "kit.js"), "utf8")}</script>

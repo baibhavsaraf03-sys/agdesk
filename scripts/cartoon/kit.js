@@ -314,7 +314,18 @@
 
   /* ---------- timeline ---------- */
   let EP = null, TL = null, cur = -1, els = {};
-  window.setup = (ep, tl) => { EP = ep; TL = tl; };
+  window.setup = (ep, tl) => {
+    EP = ep; TL = tl;
+    // Cover (4 Dec): the first second shows the episode's own headline on its own colour, fully
+    // drawn at t=0, so the profile grid stops looking like the same video over and over.
+    if (ep.cover) {
+      const esc = (x) => String(x || "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+      const el = document.createElement("div"); el.id = "cover";
+      el.style.setProperty("--cv", ep.cover.color || "#c8202f");
+      el.innerHTML = `<div class="cv-in"><div class="cv-label">${esc(ep.cover.label)}</div><div class="cv-big">${esc(ep.cover.big)}</div><div class="cv-small">${esc(ep.cover.small)}</div></div>`;
+      document.body.appendChild(el);
+    }
+  };
   const ease = (x) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
   const back = (x) => { x = Math.min(1, Math.max(0, x)); const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 
@@ -372,9 +383,10 @@
         const amp = 26 * Math.max(0.15, 1 - lt / 0.9);
         dx = amp * Math.sin(t * 83.1) * Math.cos(t * 37.7); dy = amp * Math.sin(t * 71.3 + 1.7); rot = 1.4 * Math.sin(t * 59.9) * Math.max(0, 1 - lt / 0.9);
       } else sc += 0.08 * (1 - ease(lt / 0.22));
-      if (els.td) { window.World.frame(t, lt, D, B); els.punch.style.transform = B.loud ? `translate(${dx * 0.5}px,${dy * 0.5}px) rotate(${rot}deg)` : ""; }
-      else { els.punch.style.transformOrigin = `${ox}px ${oy}px`; els.punch.style.transform = `translate(${dx}px,${dy}px) rotate(${rot}deg) scale(${sc})`; }
-      if (els.flash) els.flash.style.opacity = B.loud ? Math.max(0, 0.9 - lt / 0.3) + 0.12 * (Math.sin(t * 30) > 0.6 ? 1 : 0) * (lt < 1 ? 1 : 0) : 0;
+      // 4 Dec: no shake, no tilt, no flicker (viewers found it hard to watch); a yell is a soft red edge that fades.
+      if (els.td) { window.World.frame(t, lt, D, B); els.punch.style.transform = ""; }
+      else { els.punch.style.transformOrigin = `${ox}px ${oy}px`; els.punch.style.transform = `scale(${1.1 + 0.04 * (lt / D)})`; }
+      if (els.flash) els.flash.style.opacity = B.loud ? 0.35 * Math.max(0, 1 - lt / 0.6) : 0;
       // Mouths move only while their owner is speaking.
       const talking = t >= B.voice && t <= B.vend, open = Math.floor(t * 11) % 3 !== 0;
       els.people.forEach((p) => { const me = p.dataset.who === b.who && talking && open; const mo = p.querySelector(".mo"), mc = p.querySelector(".mc"); if (mo) { mo.style.display = me ? "" : "none"; mc.style.display = me ? "none" : ""; } });
@@ -395,6 +407,8 @@
     if (els.line) els.line.setAttribute("stroke-dashoffset", String(1 - ease((lt - 0.3) / Math.max(0.8, D * 0.6))));
     if (els.newLine) { const a = (lt - 0.2) / 0.3; els.newLine.style.opacity = Math.min(1, Math.max(0, a)); els.newLine.setAttribute("transform", `translate(${60 * (1 - ease(a))} 0)`); }
     els.opts.forEach((o, k) => { const a = (lt - 0.6 - k * 1.1) / 0.3; o.style.opacity = Math.min(1, Math.max(0, a * 1.5)); o.style.transform = `scale(${0.7 + 0.3 * back(a)})`; });
+    const cv = document.getElementById("cover");
+    if (cv) { const o = t < 1.1 ? 1 : Math.max(0, 1 - (t - 1.1) / 0.3); cv.style.opacity = o; cv.style.display = o > 0 ? "" : "none"; document.getElementById("cap").style.visibility = o > 0.4 ? "hidden" : ""; }
     // caption: one chunk at a time, popping in
     let c = -1;
     B.chunks.forEach((ch, k) => { if (t >= ch.t) c = k; });

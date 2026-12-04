@@ -233,22 +233,20 @@ window.World = {
       const ps = w === "theo" ? b.pose || "idle" : b.mpose || "idle";
       pose(PEOPLE[w], ps, face, me && mouthOpen, t, i * 1.7, me && B.loud);
     });
-    // Camera: close-up on whoever talks; the coach's lines are seen from his side, looking down at Theo.
+    // Camera (4 Dec, viewers found the shaking and tilted angles hard to watch): steady, eye-level,
+    // nearly straight on. A slow gentle push-in on the speaker; a yell gets a soft, quick lean-in, no shake.
     const k = cast.indexOf(b.who), duo = cast.length === 2;
     const target = new THREE.Vector3(), pos = new THREE.Vector3();
+    const push = Math.min(1, lt / Math.max(D, 0.001));
     if (k >= 0) {
       const p = PEOPLE[b.who].position, side = duo ? (k ? -1 : 1) : 0;
-      target.set(p.x, 3.15, p.z); pos.set(p.x + side * 1.6, 3.6, p.z + 5.6 - 0.5 * (lt / D));
+      target.set(p.x, 3.15, p.z); pos.set(p.x + side * 0.45, 3.3, p.z + 5.8 - 0.25 * push);
     } else if (cast.length) {
       const p = PEOPLE[cast[0]].position;
-      target.set(duo ? 0 : p.x, 2.9, p.z); pos.set(duo ? 0 : p.x - 0.7, 5.0 - 0.3 * (lt / D), p.z + (duo ? 8.4 : 7.0) - 1.0 * (lt / D));
-    } else { target.set(0, 3, 0); pos.set(0, 4, 9); }
+      target.set(duo ? 0 : p.x, 3.0, p.z); pos.set(duo ? 0 : p.x, 3.4, p.z + (duo ? 8.4 : 7.0) - 0.3 * push);
+    } else { target.set(0, 3, 0); pos.set(0, 3.6, 9); }
     let fov = 38;
-    if (B.loud) {
-      const a = Math.max(0.12, 1 - lt / 0.9);
-      pos.x += 0.12 * a * Math.sin(t * 83); pos.y += 0.1 * a * Math.sin(t * 71 + 1.7);
-      fov -= 9 * (1 - Math.min(1, lt / 0.35));   // a snap zoom on the yell
-    } else fov += 3 * (1 - Math.min(1, lt / 0.25));
+    if (B.loud) fov -= 3 * Math.min(1, lt / 0.4);
     camera.fov = fov; camera.updateProjectionMatrix();
     camera.position.copy(pos); camera.lookAt(target);
     renderer.render(scene, camera);

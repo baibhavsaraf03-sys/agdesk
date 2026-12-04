@@ -310,7 +310,7 @@ async function theoPrepare(tok) {
   const { START, ACTIONS } = await import("../cartoon/theo.mjs");
   const { data: row } = await db.from("social_tokens").select("token").eq("name", "theo_state").maybeSingle();
   let state = row ? JSON.parse(row.token) : null;
-  let ep, next, caption, tags = [];
+  let ep, next, caption, tags = [], pinned = "";
   if (REDO && state?.history?.length) {
     // advance() is deterministic, so replaying the history from START gives the
     // state the latest episode was written from. Season 1 day 1 is hand-written.
@@ -331,7 +331,7 @@ async function theoPrepare(tok) {
     log(last.start ? `  Redo: Season ${last.season} opener again, from the finished Season ${s.season || 1} state` : `  Redo: Day ${last.day} again (${last.choice}, ${winner.toUpperCase()}), from the rebuilt Day ${s.day} state`);
     const { writeEpisode } = await import("../cartoon/write.mjs");
     const r = await writeEpisode(s, winner, last.counts || null);
-    ep = r.episode; next = r.state; caption = r.caption; tags = r.hashtags || [];
+    ep = r.episode; next = r.state; caption = r.caption; tags = r.hashtags || []; pinned = r.pinned || "";
     log(`  Day ${ep.day}: ${ep.beats.length} beats, middle written by ${ep.writer}`);
     ep.beats.forEach((b) => log(`    [${b.scene}${b.who ? " " + b.who : ""}${b.loud ? " LOUD" : ""}] ${b.say}  |  ${b.cap}${b.stamp ? "  |  stamp " + b.stamp : ""}`));
     state = null;
@@ -354,18 +354,22 @@ async function theoPrepare(tok) {
       counts = null;
       const [ka, kb] = state.vote || [];
       const A = state.season === 2 ? (await import("../cartoon/theo.mjs")).ACTIONS2 : ACTIONS;
-      winner = (A[kb]?.points || 0) > (A[ka]?.points || 0) ? "b" : "a";
+      // 4 Dec: nobody comments yet, so Theo decides for himself, and he gets it wrong two days in
+      // three (better story than always picking the sensible option). Deterministic, so redo agrees.
+      const better = (A[kb]?.points || 0) > (A[ka]?.points || 0) ? "b" : "a";
+      winner = (state.day + 1) % 3 === 0 ? better : better === "a" ? "b" : "a";
     }
     const { writeEpisode } = await import("../cartoon/write.mjs");
     const r = await writeEpisode(state, winner, counts);
-    ep = r.episode; next = r.state; caption = r.caption; tags = r.hashtags || [];
+    ep = r.episode; next = r.state; caption = r.caption; tags = r.hashtags || []; pinned = r.pinned || "";
     log(`  Day ${ep.day}: ${ep.beats.length} beats, middle written by ${ep.writer}`);
     ep.beats.forEach((b) => log(`    [${b.scene}${b.who ? " " + b.who : ""}${b.loud ? " LOUD" : ""}] ${b.say}  |  ${b.cap}${b.stamp ? "  |  stamp " + b.stamp : ""}`));
   }
   // The daily market game, folded into Theo (24 Nov: Theo reels get about ten
   // times the views of the stand-alone Up or Down videos). The question is the
   // hook in the first seconds; the answer comes just before the vote.
-  try {
+  // 4 Dec: off by default (episodes are 25-35 s now); THEO_GAME=1 brings it back.
+  if (process.env.THEO_GAME === "1") try {
     const { today: pickToday } = await import("../updown/data.mjs");
     const w = await pickToday();
     const name = w.market.name.replace(/^The /, "the "), Name = w.market.name;
@@ -391,9 +395,12 @@ async function theoPrepare(tok) {
   fs.writeFileSync(epFile, JSON.stringify(ep, null, 2));
   execFileSync("node", [path.join(CARTOON, "render.mjs"), epFile, WORK], { stdio: "inherit" });
   const file = path.join(WORK, `fix-theo-day-${String(ep.day).padStart(2, "0")}.mp4`);
-  const full = finishCaption(caption, ["fixtheo", "budgeting", "debtfree", "creditcard", "brokeLife", "moneytips", ...tags]);
+  // 4 Dec: four hashtags, not twelve; the question in the caption stays the last thing read before them.
+  const full = ep.cover ? `${caption.trim()}\n\nEducational, not financial advice.\n\n#fixtheo #personalfinance #budgeting #moneytips`.slice(0, 2150)
+    : finishCaption(caption, ["fixtheo", "budgeting", "debtfree", "creditcard", "brokeLife", "moneytips", ...tags]);
   fs.writeFileSync(path.join(WORK, "caption.txt"), full);
-  return { ep, next, caption: full, file };
+  if (pinned) fs.writeFileSync(path.join(WORK, "pinned.txt"), pinned);
+  return { ep, next, caption: full, file, pinned };
 }
 async function theoSave(next) {
   const { error } = await db.from("social_tokens").upsert({ name: "theo_state", token: JSON.stringify(next), refreshed_at: new Date().toISOString() });
@@ -459,10 +466,10 @@ try {
     throw new Stop(`Sample sent to Make (it answered "${answer}"). Map video_url and caption in the Instagram module.`);
   }
   // 2 Dec: GitHub's backup schedule fired a day late at 04:59 UTC and posted at 5am. A scheduled
-  // (backup) start never posts before 07:40 London time; the Supabase job and manual runs are unaffected.
+  // (backup) start never posts before 13:15 London time (the post moved to 13:30 on 4 Dec); the Supabase job and manual runs are unaffected.
   if (process.env.GITHUB_EVENT_NAME === "schedule") {
     const [hh, mm] = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date()).split(":").map(Number);
-    if (hh * 60 + mm < 7 * 60 + 40) throw new Stop(`Backup schedule started at ${hh}:${String(mm).padStart(2, "0")} London time, before 07:40. Not posting early.`);
+    if (hh * 60 + mm < 13 * 60 + 15) throw new Stop(`Backup schedule started at ${hh}:${String(mm).padStart(2, "0")} London time, before 13:15. Not posting early.`);
   }
   if (MANUAL && MAKE) log("  Make mode: Instagram isn't connected directly, so Make.com will post the Reel.");
   else if (MANUAL) log("  Manual mode: Instagram isn't connected, so the video goes to the owner's phone to post by hand.");
@@ -544,10 +551,12 @@ try {
     }
     await db.from("social_posts").insert({ day: today, slot: THEO ? theoRun.ep.day : SERIES ? 0 : n % ROTATION.length, kind, status: "posted", video_url: videoUrl, caption, permalink: page, error: viaMake !== null ? "Posted through Make.com." : "Manual mode: sent to the owner's phone to post by hand." });
     if (THEO) await theoSave(theoRun.next);
+    // 4 Dec: a ready-to-paste first comment for the owner to post and pin.
+    const pin = THEO && theoRun.pinned ? `Comment this on the Reel and pin it:\n${theoRun.pinned}\n\n` : "";
     const head = THEO ? `Fix Theo, Day ${theoRun.ep.day}` : UPDOWN ? "Today's Up or Down" : "Today's Instagram video";
     const sent = viaMake !== null
-      ? await tellOwner(`${head} is going up on Instagram`, `Make.com is posting it now. If it isn't on your profile in 10 minutes, tap to get the video and post it by hand. Caption:\n\n${caption}`.slice(0, 3800), videoUrl || page, videoUrl || page)
-      : await tellOwner(`${head} is ready`, `Tap to open the video, then save it. Caption to copy:\n\n${caption}`.slice(0, 3800), videoUrl || page, videoUrl || page);
+      ? await tellOwner(`${head} is going up on Instagram`, `${pin}Make.com is posting it now. If it isn't on your profile in 10 minutes, tap to get the video and post it by hand. Caption:\n\n${caption}`.slice(0, 3800), videoUrl || page, videoUrl || page)
+      : await tellOwner(`${head} is ready`, `${pin}Tap to open the video, then save it. Caption to copy:\n\n${caption}`.slice(0, 3800), videoUrl || page, videoUrl || page);
     // 20 Nov: GitHub's download failed on the owner's phone, so the tap opens the
     // video itself (public Supabase Storage) and the caption travels in the message.
     log(`Done (manual): ${page}. Notified through ${sent} channel(s).`);
@@ -558,7 +567,7 @@ try {
   record = { day: today, slot: THEO ? theoRun.ep.day : SERIES ? 0 : n % ROTATION.length, kind, status: "failed", video_url: videoUrl, caption };
 
   stage = "publishing the Reel";
-  const reelId = await publish(me.user_id || me.id, tok, { media_type: "REELS", video_url: videoUrl, caption, share_to_feed: "true", thumb_offset: THEO ? "1200" : UPDOWN ? "800" : "4000" }, "Reel");
+  const reelId = await publish(me.user_id || me.id, tok, { media_type: "REELS", video_url: videoUrl, caption, share_to_feed: "true", thumb_offset: THEO ? "300" : UPDOWN ? "800" : "4000" }, "Reel");
   record.reel_id = reelId;
   try { record.permalink = (await ig("GET", `/${reelId}`, { fields: "permalink" }, tok)).permalink || null; } catch { /* not essential */ }
   record.status = "partial";
