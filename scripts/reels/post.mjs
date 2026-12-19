@@ -314,11 +314,12 @@ async function theoPrepare(tok) {
   if (REDO && state?.history?.length) {
     // advance() is deterministic, so replaying the history from START gives the
     // state the latest episode was written from. Season 1 day 1 is hand-written.
-    const { advance, startSeason2 } = await import("../cartoon/theo.mjs");
+    const { advance, startSeason2, startSeason3 } = await import("../cartoon/theo.mjs");
     const hist = state.history, last = hist[hist.length - 1];
     let s = JSON.parse(JSON.stringify(START)); s.history = s.history || [];
     for (const h of hist.slice(0, -1)) {
       if ((h.season || 1) === 2 && (s.season || 1) === 1) s = startSeason2(s);
+      if ((h.season || 1) === 3 && (s.season || 1) === 2) s = startSeason3(s);
       if (h.day <= s.day && (h.season || 1) === (s.season || 1)) continue;
       const w = s.vote?.[1] === h.choice ? "b" : "a";
       s = advance(s, w, h.counts || null).state;
@@ -326,6 +327,7 @@ async function theoPrepare(tok) {
     // 2 Dec: the latest episode can be a season opener (history entry with start: true). Its
     // episode is written from the finished season's state, so the new season is not started here.
     if (!last.start && (last.season || 1) === 2 && (s.season || 1) === 1) s = startSeason2(s);
+    if (!last.start && (last.season || 1) === 3 && (s.season || 1) === 2) s = startSeason3(s);
     s.deskUsed = last.start ? (state.deskUsed || []).slice() : (state.deskUsed || []).slice(0, -1);
     const winner = s.vote?.[1] === last.choice ? "b" : "a";
     log(last.start ? `  Redo: Season ${last.season} opener again, from the finished Season ${s.season || 1} state` : `  Redo: Day ${last.day} again (${last.choice}, ${winner.toUpperCase()}), from the rebuilt Day ${s.day} state`);
@@ -341,7 +343,12 @@ async function theoPrepare(tok) {
     ep = JSON.parse(fs.readFileSync(path.join(CARTOON, "episodes", "theo-001.json"), "utf8"));
     next = START; caption = DAY1_CAPTION;
   } else {
-    if (state.season === 2 && state.day >= state.of) throw new Stop("Fix Theo season 2 is finished. Nothing to post.");
+    // 19 Dec: Season 3 is open-ended. It only stops when its planned days (PAIRS3) run out, and the
+    // owner hears about it, five days ahead and again on the day, instead of it going quiet.
+    if (state.season === 3 && !(state.vote || []).length) {
+      await tellOwner("Fix Theo has run out of planned episodes", "Season 3 used every day in its plan, so nothing was posted today. Ask Claude to write the next arc (scripts/cartoon/theo.mjs PAIRS3 and story.mjs NOTES[3]).");
+      throw new Stop("Fix Theo season 3 has no planned days left. Nothing to post.");
+    }
     let counts = await voteCounts(tok), winner;
     if (!counts) {
       // Votes entered by hand (Actions -> Fix Theo -> what: votes) while comments can't be read.
@@ -353,7 +360,8 @@ async function theoPrepare(tok) {
     else {
       counts = null;
       const [ka, kb] = state.vote || [];
-      const A = state.season === 2 ? (await import("../cartoon/theo.mjs")).ACTIONS2 : ACTIONS;
+      const T = await import("../cartoon/theo.mjs");
+      const A = state.season === 3 ? T.ACTIONS3 : state.season === 2 ? T.ACTIONS2 : ACTIONS;
       // 4 Dec: nobody comments yet, so Theo decides for himself, and he gets it wrong two days in
       // three (better story than always picking the sensible option). Deterministic, so redo agrees.
       const better = (A[kb]?.points || 0) > (A[ka]?.points || 0) ? "b" : "a";
@@ -400,7 +408,13 @@ async function theoPrepare(tok) {
     : finishCaption(caption, ["fixtheo", "budgeting", "debtfree", "creditcard", "brokeLife", "moneytips", ...tags]);
   fs.writeFileSync(path.join(WORK, "caption.txt"), full);
   if (pinned) fs.writeFileSync(path.join(WORK, "pinned.txt"), pinned);
-  return { ep, next, caption: full, file, pinned };
+  let planNote = "";
+  if (next?.season === 3) {
+    const { PAIRS3 } = await import("../cartoon/theo.mjs");
+    const left = (next.vote || []).length ? PAIRS3.length - next.day + 1 : 0;
+    if (left <= 5) planNote = `Heads up: Fix Theo has ${left} planned episode${left === 1 ? "" : "s"} left. Ask Claude for the next arc.\n\n`;
+  }
+  return { ep, next, caption: full, file, pinned, planNote };
 }
 async function theoSave(next) {
   const { error } = await db.from("social_tokens").upsert({ name: "theo_state", token: JSON.stringify(next), refreshed_at: new Date().toISOString() });
@@ -552,7 +566,7 @@ try {
     await db.from("social_posts").insert({ day: today, slot: THEO ? theoRun.ep.day : SERIES ? 0 : n % ROTATION.length, kind, status: "posted", video_url: videoUrl, caption, permalink: page, error: viaMake !== null ? "Posted through Make.com." : "Manual mode: sent to the owner's phone to post by hand." });
     if (THEO) await theoSave(theoRun.next);
     // 4 Dec: a ready-to-paste first comment for the owner to post and pin.
-    const pin = THEO && theoRun.pinned ? `Comment this on the Reel and pin it:\n${theoRun.pinned}\n\n` : "";
+    const pin = (THEO && theoRun.planNote ? theoRun.planNote : "") + (THEO && theoRun.pinned ? `Comment this on the Reel and pin it:\n${theoRun.pinned}\n\n` : "");
     const head = THEO ? `Fix Theo, Day ${theoRun.ep.day}` : UPDOWN ? "Today's Up or Down" : "Today's Instagram video";
     const sent = viaMake !== null
       ? await tellOwner(`${head} is going up on Instagram`, `${pin}Make.com is posting it now. If it isn't on your profile in 10 minutes, tap to get the video and post it by hand. Caption:\n\n${caption}`.slice(0, 3800), videoUrl || page, videoUrl || page)

@@ -16,7 +16,7 @@
  * (coach, theo, dev, maya) and may be `loud`. The first beat is always the coach yelling the
  * day's most damning figure at him, written by code.
  */
-import { advance, money, ACTIONS, startSeason2, s2Intro, leftover } from "./theo.mjs";
+import { advance, money, ACTIONS, startSeason2, s2Intro, startSeason3, s3Intro, leftover } from "./theo.mjs";
 import { NOTES, DESK, PLOT } from "./story.mjs";
 import { geminiJson, groqJson, GEMINI_FEED_MODEL, GROQ_FEED_MODELS } from "../../lib/providers.mjs";
 
@@ -75,7 +75,7 @@ function allowedNumbers(f) {
 function check(beats, f) {
   const ok = allowedNumbers(f), problems = [];
   if (!Array.isArray(beats) || beats.length < 3 || beats.length > 6) problems.push(`need 3 to 5 beats, got ${beats?.length}`);
-  const mayaIn = f.season === 2 || f.day >= 8;
+  const mayaIn = (f.season || 1) >= 2 || f.day >= 8;
   (beats || []).forEach((b, i) => {
     if (!SCENES.includes(b.scene) || (!mayaIn && (b.scene === "couple" || b.scene === "maya"))) problems.push(`beat ${i + 1}: scene ${b.scene} not allowed today`);
     if (AD.test([b.say, b.cap, b.stamp].join(" "))) problems.push(`beat ${i + 1}: do not mention Ledge Desk, apps, downloads or sign-ups (that scene is added separately)`);
@@ -128,39 +128,40 @@ function clean(b) {
 
 function plainMiddle(f) {
   // Hand-written fallback in dialogue: the coach reads the facts at Theo, Dev and Theo answer with the choice's jokes.
+  // 19 Dec: the fact that carries the day's headline figure is kept too (it used to be cut, so the
+  // figure on the cover was never said), and the choice's own joke comes before the stock lines.
   const r = f.result, out = [], jokes = f.jokes || [];
   out.push({ who: "coach", scene: "room", say: r.facts[0], cap: "TODAY'S / *MOVE*", face: "worried", pose: "idle", keep: true });   // 4 Dec: survives the short cut
+  const bigNums = nums(r.big);
+  const rest = r.facts.slice(1, 4);
+  const k = rest.findIndex((x) => nums(x).some((n) => bigNums.includes(n)));
+  if (k >= 0) out.push({ who: "coach", scene: "stat", say: rest[k], cap: `*${r.big}*`, big: r.big, small: r.small, bg: "green", keep: true });
+  if (jokes[0]) out.push({ who: "dev", scene: "dev", say: jokes[0].say, cap: jokes[0].cap, face: jokes[0].face || "worried", pose: "idle", mface: "smug", mpose: "point" });
   out.push({ who: "theo", scene: "room", say: "Okay. But I'm still broke. Spiritually.", cap: "STILL BROKE. / *SPIRITUALLY*", face: "sad", pose: "shrug" });
   out.push({ who: "dev", scene: "dev", say: "Mate, you tip a barista for pouring coffee. You're not broke, you're American.", cap: "NOT BROKE. / *AMERICAN*", face: "shock", pose: "idle", mface: "smug", mpose: "idle" });
-  if (jokes[0]) out.push({ who: "dev", scene: "dev", say: jokes[0].say, cap: jokes[0].cap, face: jokes[0].face || "worried", pose: "idle", mface: "smug", mpose: "point" });
-  const bigNums = nums(r.big);
-  let statDone = false;
-  r.facts.slice(1, 4).forEach((x) => {
-    const say = x;
-    if (!statDone && nums(x).some((n) => bigNums.includes(n))) { statDone = true; out.push({ who: "coach", scene: "stat", say, cap: `*${r.big}*`, big: r.big, small: r.small, bg: "green" }); }
-    else out.push({ who: "coach", scene: "room", say, cap: "LISTEN / *THEO*", face: "shock", pose: "shrug" });
-  });
+  rest.forEach((x, i) => { if (i !== k) out.push({ who: "coach", scene: "room", say: x, cap: "LISTEN / *THEO*", face: "shock", pose: "shrug" }); });
   if (f.event) out.push({ who: "dev", loud: false, scene: "dev", say: "Mate. " + f.event.text, cap: "AND THEN / *THIS*", face: "shock", pose: "shrug", mface: "shock", mpose: "point", stamp: "PLOT TWIST" });
-  return out.slice(0, 5);
+  return out.slice(0, 6);
 }
 
 async function aiMiddle(f, last) {
   const system = "You write short, loud, funny dialogue for a cartoon money series on Instagram called Fix Theo. It must hold a scrolling viewer's attention line by line. " +
     "Theo is 23, lives in the US, sells phones, and is slowly getting better with money, but he is convinced he is broke and acts it: dry ramen, 'I can't afford joy', refusing to check his balance, calling himself broke even when the figures say otherwise. That belief is the running joke. " +
     "Coach is an off-screen voice who roasts Theo and talks to him directly as 'you'; he yells when Theo does something silly. Dev is Theo's English roommate, the cool one: calm, unbothered, never shouts, says little, calls Theo 'mate', and lands dry British one-liners that catch Theo out, often with a dig at something American that Theo will defend (tipping, imperial units, 'soccer', huge portions, dinner at 5pm, the price of healthcare). Playful, never cruel, no insults about where anyone is from. Theo argues back, badly. " +
-    (f.season === 2 || f.day >= 8 ? "Maya is 24, a nurse, organised, saves 15% of every paycheck, but has a 2am online shopping habit; she and Theo are " + (f.season === 2 ? "a couple making money decisions together. Use scene 'couple' for both of them and set mface/mpose for Maya. " : "getting to know each other. ") : "") +
+    ((f.season || 1) >= 2 || f.day >= 8 ? "Maya is 24, a nurse, organised, saves 15% of every paycheck, but has a 2am online shopping habit; she and Theo are " + ((f.season || 1) >= 2 ? "a couple making money decisions together. Use scene 'couple' for both of them and set mface/mpose for Maya. " : "getting to know each other. ") : "") +
+    (f.season === 3 ? "Season 3: Maya's family is Indian-American, and her cousin Anjali is getting married in Jaipur, India, with four days of events (mehndi, sangeet, the wedding, the reception). Theo's 19-year-old brother is Leo. Treat the family and the traditions warmly and accurately: the jokes are about Theo's budget, nerves and enthusiasm, never about the culture, the country or anyone's background. " : "") +
     "Tone: fast, relatable and funny, people talking over each other, a roast in most lines " +
     "(a stamp like 'BOLD MOVE' or 'STILL BROKE'). Never cruel, nothing about his looks, no swearing, no real brand names, no advice to buy or sell any investment. " +
     "Use ONLY the figures given in the facts, written in digits. Do not invent any other number, percentage or date.";
   const note = NOTES[f.season || 1]?.[f.day];
   const plot = PLOT[f.season || 1]?.[f.day];
-  const prompt = `${f.season === 2 ? "Season 2, " : ""}Day ${f.day} of ${f.of}. ${note ? "Background for today, use only where it fits the facts: " + note + "\n" : ""}` +
+  const prompt = `${(f.season || 1) >= 2 ? `Season ${f.season}, ` : ""}Day ${f.day} of ${f.of}. ${note ? "Background for today, use only where it fits the facts: " + note + "\n" : ""}` +
     (plot ? `A scene is added separately where: ${plot.say} Do not repeat it; you may refer to it.\n` : "") +
     `Theo's own choice today (he decided it himself, nobody voted): ${f.choice.label}.\n` +
     `Facts you must act out, in order:\n${f.result.facts.map((x) => "- " + x).join("\n")}\n` +
     (f.event ? `Then a surprise: ${f.event.text}${f.event.onCard ? ` His savings could not cover it, so ${money(f.event.onCard)} went on the credit card.` : ""}\n` : "") +
     `Big number for one stat scene: ${f.result.big} (${f.result.small}).\n` +
-    `Most viewers have never seen the show, so every line must make sense on its own. Write 2 or 3 lines of dialogue (each under 12 words, said at a normal pace: the whole episode should stay under 35 seconds). The first line must not be Theo's (he has just spoken). Each line has who: coach, theo or dev${f.season === 2 || f.day >= 8 ? " (or maya)" : ""}. Never the same speaker twice in a row. Dev speaks at least once, Theo talks back at least once, and Theo insists he is broke at least once even if the figures say he is doing better; Coach or Dev shuts that down with a figure. Mark at most 2 lines loud (yelled), the ones with the biggest reaction; Dev's lines are never loud. Every figure in the facts must be said aloud in some line, by whoever fits. Scenes: room (Theo alone), dev (Theo and Dev; use for every Dev line), stat (big figure card), bank (his balance), receipt (up to 4 lines). Set face and pose for Theo and mface/mpose for Dev. Tell one clear story: what he did, what it changes, how he takes it. Never two stat scenes in a row.\n` +
+    `Most viewers have never seen the show, so every line must make sense on its own. Write 2 or 3 lines of dialogue (each under 12 words, said at a normal pace: the whole episode should stay under 35 seconds). The first line must not be Theo's (he has just spoken). Each line has who: coach, theo or dev${(f.season || 1) >= 2 || f.day >= 8 ? " (or maya)" : ""}. Never the same speaker twice in a row. Dev speaks at least once, Theo talks back at least once, and Theo insists he is broke at least once even if the figures say he is doing better; Coach or Dev shuts that down with a figure. Mark at most 2 lines loud (yelled), the ones with the biggest reaction; Dev's lines are never loud. Every figure in the facts must be said aloud in some line, by whoever fits. Scenes: room (Theo alone), dev (Theo and Dev; use for every Dev line), stat (big figure card), bank (his balance), receipt (up to 4 lines). Set face and pose for Theo and mface/mpose for Dev. Tell one clear story: what he did, what it changes, how he takes it. Never two stat scenes in a row.\n` +
     `Do not write an opening or an ending, and never ask viewers to vote or comment: those are added separately (the episode opens with Coach yelling at Theo). Do not mention any app, website or brand by name.\n` +
     `The ONLY figures you may write: ${[...allowedNumbers(f)].filter((n) => Number(n) > 12 || n.includes(".")).join(", ")} (and small counts up to 12). Never add, subtract or multiply them into new figures.\n` +
     `Ideas for jokes you may use or improve:\n${(f.jokes || []).map((j) => "- " + j.say).join("\n")}` +
@@ -224,6 +225,28 @@ function season2Intro(s1) {
 }
 const INTRO = {};
 
+/** Season 3, day 1: family, trips and the wedding ahead. Written by hand; no vote card (4 Dec). */
+function season3Intro(s2) {
+  const s = startSeason3(s2), r = s3Intro(s), lo = Math.round(leftover(s));
+  const beats = [
+    { who: "coach", loud: true, scene: "couple", say: "Season three! Theo and Maya have a plan. Now life tests it.", cap: "SEASON *3*", face: "happy", pose: "wave", mface: "smug", mpose: "idle", stamp: "SEASON 3" },
+    lo >= 0
+      ? { who: "coach", scene: "stat", say: `They have $${lo} left over every month.`, cap: `*$${lo}* / EVERY MONTH`, big: `$${lo}`, small: "LEFT EACH MONTH", bg: "green" }
+      : { who: "coach", loud: true, scene: "stat", say: `They are $${-lo} short every month!`, cap: `*$${-lo}* SHORT / EVERY MONTH`, big: `-$${-lo}`, small: "EACH MONTH", bg: "red" },
+    { who: "theo", scene: "couple", say: lo >= 0 ? "Which means nothing can go wrong. Right?" : "Which is fine. It's fine. Nothing else can go wrong. Right?", cap: "NOTHING CAN / GO *WRONG*", face: "smug", pose: "point", mface: "worried", mpose: "idle" },
+    { who: "coach", scene: "couple", say: "The holidays. Maya's parents. Your brother Leo.", cap: "THE *FAMILY*", face: "worried", pose: "shrug", mface: "happy", mpose: "idle" },
+    { who: "maya", scene: "couple", say: "And my cousin Anjali's wedding. In Jaipur. In March.", cap: "A WEDDING IN / *JAIPUR*", face: "shock", pose: "shrug", mface: "happy", mpose: "wave" },
+    { who: "coach", scene: "stat", say: "Four days of events. About 400 guests.", cap: "*400* GUESTS", big: "400", small: "GUESTS. FOUR DAYS.", bg: "navy" },
+    { who: "dev", scene: "dev", say: "Mate. You're going to have to dance.", cap: "YOU'LL HAVE / TO *DANCE*", face: "shock", pose: "shrug", mface: "smug", mpose: "idle", stamp: "OH NO" },
+    { who: "dev", scene: "end", say: "Follow to see if he survives it.", cap: "FOLLOW / *FIX THEO*" }
+  ];
+  const cover = { label: "FIX THEO · SEASON 3", big: "S3", small: "FAMILY. TRIPS. A WEDDING.", color: COVER_COLORS[3] };
+  const episode = { series: "Fix Theo", format: "coach", season: 3, day: 1, of: s.of, score: s.score, cur: "$", food: "Takeout", writer: "hand", cover, facts: r.facts, beats };
+  const caption = `Season 3 of Fix Theo. Theo and Maya have ${lo >= 0 ? `$${lo} left over a month` : `a $${-lo} monthly gap to close`} and a plan. Now comes the expensive part of life: the holidays with family, Theo's little brother, and Maya's cousin's wedding in Jaipur, India, in March. Four days of events, about 400 guests, and Theo has to dance.\n\nWhat's the most expensive family event you've been to?`;
+  const pinned = "Season 3 starts now: holidays, family, and a wedding in Jaipur. What should Theo budget for first?";
+  return { episode, state: s, caption, pinned, hashtags: [] };
+}
+
 /**
  * state: the saved state; winner: "a" | "b"; counts: {a, b} from comments or null.
  * Returns { episode, state, caption }. After the Season 1 finale, the next call
@@ -234,8 +257,9 @@ export async function writeEpisode(state, winner, counts) {
     INTRO.ACTIONS2 = (await import("./theo.mjs")).ACTIONS2;
     return season2Intro(state);
   }
+  if (state.season === 2 && state.day >= state.of) return season3Intro(state);
   const { state: next, facts: f } = advance(state, winner, counts);
-  const season = f.season || 1, duo = season === 2;
+  const season = f.season || 1, duo = season >= 2, open = season === 3;
   let mid = null, why = null, writer = "plain";
   for (let attempt = 0; attempt < 3 && !mid; attempt++) {
     const o = await aiMiddle(f, why);
@@ -266,7 +290,7 @@ export async function writeEpisode(state, winner, counts) {
   // 27 Nov: trimming used to drop the last AI lines, which were Dev's and Theo's, leaving a
   // coach monologue. Coach lines go first; Dev and Theo keep at least one line each.
   // 4 Dec (owner: views plateaued): episodes are 25-35 s, so two AI lines plus any hand-written moments.
-  const cap = 2 + (desk ? 1 : 0) + (plot ? 1 : 0);
+  const cap = 2 + (desk ? 1 : 0) + (plot ? 1 : 0) + (mid ? 0 : 1);   // the plain script keeps its two facts plus one line
   while (middle.length > cap) {
     const free = (b) => b !== desk && b !== plot && !b.keep;
     const keepOne = (w) => middle.filter((b) => b.who === w).length <= 1;
@@ -300,7 +324,7 @@ export async function writeEpisode(state, winner, counts) {
   const status = [lo >= 0
     ? { who: "coach", scene: "stat", say: `$${lo} left every month. You. Are not. Broke.`, cap: `*$${lo}* LEFT / NOT BROKE`, big: `$${lo}`, small: "LEFT EACH MONTH", bg: "green" }
     : { who: "coach", loud: true, scene: "stat", say: `And you are STILL $${-lo} short every month!`, cap: `STILL *$${-lo}* / SHORT`, big: `-$${-lo}`, small: "LEFT EACH MONTH", bg: "red" }];
-  const finale = f.day >= f.of || f.next.length === 0;
+  const finale = !open && (f.day >= f.of || f.next.length === 0);
   const tail = [];
   if (finale && !duo) {
     tail.push({ who: "coach", scene: "room", say: `Fourteen days ago you had $4.12. Your money score is ${f.score} percent.`, cap: `MONEY SCORE / *${f.score}%*`, face: "happy", pose: "wave" });
@@ -309,7 +333,7 @@ export async function writeEpisode(state, winner, counts) {
   } else if (finale) {
     tail.push({ who: "coach", scene: "couple", say: `Ten episodes. Shared bills, a plan, money working for you. Score: ${f.score} percent.`, cap: `MONEY SCORE / *${f.score}%*`, face: "happy", pose: "wave", mface: "happy", mpose: "wave" });
     tail.push({ who: "coach", scene: "end", say: "That's season two. Thanks for fixing Theo with us.", cap: "THANK / *YOU*" });
-  } else if (f.next.length === 1) {
+  } else if (!open && f.next.length === 1) {
     tail.push({ who: "coach", loud: true, scene: duo ? "couple" : "room", say: `Tomorrow is the finale! Last move: ${f.next[0].label.toLowerCase()}!`, cap: "TOMORROW: / *FINALE*", face: "worried", pose: "idle", mface: "happy", mpose: "idle" });
     tail.push({ who: "dev", scene: "end", say: "Follow, or he goes back to ramen.", cap: "FOLLOW / FOR THE *FINALE*" });
   } else {
@@ -318,7 +342,7 @@ export async function writeEpisode(state, winner, counts) {
   }
   // Cover (4 Dec, owner: every video's first frame looked the same on the profile): the first
   // second carries today's own headline figure on its own colour, and Make uses it as the cover.
-  const epNo = (season === 2 ? 14 : 0) + f.day;
+  const epNo = (season === 3 ? 24 : season === 2 ? 14 : 0) + f.day;
   const cover = { label: `FIX THEO · EP ${epNo}`, big: f.result.big, small: f.result.small, color: COVER_COLORS[epNo % COVER_COLORS.length] };
   const episode = { series: "Fix Theo", format: "coach", season, day: f.day, of: f.of, score: f.score, cur: "$", food: "Takeout", writer, cover,
     facts: f.result.facts, beats: [...opening, ...middle, ...status, ...tail] };

@@ -231,12 +231,13 @@ export function nextVote(s) {
  */
 export function advance(state, winner, counts = null) {
   const s = JSON.parse(JSON.stringify(state));
-  const S2 = s.season === 2;
+  const S2 = (s.season || 1) >= 2, S3 = s.season === 3;   // S2: any couple season
   const [ka, kb] = s.vote;
   const key = winner === "b" && kb ? kb : ka;
-  const act = (S2 ? ACTIONS2 : ACTIONS)[key];
+  const BOOK = S3 ? ACTIONS3 : S2 ? ACTIONS2 : ACTIONS;
+  const act = BOOK[key];
   const res = act.apply(s);
-  (S2 ? (s.done2 = s.done2 || []) : s.done).push(key);
+  (S3 ? (s.done3 = s.done3 || []) : S2 ? (s.done2 = s.done2 || []) : s.done).push(key);
   s.day += 1;
   s.score = Math.min(97, s.score + (S2 ? Math.ceil(act.points / 2) : act.points));
   let event = null;
@@ -251,7 +252,7 @@ export function advance(state, winner, counts = null) {
     } else s.savings += -event.cost;
   }
   const lo = leftover(s);
-  s.vote = S2 ? (PAIRS2[s.day - 1] || []) : nextVote(s);
+  s.vote = S3 ? (PAIRS3[s.day - 1] || []) : S2 ? (PAIRS2[s.day - 1] || []) : nextVote(s);
   const choice = { key, label: act.label, letter: winner === "b" ? "B" : "A", counts };
   s.history.push({ season: s.season || 1, day: s.day, choice: key, counts, event: event?.key || null });
   return {
@@ -260,7 +261,7 @@ export function advance(state, winner, counts = null) {
       day: s.day, of: s.of, score: s.score, choice, result: res, event,
       leftover: Math.round(lo), card: Math.round(s.card), savings: Math.round(s.savings),
       season: s.season || 1, jokes: act.jokes || [],
-      next: s.vote.map((k) => ({ key: k, label: (S2 ? ACTIONS2 : ACTIONS)[k].label })),
+      next: s.vote.map((k) => ({ key: k, label: BOOK[k].label })),
       monthlyInterest: Math.round(monthlyInterest(s))
     }
   };
@@ -423,3 +424,186 @@ export const s2Intro = (s) => ({
     `She takes home $${MAYA.income.toLocaleString("en-US")} a month and saves 15% of every paycheck.`,
     `She has $${MAYA.loans.toLocaleString("en-US")} of student loans at 5.5%, and one weakness: online shopping at 2am.`,
     `Theo now has $${Math.round(leftover(s))} left over each month and a money score of ${s.score}%.`] });
+
+/* ---------------- Season 3: family, trips and a big Indian wedding (open-ended) ---------------- */
+// 19 Dec (owner: "get creative, plan out a family and vacations ... maybe even a massive Indian
+// wedding", open-ended). Arcs: the holidays with Maya's parents and Theo's brother; the run-up to
+// Maya's cousin Anjali's wedding in Jaipur in March; the wedding week; spring back home. Every
+// figure is worked out here. One-off costs come out of savings first; whatever savings can't
+// cover goes on the credit card at 24.9%, as in Season 1. When few days are left in PAIRS3,
+// post.mjs tells the owner to ask for the next arc; nothing stops silently.
+
+const spend = (s, cost) => {
+  const fromSavings = Math.min(Math.max(s.savings, 0), cost);
+  s.savings = r2(s.savings - fromSavings);
+  const onCard = r2(cost - fromSavings);
+  s.card = r2((s.card || 0) + onCard);
+  return onCard;
+};
+const paidLine = (onCard) => onCard > 0 ? `Savings could not cover all of it, so $${Math.round(onCard)} went on the credit card at 24.9%.` : "It all came out of savings, nothing on the card.";
+const oneOff = (s, cost, factsBefore, big, small) => { const oc = spend(s, cost); return { big, small, facts: [...factsBefore, paidLine(oc)] }; };
+
+export const ACTIONS3 = {
+  // Arc 1: the holidays
+  host_parents: { label: "Host Maya's parents at home", points: 5,
+    jokes: [{ say: "Theo cooks for Maya's dad. Maya's dad asks for seconds. Theo nearly cries.", cap: "HE ASKED FOR / *SECONDS*", face: "happy", pose: "wave", stamp: "APPROVED" }],
+    apply(s) { return oneOff(s, 180, ["Maya's parents visit for three days over the holidays.", "Theo and Maya cook three dinners at home, and the groceries come to $180.", "Three restaurant dinners for four would have been about $420, so cooking saved $240."], "$240", "SAVED BY COOKING"); } },
+  dinner_out: { label: "Take them out every night", points: 1,
+    jokes: [{ say: "Theo insists on paying every night. Maya's dad lets him. Every night.", cap: "EVERY / *NIGHT*", face: "worried", pose: "shrug", stamp: "OUCH" }],
+    apply(s) { return oneOff(s, 420, ["Maya's parents visit for three days over the holidays.", "Theo takes everyone out to dinner all three nights, about $140 a night for four.", "That comes to $420, against about $180 for cooking at home."], "$420", "THREE DINNERS OUT"); } },
+  gifts_small: { label: "Small, thoughtful gifts", points: 5,
+    jokes: [{ say: "Theo frames a photo for Maya's mum. She puts it on the mantelpiece, above the expensive stuff.", cap: "ABOVE THE / *EXPENSIVE STUFF*", face: "smug", pose: "point" }],
+    apply(s) { return oneOff(s, 150, ["Theo and Maya have 6 family gifts to buy.", "They set $25 a gift, $150 in all, and make most of it personal.", "Buying $75 gifts would have cost $450."], "$150", "FOR SIX GIFTS"); } },
+  gifts_big: { label: "Big gifts for everyone", points: 1,
+    jokes: [{ say: "Theo buys Maya's dad a gadget. Maya's dad already owns two.", cap: "HE OWNS / *TWO*", face: "shock", pose: "shrug", stamp: "OOPS" }],
+    apply(s) { return oneOff(s, 450, ["Theo and Maya have 6 family gifts to buy.", "Theo goes big: $75 a gift, $450 in all.", "Small $25 gifts would have cost $150."], "$450", "ON GIFTS"); } },
+  help_brother: { label: "Help his brother fix it cheaper", points: 6,
+    jokes: [{ say: "Theo watches a repair video with his brother. They fix it. Mostly.", cap: "THEY FIXED IT. / *MOSTLY*", face: "smug", pose: "point" }],
+    apply(s) { return oneOff(s, 150, ["Theo's 19-year-old brother Leo needs $400 to fix his car.", "Theo finds a used part, they do the work together, and the repair comes to $150.", "Theo pays the $150 as a gift, so there is no loan hanging over them."], "$150", "INSTEAD OF $400"); } },
+  lend_brother: { label: "Lend his brother $400", points: 2,
+    jokes: [{ say: "Leo promises to pay him back by spring. Leo has said this before.", cap: "BY *SPRING* / APPARENTLY", face: "worried", pose: "shrug", stamp: "SURE, LEO" }],
+    apply(s) { return oneOff(s, 400, ["Theo's 19-year-old brother Leo needs $400 to fix his car.", "Theo lends him the full $400 and Leo promises to pay it back by spring.", "Until then, the $400 is gone from Theo's money."], "$400", "LENT TO LEO"); } },
+  wedding_fund: { label: "Open a wedding fund", points: 6,
+    jokes: [{ say: "They name the savings account 'Jaipur or bust'. Maya picked the name.", cap: "*JAIPUR* / OR BUST", face: "happy", pose: "wave" }],
+    apply(s) { s.monthly = (s.monthly || 0) + 300; s.savings = r2(s.savings + 300); return { big: "$300/MO", small: "INTO THE WEDDING FUND", facts: ["Maya's cousin Anjali is getting married in Jaipur, India, in March, and they are both invited.", "Theo and Maya open a wedding fund and put in $300 a month, starting today.", "Three months of that is $900 by the time they fly."] }; } },
+  wing_it: { label: "Wing it until March", points: 1,
+    jokes: [{ say: "Theo says March is ages away. It is eleven weeks away.", cap: "*AGES* AWAY", face: "smug", pose: "shrug", stamp: "IT IS NOT" }],
+    apply(s) { return { big: "$0", small: "SAVED FOR THE TRIP", facts: ["Maya's cousin Anjali is getting married in Jaipur, India, in March, and they are both invited.", "Theo decides there is plenty of time and saves nothing for it yet.", "The trip is about 11 weeks away."] }; } },
+  // Arc 2: getting ready
+  flights_now: { label: "Book the flights now", points: 6,
+    jokes: [{ say: "Theo books the flights and immediately checks the price again. It went up. He feels like a genius.", cap: "HE FEELS LIKE / A *GENIUS*", face: "smug", pose: "point", stamp: "GENIUS" }],
+    apply(s) { return oneOff(s, 2300, ["Return flights to Jaipur, via Delhi, are $1,150 each if they book now.", "They book both seats: $2,300.", "Waiting for a deal is a gamble: fares this close to wedding season often climb."], "$2,300", "TWO RETURN FLIGHTS"); } },
+  flights_wait: { label: "Wait for a cheaper fare", points: 1,
+    jokes: [{ say: "Theo refreshes the fare every morning for a week. It only goes one way.", cap: "ONLY ONE / *WAY*", face: "shock", pose: "shrug", stamp: "UP" }],
+    apply(s) { return oneOff(s, 2780, ["Theo waits a week for the fare to drop. It goes from $1,150 to $1,390 a seat.", "Two seats now cost $2,780.", "Waiting cost them $480."], "$480", "COST OF WAITING"); } },
+  rent_outfits: { label: "Borrow and rent the outfits", points: 5,
+    jokes: [{ say: "Maya's aunt lends Theo a sherwani. It fits. The aunt takes credit for his whole personality.", cap: "IT *FITS*", face: "happy", pose: "wave" }],
+    apply(s) { return oneOff(s, 180, ["The wedding has four events, and each needs its own outfit.", "Maya's aunt lends them most of the outfits, and they rent the rest for $180.", "Buying everything new was quoted at $1,100."], "$180", "FOR FOUR OUTFITS EACH"); } },
+  buy_outfits: { label: "Buy all-new outfits", points: 1,
+    jokes: [{ say: "Theo tries on a gold sherwani and refuses to take it off. He wears it to buy groceries.", cap: "HE WEARS IT TO / *THE SHOP*", face: "smug", pose: "wave", stamp: "ROYALTY" }],
+    apply(s) { return oneOff(s, 1100, ["The wedding has four events, and each needs its own outfit.", "Theo and Maya buy everything new: $1,100.", "Borrowing and renting would have cost about $180."], "$1,100", "ON OUTFITS"); } },
+  gift_251: { label: "A $251 gift envelope", points: 5,
+    jokes: [{ say: "Maya explains the extra dollar is for luck. Theo asks if he can have an extra dollar too.", cap: "THE *EXTRA* / DOLLAR", face: "happy", pose: "shrug" }],
+    apply(s) { return oneOff(s, 251, ["At many Indian weddings, guests give money in an envelope, and the amount ends in a 1 for luck.", "Theo and Maya give $251 from the two of them, the amount Maya's family suggested.", "It fits their budget and the tradition."], "$251", "IN THE ENVELOPE"); } },
+  gift_1001: { label: "A $1,001 gift envelope", points: 1,
+    jokes: [{ say: "Theo wants to impress Maya's family. Maya's family is impressed. His budget is not.", cap: "THE BUDGET IS / *NOT*", face: "worried", pose: "shrug", stamp: "GENEROUS" }],
+    apply(s) { return oneOff(s, 1001, ["At many Indian weddings, guests give money in an envelope, and the amount ends in a 1 for luck.", "Theo wants to impress Maya's family and gives $1,001.", "Maya's family had suggested $251."], "$1,001", "IN THE ENVELOPE"); } },
+  dance_free: { label: "Learn the dance from videos", points: 5,
+    jokes: [{ say: "Theo practises the sangeet dance in the kitchen. Dev films it. For evidence.", cap: "FOR *EVIDENCE*", face: "happy", pose: "wave", stamp: "VIRAL" }],
+    apply(s) { return { big: "$0", small: "FOR DANCE LESSONS", facts: ["The cousins are doing a group dance at the sangeet, the music night before the wedding, and Theo is in it.", "He learns it from free videos and practises every evening for two weeks.", "Four group classes would have cost $200."] }; } },
+  dance_class: { label: "Pay for dance classes", points: 3,
+    jokes: [{ say: "The dance teacher calls Theo enthusiastic. Theo knows that is a polite word.", cap: "*ENTHUSIASTIC*", face: "worried", pose: "shrug" }],
+    apply(s) { return oneOff(s, 200, ["The cousins are doing a group dance at the sangeet, the music night before the wedding, and Theo is in it.", "He books four group classes for $200.", "Free videos and practice would have cost nothing."], "$200", "DANCE CLASSES"); } },
+  esim: { label: "A travel eSIM", points: 5,
+    jokes: [{ say: "Theo sells phones for a living. He finally reads the small print on his own.", cap: "HE READ THE / *SMALL PRINT*", face: "smug", pose: "point" }],
+    apply(s) { return oneOff(s, 50, ["They need phone data for 10 days in India.", "Two travel eSIMs cost $25 each, $50 in all.", "Their carrier's day pass is $12 a day each, which would be $240."], "$190", "SAVED ON DATA"); } },
+  day_pass: { label: "The carrier's day pass", points: 1,
+    jokes: [{ say: "Theo sells phones. Theo did not check his own plan. Dev is delighted.", cap: "HE SELLS / *PHONES*", face: "shock", pose: "shrug", stamp: "IRONIC" }],
+    apply(s) { return oneOff(s, 240, ["They need phone data for 10 days in India.", "They switch on their carrier's day pass: $12 a day each, $240 in all.", "Two travel eSIMs would have cost $50."], "$240", "ON PHONE DATA"); } },
+  no_fee_card: { label: "Use a no-foreign-fee card", points: 5,
+    jokes: [{ say: "Theo is suspicious of a card with no catch. He reads the terms twice. There is no catch.", cap: "NO *CATCH*", face: "smug", pose: "point" }],
+    apply(s) { return { big: "$0", small: "IN EXCHANGE FEES", facts: ["They plan to spend about $800 in India.", "They use a debit card with no foreign transaction fee and take cash from bank machines there.", "An airport exchange kiosk would have kept about 7%, roughly $56."] }; } },
+  airport_cash: { label: "Change cash at the airport", points: 1,
+    jokes: [{ say: "The kiosk smiles at Theo. The kiosk always smiles.", cap: "THE KIOSK / *SMILES*", face: "worried", pose: "shrug", stamp: "GOTCHA" }],
+    apply(s) { return oneOff(s, 56, ["They plan to spend about $800 in India.", "Theo changes it all at an airport kiosk, which keeps about 7%.", "That is about $56 lost before they have even landed."], "$56", "LOST TO THE KIOSK"); } },
+  insurance: { label: "Buy travel insurance", points: 4,
+    jokes: [{ say: "Theo reads the policy out loud on the plane. Maya puts her headphones in.", cap: "*HEADPHONES* IN", face: "happy", pose: "point" }],
+    apply(s) { return oneOff(s, 96, ["Travel insurance for both of them for the trip costs $96.", "It covers medical care abroad, cancellations and lost bags.", "A lost bag alone can cost hundreds to replace."], "$96", "COVERED"); } },
+  no_insurance: { label: "Skip the insurance", points: 1,
+    jokes: [{ say: "Theo says nothing ever happens to his luggage. His luggage hears him.", cap: "THE LUGGAGE / *HEARD HIM*", face: "smug", pose: "shrug", stamp: "FAMOUS LAST WORDS" }],
+    apply(s) { return oneOff(s, 230, ["Theo skips the $96 travel insurance.", "His bag goes missing for two days and he has to buy clothes and a charger in Delhi.", "That costs $230, and nothing pays him back."], "$230", "LOST BAG"); } },
+  // Arc 3: the wedding week in Jaipur
+  bazaar_cap: { label: "Set a $100 bazaar budget", points: 5,
+    jokes: [{ say: "Maya's cousins teach Theo to bargain. He bargains for a scarf, then pays the first price anyway.", cap: "THE *FIRST* PRICE", face: "happy", pose: "shrug" }],
+    apply(s) { return oneOff(s, 100, ["Mehndi day: the women get henna, and the family goes shopping in Jaipur's old bazaars.", "Theo and Maya give themselves $100 for gifts and souvenirs and stop there.", "Theo's first list came to about $260."], "$100", "BAZAAR BUDGET"); } },
+  bazaar_free: { label: "No limit at the bazaar", points: 1,
+    jokes: [{ say: "Theo buys six scarves, a lamp and a carved elephant. He does not know why he bought the elephant.", cap: "THE *ELEPHANT*", face: "shock", pose: "shrug", stamp: "WHY" }],
+    apply(s) { return oneOff(s, 260, ["Mehndi day: the women get henna, and the family goes shopping in Jaipur's old bazaars.", "Theo sets no limit and spends $260 on gifts and souvenirs.", "A $100 budget would have covered the gifts that mattered."], "$260", "AT THE BAZAAR"); } },
+  rides_app: { label: "Auto-rickshaws by app", points: 5,
+    jokes: [{ say: "Theo rides an auto-rickshaw for the first time and narrates it like a theme park.", cap: "*THEME PARK* MODE", face: "happy", pose: "wave" }],
+    apply(s) { return oneOff(s, 36, ["For the four days of events they need to get across the city.", "They book auto-rickshaws through an app, about $3 a ride, $36 in all.", "The hotel car would have been $35 a day, $140."], "$104", "SAVED ON RIDES"); } },
+  hotel_car: { label: "Hire the hotel car", points: 2,
+    jokes: [{ say: "The driver knows every uncle at the wedding. Theo is now friends with the driver.", cap: "BEST FRIENDS / WITH THE *DRIVER*", face: "happy", pose: "point" }],
+    apply(s) { return oneOff(s, 140, ["For the four days of events they need to get across the city.", "Theo hires the hotel car: $35 a day, $140 in all.", "App auto-rickshaws would have been about $36."], "$140", "ON THE HOTEL CAR"); } },
+  taj_train: { label: "Take the train to the Taj Mahal", points: 5,
+    jokes: [{ say: "Theo sees the Taj Mahal and goes quiet for the first time in his life.", cap: "HE WENT / *QUIET*", face: "happy", pose: "idle", stamp: "SPEECHLESS" }],
+    apply(s) { return oneOff(s, 80, ["On the free day they visit the Taj Mahal in Agra.", "They take the express train, about $40 each return, $80 for both.", "A private car for the day was quoted at $170."], "$80", "TO SEE THE TAJ"); } },
+  taj_car: { label: "Hire a private car to Agra", points: 2,
+    jokes: [{ say: "Theo sleeps the whole drive to Agra and the whole drive back. Expensive nap.", cap: "EXPENSIVE / *NAP*", face: "smug", pose: "shrug", stamp: "ZZZ" }],
+    apply(s) { return oneOff(s, 170, ["On the free day they visit the Taj Mahal in Agra.", "Theo hires a private car for the day: $170.", "The express train would have been about $80 for both."], "$170", "TO SEE THE TAJ"); } },
+  family_rooms: { label: "Stay in the family's room block", points: 5,
+    jokes: [{ say: "Theo's room is next to six uncles. He knows all their opinions on cricket now.", cap: "OPINIONS ON / *CRICKET*", face: "worried", pose: "shrug" }],
+    apply(s) { return oneOff(s, 220, ["Anjali's family has a block of hotel rooms at about $55 a night.", "Theo and Maya take one for the 4 nights: $220.", "The suite Theo wanted was $160 a night, $640."], "$220", "FOUR NIGHTS"); } },
+  suite: { label: "Upgrade to a suite", points: 1,
+    jokes: [{ say: "Theo has a suite. He spends every night at the wedding anyway.", cap: "NEVER *THERE*", face: "smug", pose: "wave", stamp: "WORTH IT?" }],
+    apply(s) { return oneOff(s, 640, ["Anjali's family has a block of hotel rooms at about $55 a night.", "Theo upgrades to a suite for the 4 nights: $160 a night, $640.", "The family rooms would have been $220."], "$640", "FOUR NIGHTS"); } },
+  shawl_small: { label: "A simple gift for Maya's grandmother", points: 5,
+    jokes: [{ say: "Maya's grandmother wears Theo's shawl to the reception. Theo is now her favourite. Maya is annoyed.", cap: "THE *FAVOURITE*", face: "happy", pose: "wave", stamp: "FAVOURITE" }],
+    apply(s) { return oneOff(s, 60, ["Theo meets Maya's grandmother, who has wanted to meet him for a year.", "He brings her a $60 wool shawl he chose with Maya.", "The designer one he nearly bought was $250."], "$60", "THE SHAWL"); } },
+  shawl_big: { label: "A designer gift for Maya's grandmother", points: 2,
+    jokes: [{ say: "Maya's grandmother loves the shawl and asks how much it was. Theo lies. She knows.", cap: "SHE *KNOWS*", face: "worried", pose: "shrug", stamp: "BUSTED" }],
+    apply(s) { return oneOff(s, 250, ["Theo meets Maya's grandmother, who has wanted to meet him for a year.", "He buys her a $250 designer shawl.", "A simple one would have been $60."], "$250", "THE SHAWL"); } },
+  pay_full: { label: "Pay the trip off fast", points: 6,
+    jokes: [{ say: "Theo sets up the payments on the plane home. He tells the flight attendant.", cap: "HE TOLD THE / *ATTENDANT*", face: "smug", pose: "point", stamp: "PROUD" }],
+    apply(s) {
+      const was = Math.round(s.card); const pay = Math.min(was, Math.max(0, Math.round(s.savings)));
+      s.savings = r2(s.savings - pay); s.card = r2(s.card - pay);
+      const left = Math.round(s.card);
+      if (left <= 0) return { big: money(pay), small: "PAID OFF", facts: [`The trip is over, and the credit card shows $${was}.`, `Theo pays off all $${pay} from savings right away.`, "The card is back to zero, so no interest at 24.9%."] };
+      s.cardExtra = (s.cardExtra || 0) + 250; s.promo = null;
+      const p = payoff(s.card, s.apr, s.cardExtra);
+      return { big: `${p.months} MONTHS`, small: "TO CLEAR THE CARD", facts: [`The trip is over, and the credit card shows $${was}.`, pay > 0 ? `Theo puts $${pay} of savings towards it, leaving $${left}.` : `There are no savings left to put towards it, so all $${left} is still on the card.`, `He adds $250 a month on top of the minimum, which clears it in ${p.months} months, with about $${p.interest} of interest.`] };
+    } },
+  pay_minimum: { label: "Pay the minimum for now", points: 1,
+    jokes: [{ say: "Theo pays the minimum and calls it a strategy. The coach calls it something else.", cap: "A *STRATEGY*", face: "smug", pose: "shrug", stamp: "NOPE" }],
+    apply(s) { const was = Math.round(s.card); const i = Math.round(s.card * 0.249 / 12); return { big: money(i) + "/MO", small: "IN INTEREST", facts: [`The trip is over, and the credit card shows $${was}.`, "Theo pays only the minimum and keeps his savings where they are.", `At 24.9%, that balance costs about $${i} a month in interest.`] }; } },
+  // Arc 4: spring at home
+  refill_fund: { label: "Refill the emergency fund first", points: 6,
+    jokes: [{ say: "Maya makes a chart of the fund filling up. Theo checks it more than social media.", cap: "BETTER THAN / *SOCIAL MEDIA*", face: "happy", pose: "point" }],
+    apply(s) { s.monthly = Math.max(0, (s.monthly || 0) - 300) + 200; return { big: "$200/MO", small: "BACK INTO SAVINGS", facts: ["The wedding fund is done, so the $300 a month it took is free again.", "They put $200 a month of it straight back into the emergency fund.", "The other $100 a month goes back into everyday spending."] }; } },
+  pause_saving: { label: "Take a break from saving", points: 1,
+    jokes: [{ say: "Theo calls it a savings holiday. He has just been on a holiday.", cap: "ANOTHER / *HOLIDAY*", face: "smug", pose: "shrug", stamp: "AGAIN" }],
+    apply(s) { s.monthly = Math.max(0, (s.monthly || 0) - 300); return { big: "$0", small: "SAVED THIS MONTH", facts: ["The wedding fund is done, so the $300 a month it took is free again.", "Theo decides to take a break from saving for a couple of months.", "All $300 a month goes back into spending."] }; } },
+  camping: { label: "A camping road trip", points: 5,
+    jokes: [{ say: "Theo puts up the tent in four minutes. It falls down in five.", cap: "FOUR MINUTES. / FIVE *MINUTES*", face: "shock", pose: "shrug", stamp: "NATURE WINS" }],
+    apply(s) { return oneOff(s, 300, ["Dev, Theo and Maya plan a five-night road trip for the summer.", "Campsites are about $60 a night, $300 for the trip, split three ways later.", "Hotels would be about $140 a night, $700."], "$300", "FIVE NIGHTS CAMPING"); } },
+  hotels: { label: "A hotel road trip", points: 2,
+    jokes: [{ say: "Dev says camping is how the English holiday. Theo books a hotel with a waffle machine.", cap: "A *WAFFLE* MACHINE", face: "smug", pose: "point" }],
+    apply(s) { return oneOff(s, 700, ["Dev, Theo and Maya plan a five-night road trip for the summer.", "Theo books hotels at about $140 a night, $700 for the trip.", "Camping would have been about $300."], "$700", "FIVE NIGHTS IN HOTELS"); } },
+  refund_save: { label: "Save the tax refund", points: 6,
+    jokes: [{ say: "The refund arrives. Theo stares at it, then moves it to savings before he can think.", cap: "BEFORE HE / *COULD THINK*", face: "smug", pose: "point", stamp: "GROWTH" }],
+    apply(s) { s.savings = r2(s.savings + 640); return { big: "$640", small: "SAVED", facts: ["Theo's tax refund arrives: $640.", "He moves all of it into savings the same day.", "That is more than he had in total a year ago."] }; } },
+  refund_tv: { label: "Spend the refund on a big TV", points: 1,
+    jokes: [{ say: "The TV is enormous. Dev asks if Theo plans to live in it.", cap: "LIVE *IN IT*?", face: "happy", pose: "wave", stamp: "HUGE" }],
+    apply(s) { return { big: "$640", small: "ON A TV", facts: ["Theo's tax refund arrives: $640.", "He spends all of it on a 75-inch TV.", "Their old TV still worked."] }; } },
+  anniversary_home: { label: "An anniversary dinner at home", points: 5,
+    jokes: [{ say: "Theo cooks the meal from their first date. It is worse. Maya loves it.", cap: "SHE *LOVES* IT", face: "happy", pose: "wave", stamp: "ROMANCE" }],
+    apply(s) { return oneOff(s, 160, ["It is a year since Theo and Maya met at the phone store.", "Theo cooks dinner at home for $60 and spends $100 on a gift.", "The restaurant he looked at would have been $400 all in."], "$160", "FOR THE ANNIVERSARY"); } },
+  anniversary_splurge: { label: "A splurge anniversary night", points: 2,
+    jokes: [{ say: "The restaurant serves one tiny potato on a big plate. Theo photographs it from every angle.", cap: "ONE TINY / *POTATO*", face: "shock", pose: "point", stamp: "FANCY" }],
+    apply(s) { return oneOff(s, 400, ["It is a year since Theo and Maya met at the phone store.", "Theo books the fancy restaurant and a gift: $400 all in.", "Dinner at home and a gift would have been $160."], "$400", "FOR THE ANNIVERSARY"); } }
+};
+
+/** One vote per Season 3 day (shown at the end of day 1, 2, ...). Add arcs to the end. */
+export const PAIRS3 = [
+  ["host_parents", "dinner_out"], ["gifts_small", "gifts_big"], ["help_brother", "lend_brother"], ["wedding_fund", "wing_it"],
+  ["flights_now", "flights_wait"], ["rent_outfits", "buy_outfits"], ["gift_251", "gift_1001"], ["dance_free", "dance_class"],
+  ["esim", "day_pass"], ["no_fee_card", "airport_cash"], ["insurance", "no_insurance"],
+  ["bazaar_cap", "bazaar_free"], ["rides_app", "hotel_car"], ["taj_train", "taj_car"], ["family_rooms", "suite"],
+  ["shawl_small", "shawl_big"], ["pay_full", "pay_minimum"],
+  ["refill_fund", "pause_saving"], ["camping", "hotels"], ["refund_save", "refund_tv"], ["anniversary_home", "anniversary_splurge"]
+];
+
+/** Season 2 finished: their money carries over, day 1 of an open-ended Season 3. */
+export function startSeason3(s2) {
+  const s = JSON.parse(JSON.stringify(s2));
+  s.season = 3; s.day = 1; s.of = PAIRS3.length + 1; s.vote = PAIRS3[0]; s.done3 = [];
+  s.history.push({ season: 3, day: 1, start: true });
+  return s;
+}
+export const s3Intro = (s) => ({
+  big: "SEASON 3", small: "FAMILY. TRIPS. A WEDDING.", facts: [
+    "Theo and Maya live together, split the bills and have a plan.",
+    leftover(s) >= 0 ? `They have $${Math.round(leftover(s))} left over each month and a money score of ${s.score}%.` : `They are $${Math.round(-leftover(s))} short each month, and their money score is ${s.score}%.`,
+    "Now comes the expensive part of life: family, holidays, and Maya's cousin Anjali's wedding in Jaipur, India, in March.",
+    "Four days of events and about 400 guests."] });

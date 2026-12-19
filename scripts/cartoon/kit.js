@@ -243,7 +243,7 @@
   }
   function end(b, ep) {
     return `<rect width="${W}" height="${H}" fill="#050505"/><path d="M90,1330 L990,1330" stroke="#c8a96a" stroke-width="3"/>
-      ${T(540, 1150, ep.season === 2 ? 110 : 130, ep.season === 2 ? "THEO & MAYA" : "FIX THEO", { f: C.gold, st: "#000", sw: 4 })}
+      ${T(540, 1150, ep.season >= 2 ? 110 : 130, ep.season >= 2 ? "THEO & MAYA" : "FIX THEO", { f: C.gold, st: "#000", sw: 4 })}
       ${ep.day + 1 < ep.of
         ? T(540, 1250, 50, `FOLLOW TO VOTE ON DAY ${ep.day + 1}`, { f: C.green, ff: "Nunito", w: 900, ls: 4 })
         : T(540, 1250, 50, ep.day >= ep.of ? "SEASON 2 SOON" : "THE FINALE TOMORROW", { ff: "Nunito", w: 900, ls: 6 })}
@@ -296,7 +296,7 @@
   /* ---------- HUD, stamp, caption ---------- */
   function hud(ep) {
     return `<g><rect x="36" y="96" width="180" height="120" rx="20" fill="#1c2033" stroke="#3b4266" stroke-width="5"/>
-      ${T(126, 136, 26, ep.season === 2 ? "S2 · DAY" : "DAY", { f: "#aab1d6", ff: "Nunito", w: 900, ls: 3 })}${T(126, 198, 60, `${ep.day}/${ep.of}`, {})}
+      ${T(126, 136, 26, ep.season >= 2 ? `S${ep.season} · DAY` : "DAY", { f: "#aab1d6", ff: "Nunito", w: 900, ls: 3 })}${T(126, 198, 60, ep.season === 3 ? `${ep.day}` : `${ep.day}/${ep.of}`, {})}
       <rect x="232" y="96" width="250" height="120" rx="20" fill="#1c2033" stroke="#3b4266" stroke-width="5"/>
       ${T(357, 136, 26, "MONEY SCORE", { f: "#aab1d6", ff: "Nunito", w: 900, ls: 3 })}${T(310, 196, 56, `${ep.score}%`, { a: "start", f: C.green })}
       <rect x="252" y="160" width="46" height="14" rx="7" fill="#2e3452"/><rect x="252" y="160" width="${Math.max(6, 46 * ep.score / 100)}" height="14" rx="7" fill="${C.green}"/>
@@ -322,7 +322,7 @@
       const esc = (x) => String(x || "").replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
       const el = document.createElement("div"); el.id = "cover";
       el.style.setProperty("--cv", ep.cover.color || "#c8202f");
-      el.innerHTML = `<div class="cv-in"><div class="cv-label">${esc(ep.cover.label)}</div><div class="cv-big">${esc(ep.cover.big)}</div><div class="cv-small">${esc(ep.cover.small)}</div></div>`;
+      el.innerHTML = `<div class="cv-in"><div class="cv-label">${esc(ep.cover.label)}</div><div class="cv-big" style="font-size:${Math.min(250, Math.floor(1500 / Math.max(1, String(ep.cover.big || "").length)))}px">${esc(ep.cover.big)}</div><div class="cv-small">${esc(ep.cover.small)}</div></div>`;
       document.body.appendChild(el);
     }
   };
@@ -333,10 +333,10 @@
     const b = EP.beats[i];
     const stage = document.getElementById("stage");
     const scene = (SCENES[b.scene] || room)(b, EP);
-    let cast = b.scene === "couple" || (b.scene === "end" && EP.season === 2) ? ["theo", "maya"] : b.scene === "dev" ? ["theo", "dev"] : b.scene === "maya" ? ["maya"] : (b.scene === "room" || b.scene === "end") ? ["theo"] : [];
+    let cast = b.scene === "couple" || (b.scene === "end" && EP.season >= 2) ? ["theo", "maya"] : b.scene === "dev" ? ["theo", "dev"] : b.scene === "maya" ? ["maya"] : (b.scene === "room" || b.scene === "end") ? ["theo"] : [];
     // 3D: a figure line keeps the people on screen, with the number floating above them (25 Nov).
     const statUp = !!window.World && b.scene === "stat";
-    if (statUp) cast = b.who === "dev" ? ["theo", "dev"] : b.who === "maya" || (EP.season === 2 && b.who !== "theo") ? ["theo", "maya"] : ["theo"];
+    if (statUp) cast = b.who === "dev" ? ["theo", "dev"] : b.who === "maya" || (EP.season >= 2 && b.who !== "theo") ? ["theo", "maya"] : ["theo"];
     const withTheo = cast.length > 0;
     // 3D (25 Nov): people and the room are drawn by kit3d.js on the canvas underneath; the SVG layer keeps cards, stamps, HUD and captions.
     const td = !!window.World && cast.length > 0 && b.scene !== "end";

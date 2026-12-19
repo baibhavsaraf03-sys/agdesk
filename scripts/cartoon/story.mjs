@@ -39,6 +39,33 @@ export const NOTES = {
     8: "Phones: Theo sells them all day. Maya's screen is cracked. Temptation.",
     9: "The holidays are coming, and last year's gifts went on Theo's credit card.",
     10: "Finale: how far they have come since $4.12. They plan their next year together."
+  },
+  // 19 Dec (owner: family, vacations, a massive Indian wedding; open-ended). Day N is the day
+  // PAIRS3[N-2]'s choice happens. Maya's family is Indian-American; her cousin Anjali marries
+  // in Jaipur. Warm and accurate: the jokes are on Theo, never on the culture.
+  3: {
+    1: "Season 3 begins: family, holidays and Maya's cousin Anjali's wedding in Jaipur, India, in March.",
+    2: "The holidays: Maya's parents come to stay for three days. Theo wants her dad to like him very much.",
+    3: "Gift shopping for Maya's family, the first holidays Theo spends with them.",
+    4: "Theo's little brother Leo, 19, calls: his car broke down and he needs help.",
+    5: "New Year. The wedding invitation arrives, gold and heavy. Jaipur, March, four days of events.",
+    6: "Flights to India: Theo learns that fares go up as wedding season gets closer.",
+    7: "Outfits: four events, four outfits each. Maya's aunt has opinions and a wardrobe.",
+    8: "Maya explains the wedding gift envelope, and why the amount ends in a 1.",
+    9: "The cousins are doing a group dance at the sangeet, and Theo has been volunteered.",
+    10: "Packing week. Theo, who sells phones, checks how his phone will work abroad.",
+    11: "Money for the trip: how to pay in India without losing a chunk to fees.",
+    12: "The night before the flight. Last thing on the list: insurance.",
+    13: "They land in Jaipur. Mehndi day: henna for the women, and the whole family hits the old bazaars.",
+    14: "Sangeet night: the music and dance night. Theo has to get across the city and then perform.",
+    15: "A free day before the wedding: the Taj Mahal in Agra.",
+    16: "The wedding day. The groom arrives with the baraat, music and dancing in the street. Theo dances the whole way.",
+    17: "The reception. Theo finally meets Maya's grandmother, who has heard about him for a year.",
+    18: "The flight home, and the credit card statement from the trip.",
+    19: "Back home, jet-lagged and happy. The wedding fund is finished: what happens to that $300 a month now?",
+    20: "Spring. Dev wants a summer road trip with Theo and Maya.",
+    21: "Tax season, and Theo is getting a refund for the first time.",
+    22: "A year since Theo and Maya met at the phone store."
   }
 };
 
@@ -82,5 +109,11 @@ export const PLOT = {
     10: { scene: "couple", say: "Coffee with Maya. She notices he is reading about markets, not crypto forums. She is impressed. A little.", cap: "IMPRESSED. / A *LITTLE*", face: "happy", pose: "point", mface: "smug", mpose: "idle" },
     12: { scene: "maya", say: "Maya tells him her one money rule: pay yourself first. Theo writes it down. In pen.", cap: "PAY YOURSELF / *FIRST*", face: "smug", pose: "point" }
   },
-  2: {}
+  2: {},
+  3: {
+    13: { scene: "couple", say: "They land in Jaipur. Maya's cousins are waiting at the airport with flowers. Theo gets a garland. He refuses to take it off.", cap: "HE KEPT THE / *GARLAND*", face: "happy", pose: "wave", mface: "happy", mpose: "wave", stamp: "WELCOME" },
+    14: { scene: "couple", say: "Sangeet night. The cousins' dance starts. Theo misses the first step, then nails the rest. The aunties cheer.", cap: "THE AUNTIES / *CHEER*", face: "happy", pose: "wave", mface: "smug", mpose: "wave", stamp: "NAILED IT" },
+    16: { scene: "couple", say: "The groom arrives on a white horse, with a band and the whole family dancing in the street. Theo dances for an hour.", cap: "HE DANCED FOR / AN *HOUR*", face: "happy", pose: "wave", mface: "happy", mpose: "wave", stamp: "THE BARAAT" },
+    17: { scene: "couple", say: "Anjali and her husband walk in to the reception. Four hundred guests stand up. Theo cries. Again.", cap: "HE CRIED. / *AGAIN*", face: "happy", pose: "idle", mface: "happy", mpose: "idle" }
+  }
 };
