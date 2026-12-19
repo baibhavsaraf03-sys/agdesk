@@ -340,7 +340,7 @@
     const withTheo = cast.length > 0;
     // 3D (25 Nov): people and the room are drawn by kit3d.js on the canvas underneath; the SVG layer keeps cards, stamps, HUD and captions.
     const td = !!window.World && cast.length > 0 && b.scene !== "end";
-    if (window.World) { document.getElementById("gl").style.visibility = td ? "visible" : "hidden"; if (td) window.World.set(b, cast); }
+    if (window.World) { document.getElementById("gl").style.visibility = td ? "visible" : "hidden"; if (td) window.World.set(b, cast, EP.set); }
     const place = (who, i) => {
       const end = b.scene === "end", duo = cast.length === 2;
       const left = end && duo ? (i ? 400 : 140) : duo ? (i ? 520 : 30) : 270, top = end ? -100 : duo ? 560 : 420, sc = end ? 0.6 : duo ? 0.8 : 1;

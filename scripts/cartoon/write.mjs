@@ -344,7 +344,9 @@ export async function writeEpisode(state, winner, counts) {
   // second carries today's own headline figure on its own colour, and Make uses it as the cover.
   const epNo = (season === 3 ? 24 : season === 2 ? 14 : 0) + f.day;
   const cover = { label: `FIX THEO · EP ${epNo}`, big: f.result.big, small: f.result.small, color: COVER_COLORS[epNo % COVER_COLORS.length] };
-  const episode = { series: "Fix Theo", format: "coach", season, day: f.day, of: f.of, score: f.score, cur: "$", food: "Takeout", writer, cover,
+  // 19 Dec: the wedding week in Jaipur (Season 3 days 13 to 17) is drawn in the courtyard set.
+  const set = season === 3 && f.day >= 13 && f.day <= 17 ? "wedding" : undefined;
+  const episode = { series: "Fix Theo", format: "coach", season, day: f.day, of: f.of, score: f.score, cur: "$", food: "Takeout", writer, cover, set,
     facts: f.result.facts, beats: [...opening, ...middle, ...status, ...tail] };
   // Caption (4 Dec): a first line that works for a stranger, the day's facts, one question anyone can
   // answer from their own life, and a comment for the owner to pin. No vote, few hashtags.

@@ -97,16 +97,95 @@ function room() {
   const rug = new THREE.Mesh(new THREE.CircleGeometry(2.4, 40), mat("#a34d5e", { roughness: 1 })); rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.01, 0.8); rug.receiveShadow = true; g.add(rug);
   return g;
 }
-scene.add(room());
+const ROOM = room(); scene.add(ROOM);
+
+/* ---------- the wedding courtyard (19 Dec, Season 3 wedding week in Jaipur) ---------- */
+// Pink sandstone walls with arched windows, a canopy on gold pillars draped in red and gold,
+// curtains and swags of marigold garlands, strings of warm fairy lights and a painted floor
+// pattern. Instanced meshes keep the thousands of flowers and bulbs cheap to draw.
+function wedding() {
+  const g = new THREE.Group();
+  const stone = tex(512, 512, (x, w, h) => {
+    x.fillStyle = "#c98a72"; x.fillRect(0, 0, w, h);
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 4; c++) { x.fillStyle = (r + c) % 2 ? "#c48369" : "#cf927a"; x.fillRect(c * 128 + (r % 2) * 64, r * 64, 126, 62); }
+    x.fillStyle = "#a96a54"; for (let r = 1; r < 8; r++) x.fillRect(0, r * 64 - 2, w, 3);
+  });
+  stone.wrapS = stone.wrapT = THREE.RepeatWrapping; stone.repeat.set(4, 2);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(20, 10), mat("#fff", { map: stone, roughness: 0.95 }));
+  back.position.set(0, 5, -4); back.receiveShadow = true; g.add(back);
+  [[-6.5, Math.PI / 2], [6.5, -Math.PI / 2]].forEach(([x, ry]) => { const sd = back.clone(); sd.rotation.y = ry; sd.position.set(x, 5, 2); g.add(sd); });
+  // Arched windows (jharokhas) glowing from inside.
+  const arch = tex(256, 384, (x, w, h) => {
+    x.fillStyle = "#e9b98f"; x.fillRect(0, 0, w, h);
+    x.fillStyle = "#ffcf7a"; x.beginPath(); x.moveTo(40, h - 20); x.lineTo(40, 150); x.quadraticCurveTo(40, 40, 128, 24); x.quadraticCurveTo(216, 40, 216, 150); x.lineTo(216, h - 20); x.closePath(); x.fill();
+    x.strokeStyle = "#8a4a36"; x.lineWidth = 10; x.stroke();
+    x.strokeStyle = "rgba(138,74,54,0.55)"; x.lineWidth = 5; for (let i = 1; i < 4; i++) { x.beginPath(); x.moveTo(40 + i * 44, 120); x.lineTo(40 + i * 44, h - 20); x.stroke(); }
+  });
+  [-4.6, -2.3, 2.3, 4.6].forEach((x) => { const a = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.95), new THREE.MeshBasicMaterial({ map: arch })); a.position.set(x, 5.3, -3.96); g.add(a); });
+  // Floor: sandstone tiles with a big painted flower pattern in the middle.
+  const floorT = tex(1024, 1024, (x, w, h) => {
+    x.fillStyle = "#d9b48f"; x.fillRect(0, 0, w, h);
+    x.strokeStyle = "#b8916c"; x.lineWidth = 4; for (let i = 0; i <= w; i += 128) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, h); x.stroke(); x.beginPath(); x.moveTo(0, i); x.lineTo(w, i); x.stroke(); }
+    const cx = w / 2, cy = h / 2, cols = ["#e8452c", "#f6a01a", "#f7d046", "#2e9e6a", "#d6336c", "#ffffff"];
+    for (let ring = 6; ring >= 1; ring--) { x.fillStyle = cols[ring % cols.length]; const n = 8 + ring * 4, R = ring * 62;
+      for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; x.beginPath(); x.ellipse(cx + Math.cos(a) * R * 0.75, cy + Math.sin(a) * R * 0.75, 34, 14, a, 0, 7); x.fill(); }
+      x.beginPath(); x.arc(cx, cy, R * 0.55, 0, 7); x.fill(); }
+  });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), mat("#fff", { map: floorT, roughness: 0.9 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.z = 0.8; floor.receiveShadow = true; g.add(floor);
+  // The canopy: four gold pillars, a red and gold roof cloth, drapes tied back.
+  const gold = mat("#d4a13c", { metalness: 0.6, roughness: 0.35 }), red = mat("#b3122e", { roughness: 0.7 }), cream = mat("#f3e3c0", { roughness: 0.8 });
+  [[-3.2, -3.1], [3.2, -3.1], [-3.4, -1.2], [3.4, -1.2]].forEach(([x, z]) => { const p = box(0.32, 5.6, 0.32, gold, 0.05); p.position.set(x, 2.8, z); g.add(p);
+    const cap = box(0.55, 0.25, 0.55, gold, 0.06); cap.position.set(x, 5.65, z); g.add(cap); });
+  const roof = box(7.4, 0.22, 2.6, red, 0.05); roof.position.set(0, 5.85, -2.15); g.add(roof);
+  const trim = box(7.5, 0.1, 2.7, gold, 0.02); trim.position.set(0, 5.72, -2.15); g.add(trim);
+  [-1, 1].forEach((sd) => { const d = box(1.1, 5.2, 0.08, sd < 0 ? red : cream, 0.04); d.position.set(sd * 2.7, 3.1, -3.0); d.rotation.z = sd * 0.06; g.add(d); });
+  const backdrop = box(5.0, 4.6, 0.06, mat("#7a0f24", { roughness: 0.85 }), 0); backdrop.position.set(0, 3.3, -3.25); g.add(backdrop);
+  // Marigolds: hanging strings in front of the backdrop, swags along the roof, and two big curtains on the side walls.
+  const flower = new THREE.SphereGeometry(0.085, 8, 6);
+  const marigold = new THREE.MeshStandardMaterial({ roughness: 0.9 });
+  const spots = [];
+  for (let i = 0; i < 17; i++) { const x = -2.2 + i * 0.275; for (let k = 0; k < 26; k++) spots.push([x, 5.55 - k * 0.165, -3.15, k % 5 === 4 ? "#f7d046" : "#f08c1a"]); }
+  for (let sw = 0; sw < 6; sw++) { const x0 = -3.2 + sw * 1.07; for (let k = 0; k <= 24; k++) { const u = k / 24; spots.push([x0 + u * 1.07, 5.55 - Math.sin(u * Math.PI) * 0.55, -0.95, k % 4 === 0 ? "#f7d046" : "#e8721c"]); } }
+  [-6.42, 6.42].forEach((wx) => { for (let i = 0; i < 12; i++) { const z = -3.4 + i * 0.5; for (let k = 0; k < 34; k++) spots.push([wx * (1 - 0.001 * k), 6.6 - k * 0.17, z, (i + k) % 6 === 0 ? "#f7d046" : "#f08c1a"]); } });
+  const mg = new THREE.InstancedMesh(flower, marigold, spots.length);
+  const m4 = new THREE.Matrix4(), col = new THREE.Color();
+  // Small seeded jitter in place and size, so the strings read as flowers rather than beads.
+  const jit = (i, k) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v) - 0.5; };
+  const sc = new THREE.Matrix4();
+  spots.forEach(([x, y, z, c], i) => { const f = 0.85 + (jit(i, 3) + 0.5) * 0.35;
+    m4.makeTranslation(x + jit(i, 1) * 0.035, y + jit(i, 2) * 0.03, z + jit(i, 4) * 0.04); sc.makeScale(f, f * 0.9, f); m4.multiply(sc);
+    mg.setMatrixAt(i, m4); mg.setColorAt(i, col.set(c).offsetHSL(jit(i, 5) * 0.02, 0, jit(i, 6) * 0.08)); });
+  mg.castShadow = false; g.add(mg);
+  // Fairy lights: catenaries across the courtyard above the camera, bright warm bulbs.
+  const bulbs = [];
+  for (let line = 0; line < 7; line++) { const z = -3.6 + line * 1.15, sag = 0.7 + (line % 3) * 0.2;
+    for (let k = 0; k <= 60; k++) { const u = k / 60; bulbs.push([-6.4 + u * 12.8, 7.6 - Math.sin(u * Math.PI) * sag, z]); } }
+  const bulb = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 6, 4), new THREE.MeshBasicMaterial({ color: "#ffe3a1" }), bulbs.length);
+  bulbs.forEach(([x, y, z], i) => { m4.makeTranslation(x, y, z); bulb.setMatrixAt(i, m4); });
+  g.add(bulb);
+  // Brass lamps on low stands either side.
+  [-4.4, 4.4].forEach((x) => { const st = box(0.5, 1.2, 0.5, gold, 0.06); st.position.set(x, 0.6, -1.8); g.add(st);
+    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), new THREE.MeshBasicMaterial({ color: "#ffd27a" })); fl.position.set(x, 1.45, -1.8); g.add(fl); });
+  g.visible = false;
+  return g;
+}
+const WEDDING = wedding(); scene.add(WEDDING);
 
 /* ---------- lights ---------- */
-scene.add(new THREE.HemisphereLight("#cfd6ff", "#4a3424", 0.75));
+const hemi = new THREE.HemisphereLight("#cfd6ff", "#4a3424", 0.75); scene.add(hemi);
 const key = new THREE.DirectionalLight("#fff2dd", 2.2);
 key.position.set(4, 9, 7); key.castShadow = true; key.shadow.mapSize.set(1024, 1024);
 Object.assign(key.shadow.camera, { left: -8, right: 8, top: 8, bottom: -4, near: 1, far: 30 }); key.shadow.bias = -0.0006; key.shadow.radius = 4;
 scene.add(key);
 const rim = new THREE.PointLight("#7aa2ff", 18, 14); rim.position.set(3.2, 4.4, -2.6); scene.add(rim);
 const lamp = new THREE.PointLight("#ffb46b", 10, 10); lamp.position.set(-3, 3.2, 1.5); scene.add(lamp);
+// Wedding lights: warm, from the fairy lights and the brass lamps; off in the bedroom.
+const wLights = [[-4.4, 1.6, -1.6, 14], [4.4, 1.6, -1.6, 14], [0, 6.8, 0.5, 26], [0, 4.2, -2.4, 10]].map(([x, y, z, i]) => { const l = new THREE.PointLight("#ffb35c", i, 12); l.position.set(x, y, z); l.visible = false; scene.add(l); return l; });
+const SETS = {
+  room: { bg: "#1d2140", hemi: ["#cfd6ff", "#4a3424", 0.75], key: "#fff2dd", rim: true },
+  wedding: { bg: "#21101c", hemi: ["#ffd9b0", "#5a2c1c", 0.6], key: "#ffe0b8", rim: false }
+};
 
 /* ---------- people ---------- */
 const LOOK = {
@@ -183,12 +262,28 @@ function makePerson(who) {
     const top = box(1.1, 0.3, 1.02, m.hair, 0.14); top.position.y = 0.48; headG.add(top);
     [-1, 1].forEach((sd) => { const s = box(0.18, 1.1, 0.5, m.hair, 0.08); s.position.set(sd * 0.55, -0.1, 0.1); headG.add(s); });
   }
-  root.userData = { who, body, legs, arms, headG, faceMat, faces };
+  root.userData = { who, body, legs, arms, headG, faceMat, faces, m };
   root.traverse((o) => { if (o.isMesh && o !== face) { o.castShadow = true; o.receiveShadow = true; } });
   scene.add(root);
   return root;
 }
 const PEOPLE = { theo: makePerson("theo"), dev: makePerson("dev"), maya: makePerson("maya") };
+// Wedding clothes: Theo in a cream and gold sherwani, Maya in a magenta and gold lehenga.
+const OUTFIT = { theo: { top: "#efe1bd", topD: "#c99a3a", leg: "#efe1bd" }, maya: { top: "#c2185b", topD: "#d4a13c", leg: "#9c1148" } };
+function dress(wedding) {
+  ["theo", "maya"].forEach((w) => { const m = PEOPLE[w].userData.m, L = LOOK[w], O = OUTFIT[w];
+    m.top.color.set(wedding ? O.top : L.top); m.topD.color.set(wedding ? O.topD : L.topD); m.leg.color.set(wedding ? O.leg : L.leg); });
+}
+let activeSet = "room";
+function useSet(name) {
+  if (name === activeSet) return; activeSet = name;
+  const S = SETS[name] || SETS.room, w = name === "wedding";
+  ROOM.visible = !w; WEDDING.visible = w;
+  scene.background = new THREE.Color(S.bg); scene.fog.color.set(S.bg);
+  hemi.color.set(S.hemi[0]); hemi.groundColor.set(S.hemi[1]); hemi.intensity = S.hemi[2];
+  key.color.set(S.key); key.intensity = w ? 1.5 : 2.2; rim.visible = S.rim; lamp.visible = !w;
+  wLights.forEach((l) => (l.visible = w)); dress(w);
+}
 
 /* ---------- poses ---------- */
 const POSE = {
@@ -216,8 +311,10 @@ function pose(p, name, face, talk, t, phase, loud) {
 let current = null;
 window.World = {
   /** cast: who is on screen; b: the beat. */
-  set(b, cast) {
+  set(b, cast, setName) {
     current = { b, cast };
+    // Dev isn't at the wedding: his lines cut back to the flat at home.
+    useSet(setName === "wedding" && !cast.includes("dev") ? "wedding" : "room");
     Object.values(PEOPLE).forEach((p) => (p.visible = false));
     const spots = cast.length === 2 ? [[-1.45, 0.35], [1.45, -0.35]] : [[0, 0]];
     cast.forEach((w, i) => { const p = PEOPLE[w]; p.visible = true; p.position.set(spots[i][0], 0, 0.6); p.rotation.y = spots[i][1]; });
