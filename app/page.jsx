@@ -42,6 +42,7 @@ import NewsNote from "@/components/NewsNote";
 import { noteId } from "@/lib/notes";
 import { Markdown, safeHref } from "@/lib/markdown";
 import { cluster, digestPick } from "@/lib/alerts";
+import DoorEngraving from "../components/DoorEngraving";
 
 /* ========================================================================== */
 /* screens                                                                    */
@@ -924,6 +925,24 @@ function partOfDay(d) {
   return h < 12 ? "morning" : h < 18 ? "afternoon" : "evening";
 }
 /* The seal: an engraved oval with the initials, as on a letterhead. */
+/* The door's seal turns over like a coin on hover or tap (20 Dec): the back reads Est. 2026, St Andrews. */
+function SealFlip() {
+  const [over, setOver] = useState(false);
+  return (
+    <button type="button" className={"seal-flip" + (over ? " over" : "")} onClick={() => setOver((v) => !v)} aria-label={over ? "Ledge Desk seal: established 2026, St Andrews" : "Ledge Desk seal. Turn it over"}>
+      <span className="seal-face seal-front"><Seal /></span>
+      <span className="seal-face seal-back">
+        <svg className="mono-seal" viewBox="0 0 84 84" aria-hidden="true">
+          <ellipse cx="42" cy="42" rx="40" ry="40" strokeWidth="1" />
+          <ellipse cx="42" cy="42" rx="35.5" ry="35.5" strokeWidth="0.6" />
+          <text x="42" y="35" textAnchor="middle" fontSize="11" className="seal-small">EST.</text>
+          <text x="42" y="54" textAnchor="middle" fontSize="20">2026</text>
+          <text x="42" y="66" textAnchor="middle" fontSize="7.5" className="seal-small">ST ANDREWS</text>
+        </svg>
+      </span>
+    </button>
+  );
+}
 function Seal() {
   return (
     <svg className="mono-seal" viewBox="0 0 84 84" aria-hidden="true">
@@ -1423,9 +1442,10 @@ export default function Terminal() {
       <div className="landing">
         {/* The door (Engadin, 25 Nov): a calling card. Seal, name, the date written out, one line on the market. */}
         <section className="door">
+          <DoorEngraving />
           <div className="door-top"><a href="/about">St Andrews, Scotland</a><a href="/info">What is on the desk</a></div>
           <div className="door-mid">
-            <Seal />
+            <SealFlip />
             <h1 className="door-h">Ledge Desk</h1>
             <p className="door-motto">Markets · Credit · Law</p>
             <div className="door-rule" />

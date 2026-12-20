@@ -6,10 +6,12 @@
  * nothing here depends on JavaScript.
  */
 import Link from "next/link";
+import Reveal from "./Reveal";
 
 export function DocShell({ children, crumbs = [] }) {
   return (
     <div className="doc">
+      <Reveal />
       <header className="doc-top">
         <Link href="/" className="doc-mark">Ledge Desk</Link>
         <nav className="doc-nav" aria-label="Sections">
