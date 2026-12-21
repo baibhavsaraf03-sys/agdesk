@@ -145,3 +145,16 @@ jobs:
               f=lambda k: "-" if c.get(k) is None else f"{c[k]/1e9:.1f}"
               print(iso, c.get("year"), "total", f("total"), "imf", f("imf"), "multi", f("multilateral"), "bilat", f("bilateral"), "bonds", f("bonds"), "banks+", f("banks"), "other", f("other"), "service%", c.get("service"))
           '
+      - name: Valuation and portfolio history
+        if: always()
+        run: |
+          for t in AAPL MSFT BRK.B KO JPM; do
+            curl -sS --max-time 90 "$SITE/api/dcf?ticker=$t" | python3 -c '
+          import json,sys
+          j=json.load(sys.stdin)
+          if j.get("error"): print(j.get("ticker"), "error:", j["error"], j.get("detail",""))
+          else:
+            y=j["years"][0]; b=lambda v: "-" if v is None else f"{v/1e9:.1f}bn"
+            print(j["ticker"], j["name"], "| years", len(j["years"]), "| latest", y["end"], "revenue", b(y["revenue"]), "fcf", b(y["fcf"]), "| cash", b(j["cash"]), "debt", b(j["debt"]), "| shares", round((j["shares"] or 0)/1e9,3), "bn | price", j["price"], j["priceAt"])'
+          done
+          curl -sS --max-time 90 "$SITE/api/history?symbols=QQQ,GLD,BRK.B" | python3 -c 'import json,sys; s=json.load(sys.stdin)["series"]; print({k:(len(v) if v else None) for k,v in s.items()})'
