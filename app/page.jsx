@@ -36,6 +36,7 @@ import Insider from "@/components/Insider";
 import Debate from "@/components/Debate";
 import Track from "@/components/Track";
 import Positions from "@/components/Positions";
+import Valuation from "@/components/Valuation";
 import { SOV_RE } from "@/lib/sovereign";
 import { AI_TRADE_RE, DOOM_TABS, DOOM_WRITTEN } from "@/lib/doomsday";
 import NewsNote from "@/components/NewsNote";
@@ -75,6 +76,7 @@ const SCREENS = [
   { c: "POS",   t: "My positions", d: "Your own holdings and how they stand: a linked broker (read-only) or entered by hand" },
   { c: "TRK",   t: "Track record", d: "How the site's signals did afterwards against the S&P 500" },
   { c: "INS",   t: "Insider buying", d: "Company officers and directors buying their own shares, from SEC filings" },
+  { c: "VAL",   t: "Valuation", d: "A discounted cash flow for any US company from its SEC filings: set the assumptions, see what the price implies" },
   { c: "BVB",   t: "Bull vs bear", d: "Two AI writers argue a stock from its SEC filings; a third judges" },
   { c: "START", t: "Start",      d: "Never traded before? Begin here" },
   { c: "RISK",  t: "Risk",       d: "How money is actually lost — the evidence and the six mechanisms" },
@@ -128,6 +130,7 @@ const ALIAS = {
   LEGAL: "LAW", COMPANY: "LAW", CONTRACT: "LAW",
   TRACK: "TRK", SCORECARD: "TRK", RECORD: "TRK",
   POSITIONS: "POS", PORTFOLIO: "POS", HOLDINGS: "POS", BROKER: "POS",
+  VALUATION: "VAL", DCF: "VAL", VALUE: "VAL", FAIRVALUE: "VAL",
   INSIDER: "INS", INSIDERS: "INS", BULL: "BVB", BEAR: "BVB", DEBATE: "BVB",
   SOVEREIGN: "SOV", DEBT: "SOV", IMF: "SOV", PARIS: "SOV", RESTRUCTURING: "SOV",
   INTERNATIONAL: "IR", GEOPOLITICS: "GEO", WAR: "GEO", CONFLICT: "GEO", POLRISK: "GEO",
@@ -2189,6 +2192,12 @@ export default function Terminal() {
           {screen === "INS" && (
             <Panel code="INS" title="Insider buying" meta={reads.insider?.through ? `SEC FILINGS TO ${reads.insider.through}` : "SEC FILINGS"}>
               <Insider read={reads.insider} ask={ask} openChart={openChart} />
+            </Panel>
+          )}
+
+          {screen === "VAL" && (
+            <Panel code="VAL" title="Valuation" meta="SEC FILINGS · DISCOUNTED CASH FLOW">
+              <Valuation ask={ask} openChart={openChart} />
             </Panel>
           )}
 

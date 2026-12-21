@@ -9,6 +9,7 @@
  * Each position can carry a stop and a target, shown as the distance left.
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { analyse } from "@/lib/portfolio.mjs";
 
 const KEY = "agdesk.positions";
 const MAX = 40;
@@ -111,6 +112,73 @@ function Table({ rows, cur, onRemove, showLevels }) {
         </div>
       ))}
     </div>
+  );
+}
+
+const bare = (s) => String(s || "").toUpperCase().replace(/^[A-Z]+:/, "");
+const bucket = (v) => (v == null ? "" : v >= 0.7 ? "c3" : v >= 0.4 ? "c2" : v >= 0.1 ? "c1" : v > -0.1 ? "c0" : v > -0.4 ? "cn1" : "cn2");
+
+/** How today's mix would have behaved over the past year: return, volatility, correlation. */
+function Mix({ rows }) {
+  const holdings = useMemo(() => {
+    const m = new Map();
+    for (const r of rows) if (r.value) m.set(bare(r.symbol), (m.get(bare(r.symbol)) || 0) + r.value);
+    return [...m].map(([symbol, value]) => ({ symbol, value }));
+  }, [rows]);
+  const key = holdings.map((h) => h.symbol).sort().join(",");
+  const [series, setSeries] = useState(null);
+  useEffect(() => {
+    if (!key) return;
+    let live = true;
+    fetch(`/api/history?symbols=${encodeURIComponent(key)}`).then((r) => r.json()).then((j) => live && setSeries(j.series || {})).catch(() => live && setSeries({}));
+    return () => { live = false; };
+  }, [key]);
+  const a = useMemo(() => (series ? analyse(holdings, series) : null), [series, holdings]);
+  if (!holdings.length) return null;
+  if (!series) return <p className="prose dim">Fetching a year of prices…</p>;
+  if (!a) return <p className="prose dim">Not enough price history to measure the mix yet.</p>;
+  const P = a.portfolio, M = a.market;
+  const tiles = [
+    ["Past year", pct(P.ret), pct(M.ret), tone(P.ret)],
+    ["Volatility", pct(P.vol).replace("+", ""), pct(M.vol).replace("+", "")],
+    ["Worst fall", pct(P.maxDrawdown), pct(M.maxDrawdown), "down"],
+    ["Beta to the S&P 500", P.beta.toFixed(2), "1.00"],
+    ["Correlation with it", P.corrMarket.toFixed(2), "1.00"]
+  ];
+  return (
+    <section className="pos-sec">
+      <h3 className="pos-h">How the mix behaves <span>past year, today's weights</span></h3>
+      <div className="mix-tiles">
+        {tiles.map(([k, v, m, t]) => <div key={k}><small>{k}</small><b className={t || ""}>{v}</b><small>S&amp;P 500 {m}</small></div>)}
+      </div>
+      <div className="pos-table mix-each" role="table">
+        <div className="pos-row pos-head" role="row"><span>Holding</span><span>Weight</span><span>Past year</span><span>Volatility</span><span>Worst fall</span><span>Corr. with S&amp;P</span></div>
+        {a.each.map((e) => (
+          <div className="pos-row" role="row" key={e.symbol}>
+            <span className="pos-sym"><b>{e.symbol}</b></span>
+            <span data-k="Weight">{pct(e.weight).replace("+", "")}</span>
+            <span data-k="Past year" className={tone(e.ret)}>{pct(e.ret)}</span>
+            <span data-k="Volatility">{pct(e.vol).replace("+", "")}</span>
+            <span data-k="Worst fall">{pct(e.maxDrawdown)}</span>
+            <span data-k="Corr.">{e.corrMarket?.toFixed(2) ?? "–"}</span>
+          </div>
+        ))}
+      </div>
+      {a.syms.length > 1 && (
+        <div className="mix-corr-wrap">
+          <table className="mix-corr">
+            <caption>How closely each pair moves together (1 = in step, 0 = unrelated, −1 = opposite)</caption>
+            <thead><tr><th />{a.syms.map((s) => <th key={s}>{s}</th>)}</tr></thead>
+            <tbody>{a.syms.map((s, i) => <tr key={s}><th>{s}</th>{a.matrix[i].map((v, j) => <td key={j} className={i === j ? "self" : bucket(v)}>{v == null ? "–" : v.toFixed(2)}</td>)}</tr>)}</tbody>
+          </table>
+        </div>
+      )}
+      <p className="prose dim pos-foot">
+        {a.days} trading days, {a.from} to {a.to}, daily closes from Yahoo Finance. Weights are today's values held fixed, so this shows how
+        the present mix would have moved, not what you actually made. Shorts count against. Volatility is annualised; past behaviour does not
+        promise future behaviour.{a.left.length ? ` Left out for lack of history: ${a.left.join(", ")}.` : ""}
+      </p>
+    </section>
   );
 }
 
@@ -308,6 +376,8 @@ export default function Positions({ signedIn, canSignIn, ask }) {
           </>
         )}
       </section>
+
+      <Mix rows={[...linkedRows, ...mineRows]} />
 
       {(linkedRows.length > 0 || mineRows.length > 0) && (
         <div className="pos-actions">
