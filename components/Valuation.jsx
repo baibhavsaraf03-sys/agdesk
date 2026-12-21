@@ -112,7 +112,7 @@ export default function Valuation({ ask, openChart, initial }) {
       {ok && (data.financial || !(fcf > 0)) && (
         <p className="pos-note">
           {data.financial
-            ? `${data.name} takes deposits. A bank's cash flow is mostly customers' money moving in and out, so a discounted cash flow of it means little; banks are usually valued on earnings and book value instead.`
+            ? `${data.name} is a bank or insurer. Its cash flow is mostly customers' deposits or premiums moving in and out, so a discounted cash flow of it means little; banks and insurers are usually valued on earnings and book value instead.`
             : `${data.name}'s free cash flow was negative in the period chosen${base === "latest" ? "; try the 3-year average" : ""}. A discounted cash flow needs cash coming in to value.`}
         </p>
       )}
