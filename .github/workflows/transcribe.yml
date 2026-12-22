@@ -1,11 +1,14 @@
 name: Transcribe
-# Speech to text for clips the owner sends Claude. The clip arrives encrypted
-# as an asset on the "transcribe-inbox" release; the transcript goes back
-# encrypted beside it. Key: TRANSCRIBE_KEY secret. Logs show counts only.
+# Speech to text for clips the owner sends Claude. No secrets: the job makes a
+# one-time key pair and posts its public half on the "transcribe-inbox"
+# release; Claude uploads the clip encrypted to it; the transcript goes back
+# encrypted to Claude's public key (input `to`). This repository is public, so
+# nothing readable is logged or left behind.
 on:
   workflow_dispatch:
     inputs:
-      asset: { description: "Encrypted clip on the transcribe-inbox release", required: true }
+      tag: { description: "Run id chosen by the sender", required: true }
+      to: { description: "Sender's public key, base64 PEM", required: true }
       model: { description: "Whisper model", default: "small", type: choice, options: [base, small, medium, large-v3] }
       language: { description: "Language code, blank to detect", default: "" }
 permissions:
@@ -13,23 +16,39 @@ permissions:
 jobs:
   transcribe:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
     steps:
       - uses: actions/checkout@v4
+      - name: Post a one-time public key
+        run: |
+          [[ "$TAG" =~ ^clip-[0-9]+$ ]] || { echo "bad tag"; exit 1; }
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out /tmp/job.key 2>/dev/null
+          openssl pkey -in /tmp/job.key -pubout -out "$TAG.pub"
+          gh release upload transcribe-inbox "$TAG.pub" --clobber
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -q faster-whisper==1.1.1
-      - name: Fetch and decrypt
-        env: { GH_TOKEN: "${{ github.token }}", KEY: "${{ secrets.TRANSCRIBE_KEY }}", ASSET: "${{ inputs.asset }}" }
+      - name: Wait for the clip and open it
         run: |
-          gh release download transcribe-inbox -p "$ASSET" -O in.enc
-          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEY -in in.enc -out clip.audio
+          for i in $(seq 1 80); do gh release download transcribe-inbox -p "$TAG.clip" -O clip.tar 2>/dev/null && break; sleep 10; done
+          [ -f clip.tar ] || { echo "no clip arrived"; gh release delete-asset transcribe-inbox "$TAG.pub" -y; exit 1; }
+          gh release delete-asset transcribe-inbox "$TAG.clip" -y
+          tar xf clip.tar
+          openssl pkeyutl -decrypt -inkey /tmp/job.key -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in key.enc -out k
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -pass file:k -in data.enc -out clip.audio
           ffmpeg -v error -i clip.audio -ac 1 -ar 16000 clip.wav
       - name: Transcribe
         run: python scripts/transcribe/run.py "${{ inputs.model }}" "${{ inputs.language }}"
-      - name: Return encrypted transcript
-        env: { GH_TOKEN: "${{ github.token }}", KEY: "${{ secrets.TRANSCRIBE_KEY }}", ASSET: "${{ inputs.asset }}" }
+      - name: Return it encrypted to the sender
+        env: { TO: "${{ inputs.to }}" }
         run: |
-          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:KEY -in out.json -out "${ASSET%.enc}.txt.enc"
-          gh release upload transcribe-inbox "${ASSET%.enc}.txt.enc" --clobber
-          gh release delete-asset transcribe-inbox "$ASSET" -y
+          echo "$TO" | base64 -d > to.pem
+          openssl rand -hex 32 > k2
+          openssl pkeyutl -encrypt -pubin -inkey to.pem -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in k2 -out key.enc
+          openssl enc -aes-256-cbc -pbkdf2 -iter 100000 -salt -pass file:k2 -in out.json -out data.enc
+          tar cf "$TAG.out" key.enc data.enc
+          gh release upload transcribe-inbox "$TAG.out" --clobber
+          gh release delete-asset transcribe-inbox "$TAG.pub" -y
