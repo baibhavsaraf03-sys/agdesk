@@ -45,7 +45,7 @@ jobs:
           mkdir -p /tmp/c && tar xf "inbox/$TAG.clip" -C /tmp/c
           openssl pkeyutl -decrypt -inkey /tmp/job.key -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in /tmp/c/key.enc -out /tmp/c/k
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -pass file:/tmp/c/k -in /tmp/c/data.enc -out /tmp/c/clip.audio
-          ffmpeg -v error -i /tmp/c/clip.audio -ac 1 -ar 16000 "$GITHUB_WORKSPACE/clip.wav"
+          mv /tmp/c/clip.audio "$GITHUB_WORKSPACE/clip.wav"
       - name: Transcribe
         run: python main/scripts/transcribe/run.py "${{ inputs.model }}" "${{ inputs.language }}"
       - name: Return it encrypted to the sender

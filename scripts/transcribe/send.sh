@@ -30,7 +30,7 @@ for i in $(seq 1 200); do
     python3 -c "import json;j=json.load(open('/tmp/transcript.json'));print('language',j['language'],round(j['duration'],1),'s');[print(f\"{s['start']:6.1f}-{s['end']:6.1f}  {s['text']}\") for s in j['segments']]"
     exit 0
   fi
-  C=$(gh api "repos/$R/actions/workflows/transcribe.yml/runs?per_page=1" --jq '.workflow_runs[0].conclusion')
-  [ "$C" = "failure" ] && { echo "the job failed"; exit 1; }
+  # The job tidies its files away when it fails.
+  [ -f "$B/inbox/$TAG.clip" ] || [ -f "$B/inbox/$TAG.out" ] || { echo "the job failed"; exit 1; }
 done
 echo "timed out"; exit 1
