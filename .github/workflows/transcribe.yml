@@ -1,0 +1,35 @@
+name: Transcribe
+# Speech to text for clips the owner sends Claude. The clip arrives encrypted
+# as an asset on the "transcribe-inbox" release; the transcript goes back
+# encrypted beside it. Key: TRANSCRIBE_KEY secret. Logs show counts only.
+on:
+  workflow_dispatch:
+    inputs:
+      asset: { description: "Encrypted clip on the transcribe-inbox release", required: true }
+      model: { description: "Whisper model", default: "small", type: choice, options: [base, small, medium, large-v3] }
+      language: { description: "Language code, blank to detect", default: "" }
+permissions:
+  contents: write
+jobs:
+  transcribe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q faster-whisper==1.1.1
+      - name: Fetch and decrypt
+        env: { GH_TOKEN: "${{ github.token }}", KEY: "${{ secrets.TRANSCRIBE_KEY }}", ASSET: "${{ inputs.asset }}" }
+        run: |
+          gh release download transcribe-inbox -p "$ASSET" -O in.enc
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:KEY -in in.enc -out clip.audio
+          ffmpeg -v error -i clip.audio -ac 1 -ar 16000 clip.wav
+      - name: Transcribe
+        run: python scripts/transcribe/run.py "${{ inputs.model }}" "${{ inputs.language }}"
+      - name: Return encrypted transcript
+        env: { GH_TOKEN: "${{ github.token }}", KEY: "${{ secrets.TRANSCRIBE_KEY }}", ASSET: "${{ inputs.asset }}" }
+        run: |
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:KEY -in out.json -out "${ASSET%.enc}.txt.enc"
+          gh release upload transcribe-inbox "${ASSET%.enc}.txt.enc" --clobber
+          gh release delete-asset transcribe-inbox "$ASSET" -y
