@@ -36,7 +36,7 @@ jobs:
           for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && break; sleep 3; done
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install -q faster-whisper==1.1.1
+      - run: pip install -q faster-whisper==1.1.1 requests
       - name: Wait for the clip and open it
         working-directory: box
         run: |
