@@ -64,6 +64,14 @@ html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:#000}
 .sketch .cap.loud .hi{background:linear-gradient(transparent 55%,#1d1b18 55%,#1d1b18 92%,transparent 92%);color:#ffd23f}
 .cap.loud{color:#ff4d5e}
 ${TD ? "#gl{position:absolute;inset:0;width:1080px;height:1920px}" : ""}
+/* Narrator style (24 Dec): one big word at a time, white with a heavy outline, figures in yellow; stickers for times and places. */
+.narr .cap{font-family:'Luckiest Guy';font-size:132px;line-height:1.05;color:#fff;letter-spacing:2px;background:none;padding:0;box-shadow:none;border-radius:0;
+  -webkit-text-stroke:18px #14131b;paint-order:stroke fill;text-shadow:0 10px 0 rgba(0,0,0,.35)}
+.narr .cap .hi{background:none;color:#ffd23f}
+.narr .cap.loud{background:none;color:#ff5a5a;font-size:140px}
+.narr .cap.loud .hi{background:none;color:#ffd23f}
+.stk{position:fixed;left:0;right:0;margin:0 auto;top:250px;width:max-content;padding:14px 34px 6px;font-family:'Luckiest Guy';font-size:68px;color:#1d1b18;
+  background:#ffd23f;border:7px solid #1d1b18;border-radius:14px;box-shadow:0 10px 0 rgba(0,0,0,.35);transform-origin:50% 50%}
 /* Cover (4 Dec): kept inside the middle 3:4 so the profile grid crop shows all of it. */
 #cover{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
   background:linear-gradient(180deg,rgba(0,0,0,.15) 0%,rgba(0,0,0,.62) 32%,rgba(0,0,0,.62) 70%,rgba(0,0,0,.15) 100%)}
@@ -72,7 +80,7 @@ ${TD ? "#gl{position:absolute;inset:0;width:1080px;height:1920px}" : ""}
 #cover .cv-big{font-family:'Luckiest Guy';font-size:250px;line-height:1;color:#fff;background:var(--cv);padding:40px 50px 10px;margin:0 40px;
   -webkit-text-stroke:14px #14131b;paint-order:stroke fill;box-shadow:0 16px 0 rgba(0,0,0,.35);border-radius:6px;white-space:nowrap}
 #cover .cv-small{display:inline-block;margin-top:30px;font-family:'Permanent Marker';font-size:68px;color:#1d1b18;background:#ffd23f;padding:8px 30px 0;box-shadow:0 8px 0 rgba(0,0,0,.3);max-width:900px}
-</style>${TD ? `<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>` : ""}</head><body class="${STYLE === "sketch" || TD ? "sketch" : ""} ${TD ? "td" : ""}">${TD ? `<canvas id="gl" width="1080" height="1920"></canvas>` : ""}<div id="stage"></div><div id="paper"></div>
+</style>${TD ? `<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>` : ""}</head><body class="${STYLE === "sketch" || TD ? "sketch" : ""} ${TD ? "td" : ""} ${ep.style === "narr" ? "narr" : ""}">${TD ? `<canvas id="gl" width="1080" height="1920"></canvas>` : ""}<div id="stage"></div><div id="paper"></div>
 <svg width="0" height="0" style="position:absolute">${[0, 1, 2].map((k) => `<filter id="boil${k}" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="turbulence" baseFrequency="0.018" numOctaves="2" seed="${k * 11 + 3}" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>`).join("")}</svg>
 <script>${fs.readFileSync(path.join(here, "kit.js"), "utf8")}</script>
 <script>setup(${JSON.stringify(ep)}, ${JSON.stringify(tl)});</script>${TD ? `<script type="module" src="/kit3d.js"></script>` : ""}</body></html>`;

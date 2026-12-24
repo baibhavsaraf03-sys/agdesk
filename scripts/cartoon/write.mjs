@@ -247,6 +247,192 @@ function season3Intro(s2) {
   return { episode, state: s, caption, pinned, hashtags: [] };
 }
 
+
+/* ---------------- Narrator style (24 Dec) ----------------
+ * Owner sent a reference reel (a party-app ad) for how the videos should sound, and chose:
+ * full switch, clean, Michael as narrator. One hyped narrator tells Theo's day at speed
+ * (about 250 words a minute, almost no gaps); Theo, Dev and Maya cut in with one-liners; it
+ * opens on the most chaotic moment, then "Okay. Rewind." and builds back to it; the music
+ * drops out on punchlines. Same money engine, same figure checks; no swearing (checked). */
+const NWHO = ["narr", "theo", "dev", "maya"];
+const SWEAR = /\b(fuck\w*|shit\w*|damn\w*|goddamn\w*|hell|ass|asses|arse\w*|bitch\w*|crap\w*|piss\w*|bastard\w*|wtf|bloody)\b/i;
+const NLINE = {
+  type: "object",
+  properties: {
+    who: { type: "string", enum: NWHO, description: "narr = the narrator (off screen, hyped, third person present tense about Theo); theo, dev, maya = a one-liner in their own voice." },
+    say: { type: "string", description: "The spoken words. Narrator: up to 22 words. Characters: up to 9 words. Figures in digits ($55, 24.9%)." },
+    scene: { type: "string", enum: SCENES },
+    face: { type: "string", enum: FACES }, pose: { type: "string", enum: POSES },
+    mface: { type: "string", enum: FACES }, mpose: { type: "string", enum: POSES },
+    loud: { type: "boolean", description: "the line is shouted. At most 3 in the episode." },
+    drop: { type: "boolean", description: "the music cuts out under this line: the punchlines. 2 to 4 in the episode." },
+    sticker: { type: "string", description: "Optional on-screen label, at most 14 characters, UPPERCASE: a time ('11:47 PM'), a place ('THE BAZAAR') or a round ('ROUND 2'). At most 3 in the episode." },
+    stamp: { type: "string", description: "Optional red roast stamp, 2 or 3 words. At most 2." },
+    big: { type: "string", description: "stat scene only: ONE figure from the facts, at most 9 characters." },
+    small: { type: "string", description: "stat scene only: short UPPERCASE label, at most 22 characters." },
+    bg: { type: "string", enum: ["red", "navy", "green"] },
+    balance: { type: "string" },
+    lines: { type: "array", items: { type: "object", properties: { label: { type: "string" }, value: { type: "string" } }, required: ["label", "value"] } }
+  },
+  required: ["who", "say", "scene"]
+};
+const NSCHEMA = {
+  type: "object",
+  properties: {
+    open: { type: "array", items: NLINE, description: "2 or 3 lines: the most chaotic moment of today's story, dropped in with no explanation, ending mid-action." },
+    hours: { type: "integer", description: "How many hours to rewind from the opening moment, 1 to 12." },
+    story: { type: "array", items: NLINE, description: "8 to 11 lines: from the rewind point, the day builds back up to the opening moment and past it to a callback punchline." },
+    caption: { type: "string" }
+  },
+  required: ["open", "hours", "story"]
+};
+const WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const STICKER = /^([0-9]{1,2}:[0-9]{2} ?(AM|PM)|ROUND [0-9]|[A-Z][A-Z' !?.&-]{1,13})$/;
+
+function checkNarr(o, f) {
+  const ok = allowedNumbers(f), problems = [];
+  const all = [...(o.open || []), ...(o.story || [])];
+  const mayaIn = (f.season || 1) >= 2 || f.day >= 8;
+  if (!(o.open?.length >= 2 && o.open.length <= 3)) problems.push(`open needs 2 or 3 lines, got ${o.open?.length}`);
+  if (!(o.story?.length >= 7 && o.story.length <= 12)) problems.push(`story needs 8 to 11 lines, got ${o.story?.length}`);
+  if (!(o.hours >= 1 && o.hours <= 12)) problems.push("hours must be 1 to 12");
+  all.forEach((b, i) => {
+    const n = String(b.say || "").split(/\s+/).filter(Boolean).length;
+    if (!NWHO.includes(b.who)) problems.push(`line ${i + 1}: who must be narr, theo, dev or maya`);
+    if (b.who === "maya" && !mayaIn) problems.push(`line ${i + 1}: Maya is not in the story yet`);
+    if (!SCENES.includes(b.scene) || (!mayaIn && ["couple", "maya"].includes(b.scene))) problems.push(`line ${i + 1}: scene ${b.scene} not allowed`);
+    if (b.who === "narr" ? n > 24 : n > 10) problems.push(`line ${i + 1}: too long (${n} words)`);
+    if (SWEAR.test([b.say, b.sticker, b.stamp].join(" "))) problems.push(`line ${i + 1}: no swearing at all; find the energy another way`);
+    if (AD.test([b.say, b.sticker, b.stamp].join(" "))) problems.push(`line ${i + 1}: do not mention Ledge Desk, apps, downloads or sign-ups`);
+    if (b.sticker && !STICKER.test(String(b.sticker).toUpperCase().trim())) problems.push(`line ${i + 1}: sticker must be a time like 11:47 PM, a round, or 2-14 capital letters`);
+    const text = [b.say, b.big, b.small, b.balance, b.stamp, ...(b.lines || []).flatMap((l) => [l.label, l.value])].join(" ");
+    const bad = nums(text).filter((x) => !ok.has(x));
+    if (bad.length) problems.push(`line ${i + 1}: figures not in the facts: ${bad.join(", ")}`);
+    if (b.scene === "stat" && !(b.big || "").trim()) problems.push(`line ${i + 1}: a stat scene needs its big figure`);
+  });
+  const narr = all.filter((b) => b.who === "narr").length;
+  if (narr < all.length * 0.55) problems.push("the narrator must carry most lines; characters only cut in with one-liners");
+  if (!all.some((b) => b.who === "theo")) problems.push("Theo needs at least one one-liner");
+  if (!all.some((b) => b.who === "dev") && !mayaIn) problems.push("Dev needs at least one one-liner");
+  for (let i = 1; i < all.length; i++) if (all[i].who !== "narr" && all[i].who === all[i - 1].who) problems.push(`line ${i + 1}: the same character twice in a row`);
+  if (all.filter((b) => b.scene === "stat").length > 2) problems.push("at most 2 stat scenes");
+  if (all.filter((b) => b.stamp).length > 2) problems.push("at most 2 stamps");
+  if (all.filter((b) => b.sticker).length > 3) problems.push("at most 3 stickers");
+  const said = new Set(nums(all.map((b) => b.say).join(" ")));
+  const missing = [...new Set(nums(f.result.big || ""))].filter((x) => Number(x) > 12 && !said.has(x));
+  if (missing.length) problems.push(`these figures are never said aloud: ${missing.join(", ")}`);
+  return problems;
+}
+
+function cleanNarr(b) {
+  const who = NWHO.includes(b.who) ? b.who : "narr";
+  let scene = b.scene;
+  if (who === "dev" && ["room", "couple", "maya"].includes(scene)) scene = "dev";
+  if (who === "maya" && ["room", "dev"].includes(scene)) scene = "couple";
+  const o = clean({ ...b, who: "coach", scene, cap: b.cap || "" });
+  o.who = who;
+  if (b.drop) o.drop = true;
+  if (b.sticker) o.sticker = String(b.sticker).toUpperCase().trim().slice(0, 14);
+  return o;
+}
+
+async function aiNarr(f, last) {
+  const duo = (f.season || 1) >= 2 || f.day >= 8;
+  const system = "You write the script for Fix Theo, a 3D cartoon money series on Instagram, in the style of a hyped storytelling reel: " +
+    "one fast, excitable narrator tells the story in short punchy present-tense sentences, like a friend recounting the most ridiculous night of their life, " +
+    "and the characters cut in with one-liners in their own voices. Escalate: every line should be a little more absurd than the last, with very specific funny details " +
+    "(not 'he bought food' but 'he is holding four samosas and a receipt the length of his arm'). Running gags and callbacks land hard. " +
+    "Theo is 23, lives in the US, sells phones, and is convinced he is broke even when the figures say otherwise; that belief is the running joke. " +
+    "Dev is his English roommate: calm, deadpan, calls him 'mate', dry digs at American habits, playful never cruel. " +
+    (duo ? "Maya is 24, a nurse, organised, saves 15% of every paycheck, with a 2am online shopping habit" + ((f.season || 1) >= 2 ? "; she and Theo are a couple. " : ". ") : "") +
+    (f.season === 3 ? "Season 3: Maya's family is Indian-American and her cousin Anjali is getting married in Jaipur, India, with mehndi, sangeet, the wedding and the reception. Theo's brother Leo is 19. The jokes are always on Theo's budget, nerves and enthusiasm, never on the culture, the country or anyone's background. " : "") +
+    "STRICTLY CLEAN: no swearing, no 'damn', 'hell', 'crap' or bleeped words; the energy comes from pace, specifics and escalation. Nothing about looks, no real brand names, no advice to buy or sell any investment. " +
+    "Use ONLY figures given in the facts, in digits. Never invent a number, percentage or price.";
+  const note = NOTES[f.season || 1]?.[f.day];
+  const plot = PLOT[f.season || 1]?.[f.day];
+  const prompt = `${(f.season || 1) >= 2 ? `Season ${f.season}, ` : ""}Day ${f.day}. ${note ? "Background, use only where it fits the facts: " + note + "\n" : ""}` +
+    (plot ? `A scene is added separately where: ${plot.say} You may build towards it.\n` : "") +
+    `Theo's decision today: ${f.choice.label}.\nFacts the story must carry, with these exact figures:\n${f.result.facts.map((x) => "- " + x).join("\n")}\n` +
+    (f.event ? `Surprise in the day: ${f.event.text}${f.event.onCard ? ` Savings could not cover it, so ${money(f.event.onCard)} went on the credit card.` : ""}\n` : "") +
+    `The day's headline figure (must be said aloud): ${f.result.big} (${f.result.small}).\n\n` +
+    `Structure:\n1. open: 2 or 3 lines dropping the viewer into the most chaotic moment of today's story with no explanation, ending mid-action. The first line must hook in under 2 seconds.\n` +
+    `2. Code then adds "Okay. Rewind. <hours> hours." Give hours (1 to 12).\n` +
+    `3. story: 8 to 11 lines from that earlier point, building back to the opening moment and then past it to a callback punchline that pays off the opening. The money decision and its figures sit in the middle, said plainly enough to follow.\n` +
+    `Rules: the narrator (who: narr) says most lines, third person about Theo, up to 22 words each. Theo, Dev${duo ? ", Maya" : ""} cut in with one-liners of at most 9 words; never the same character twice in a row. Theo speaks at least once${duo ? "" : ", Dev at least once"}. ` +
+    `Mark 2 to 4 punchlines drop: true (the music cuts out). At most 3 loud lines. Up to 3 stickers (a time, a place or a round). Scenes: room (Theo alone), dev (Theo and Dev, for Dev's lines), ${duo ? "couple (Theo and Maya), maya, " : ""}stat (one big figure card, at most 2), bank (his balance), receipt (up to 4 lines). Set face and pose for Theo, mface/mpose for the other person. ` +
+    `The whole thing is read fast and should run about 40 seconds. Do not write a sign-off or ask anyone to follow or comment: that is added. No app, website or brand names.\n` +
+    `The ONLY figures you may write: ${[...allowedNumbers(f)].filter((n) => Number(n) > 12 || n.includes(".")).join(", ")} (and counts up to 12).\n` +
+    `Joke ideas you may use or improve:\n${(f.jokes || []).map((j) => "- " + j.say).join("\n")}` +
+    (last ? `\n\nYour last attempt was rejected: ${last.join("; ")}. Fix exactly those problems.` : "");
+  const tries = [
+    ...GEMINI_FEED_MODEL.split(",").map((m) => m.trim()).filter(Boolean).map((model) => () => geminiJson({ model, system, prompt, schema: NSCHEMA, maxTokens: 4000 })),
+    ...(process.env.GROQ_API_KEY ? GROQ_FEED_MODELS.map(({ model, tpm }) => () => groqJson({ model, tpm, system, prompt, schema: NSCHEMA, maxTokens: 4000 })) : [])
+  ];
+  for (const t of tries) {
+    try { const o = await t(); if (o?.story) return o; } catch (e) { console.warn("  writer:", String(e.message).slice(0, 100)); }
+  }
+  return null;
+}
+
+/** Hand-written fallback in the narrator style, built from the facts. */
+function plainNarr(f) {
+  const r = f.result, c = f.choice, j = f.jokes || [], duo = (f.season || 1) >= 2;
+  const bigNums = nums(r.big), k = r.facts.findIndex((x) => nums(x).some((n) => bigNums.includes(n)));
+  const open = [
+    { who: "narr", scene: duo ? "couple" : "room", say: `Theo is standing there with ${r.big} on the line and absolutely no plan.`, face: "shock", pose: "shrug", mface: "worried", mpose: "idle", sticker: "TONIGHT" },
+    { who: "theo", scene: duo ? "couple" : "room", say: "I can explain. I think.", face: "worried", pose: "shrug", mface: "smug", mpose: "idle", drop: true }
+  ];
+  const story = [
+    { who: "narr", scene: duo ? "couple" : "room", say: `Earlier today, Theo makes a decision. ${c.label}. He says it out loud like a movie trailer.`, face: "smug", pose: "point", mface: "worried", mpose: "idle" },
+    ...r.facts.slice(0, 3).map((x, i) => i === k ? { who: "narr", scene: "stat", say: x, big: r.big, small: r.small, bg: "green" } : { who: "narr", scene: duo ? "couple" : "room", say: x, face: "neutral", pose: "idle", mface: "neutral", mpose: "idle" })
+  ];
+  if (k >= 3) story.push({ who: "narr", scene: "stat", say: r.facts[k], big: r.big, small: r.small, bg: "green" });
+  if (j[0]) story.push({ who: duo ? "maya" : "dev", scene: duo ? "couple" : "dev", say: j[0].say.split(/\s+/).slice(0, 9).join(" "), face: "worried", pose: "idle", mface: "smug", mpose: "point" });
+  story.push({ who: "theo", scene: duo ? "couple" : "room", say: "Okay. But spiritually, I'm still broke.", face: "sad", pose: "shrug", mface: "smug", mpose: "idle", drop: true });
+  if (f.event) story.push({ who: "narr", scene: duo ? "couple" : "room", say: "And then, out of nowhere: " + f.event.text, face: "shock", pose: "shrug", mface: "shock", mpose: "idle", stamp: "PLOT TWIST" });
+  return { open, hours: 3, story, writer: "plain" };
+}
+
+const NFOLLOW = ["Follow. He is absolutely doing this again tomorrow.", "Follow, because tomorrow it gets worse.", "Follow to see how long this lasts.", "Follow. Somebody has to keep an eye on him."];
+
+async function narrEpisode(f, next, state) {
+  const season = f.season || 1, duo = season >= 2;
+  let o = null, why = null, writer = "plain";
+  for (let a = 0; a < 3 && !o; a++) {
+    const x = await aiNarr(f, why);
+    if (!x) break;
+    const p = checkNarr(x, f);
+    if (!p.length) { o = x; writer = "ai"; } else { why = p.slice(0, 6); console.warn("  rejected:", why.join(" | ")); }
+  }
+  if (!o) o = plainNarr(f);
+  const fix = (arr) => arr.map(cleanNarr);
+  const open = fix(o.open).slice(0, 3), story = fix(o.story).slice(0, 12);
+  let loudLeft = 3, dropLeft = 4;
+  [...open, ...story].forEach((b) => { if (b.loud && loudLeft-- <= 0) b.loud = false; if (b.drop && dropLeft-- <= 0) b.drop = false; if (b.stamp && b.face === "happy") delete b.stamp; });
+  const h = Math.max(1, Math.min(12, Math.round(o.hours || 3)));
+  const rewind = { who: "narr", rewind: true, scene: duo ? "couple" : "room", say: `Okay. Rewind. ${WORDS[h][0].toUpperCase() + WORDS[h].slice(1)} hour${h > 1 ? "s" : ""}.`, sticker: `${h} HOUR${h > 1 ? "S" : ""} EARLIER`, face: "neutral", pose: "idle", mface: "neutral", mpose: "idle" };
+  // Hand-written Ledge Desk moment and plot scene, said by the narrator, in the middle of the story.
+  const pickDesk = deskFor(season, f.day, f.choice.key, state.deskUsed || []);
+  if (pickDesk) { next.deskUsed = [...(state.deskUsed || []), pickDesk.id]; story.splice(Math.min(4, story.length), 0, { who: "narr", ...pickDesk.beat }); }
+  const plotB = PLOT[season]?.[f.day];
+  if (plotB) story.splice(Math.min(6, story.length), 0, { who: "narr", ...plotB });
+  const lo = f.leftover;
+  const status = lo >= 0
+    ? { who: "narr", scene: "stat", say: `Final count: $${lo} left over every month. The man is not broke.`, big: `$${lo}`, small: "LEFT EACH MONTH", bg: "green" }
+    : { who: "narr", loud: true, scene: "stat", say: `Final count: still $${-lo} short every month.`, big: `-$${-lo}`, small: "LEFT EACH MONTH", bg: "red" };
+  if (story.filter((b) => b.scene === "stat").length >= 2) { status.scene = duo ? "couple" : "room"; Object.assign(status, { face: lo >= 0 ? "smug" : "worried", pose: "point", mface: "happy", mpose: "idle" }); delete status.big; delete status.small; delete status.bg; }
+  const tail = { who: "narr", scene: duo ? "couple" : "room", say: NFOLLOW[f.day % NFOLLOW.length], face: "smug", pose: "wave", mface: "happy", mpose: "wave" };
+  const epNo = (season === 3 ? 24 : season === 2 ? 14 : 0) + f.day;
+  const cover = { label: `FIX THEO · EP ${epNo}`, big: f.result.big, small: f.result.small, color: COVER_COLORS[epNo % COVER_COLORS.length] };
+  const set = season === 3 && f.day >= 13 && f.day <= 17 ? "wedding" : undefined;
+  const episode = { series: "Fix Theo", format: "coach", style: "narr", season, day: f.day, of: f.of, score: f.score, cur: "$", food: "Takeout", writer, cover, set,
+    facts: f.result.facts, beats: [...open, rewind, ...story, status, tail] };
+  const q = QUESTIONS[epNo % QUESTIONS.length];
+  const caption = `${f.result.facts[0]} ${f.result.facts.slice(1, 3).join(" ")}`.trim() + `\n\n${q}`;
+  const pinned = `Theo's move today: ${f.choice.label.toLowerCase()}. ${QUESTIONS[(epNo + 5) % QUESTIONS.length]}`;
+  return { episode, state: next, caption, pinned, hashtags: [] };
+}
+
 /**
  * state: the saved state; winner: "a" | "b"; counts: {a, b} from comments or null.
  * Returns { episode, state, caption }. After the Season 1 finale, the next call
@@ -259,6 +445,8 @@ export async function writeEpisode(state, winner, counts) {
   }
   if (state.season === 2 && state.day >= state.of) return season3Intro(state);
   const { state: next, facts: f } = advance(state, winner, counts);
+  // 24 Dec: the narrator style is the default; THEO_STYLE=coach brings back the coach episodes.
+  if ((process.env.THEO_STYLE || "narr") === "narr") return narrEpisode(f, next, state);
   const season = f.season || 1, duo = season >= 2, open = season === 3;
   let mid = null, why = null, writer = "plain";
   for (let attempt = 0; attempt < 3 && !mid; attempt++) {

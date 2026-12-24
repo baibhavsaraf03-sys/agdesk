@@ -356,10 +356,11 @@
       ${b.scene === "end" ? "" : `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="position:absolute;inset:0">${hud(EP)}</svg>`}
       ${EP.format === "coach" ? `<div id="flash" style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(255,40,40,0) 35%,rgba(255,30,30,.75));opacity:0;pointer-events:none"></div>` : ""}
       <div id="cap" style="position:absolute;left:40px;right:40px;top:${b.scene === "end" ? 1580 : td ? 1330 : cast.length === 2 ? 1560 : withTheo ? 980 : 1440}px;text-align:center">
-        ${EP.format === "coach" && b.who ? `<div class="who who-${b.who}">${{ coach: "COACH", theo: "THEO", dev: "DEV", maya: "MAYA" }[b.who] || ""}</div>` : ""}<div id="capline"></div></div>`;
+        ${b.sticker ? `<div class="stk">${esc(b.sticker)}</div>` : ""}
+        ${EP.format === "coach" && b.who && b.who !== "narr" ? `<div class="who who-${b.who}">${{ coach: "COACH", theo: "THEO", dev: "DEV", maya: "MAYA" }[b.who] || ""}</div>` : ""}<div id="capline"></div></div>`;
     els = {
       punch: document.getElementById("punch"), people: [...stage.querySelectorAll(".person")], cap: document.getElementById("capline") || document.getElementById("cap"),
-      flash: document.getElementById("flash"), tag: stage.querySelector(".who"), cast, td,
+      flash: document.getElementById("flash"), tag: stage.querySelector(".who"), stk: stage.querySelector(".stk"), cast, td,
       eyes: [...stage.querySelectorAll(".eye")], armR: [...stage.querySelectorAll("#armR")], pops: [...stage.querySelectorAll(".pop")], needle: stage.querySelector(".needle"),
       stamp: stage.querySelector(".bigstamp"), smallStamps: [...stage.querySelectorAll(".stamp")], tiles: [...stage.querySelectorAll(".tile")],
       line: stage.querySelector(".drawline"), newLine: stage.querySelector(".line-new"), opts: [...stage.querySelectorAll(".opt")], chunk: -1
@@ -391,6 +392,7 @@
       const talking = t >= B.voice && t <= B.vend, open = Math.floor(t * 11) % 3 !== 0;
       els.people.forEach((p) => { const me = p.dataset.who === b.who && talking && open; const mo = p.querySelector(".mo"), mc = p.querySelector(".mc"); if (mo) { mo.style.display = me ? "" : "none"; mc.style.display = me ? "none" : ""; } });
       if (els.tag) els.tag.style.transform = `scale(${0.7 + 0.3 * back(lt / 0.2)})`;
+      if (els.stk) els.stk.style.transform = `rotate(-3deg) scale(${0.4 + 0.6 * back(lt / 0.25)})`;
     } else if (els.td) window.World.frame(t, lt, D, B);   // 2 Dec: hand-written episodes (S2 day 1) drew a black 3D layer
     else
     els.punch.style.transform = `scale(${1.07 - 0.07 * ease(lt / 0.28)})`;
@@ -413,7 +415,7 @@
     let c = -1;
     B.chunks.forEach((ch, k) => { if (t >= ch.t) c = k; });
     if (c !== els.chunk) { els.chunk = c; els.cap.innerHTML = c >= 0 ? `<span class="cap${B.loud ? " loud" : ""}">${capHTML(B.chunks[c].text, b.tone)}</span>` : ""; }
-    const sketch = document.body.classList.contains("sketch");
+    const sketch = document.body.classList.contains("sketch") && !document.body.classList.contains("narr");
     if (sketch && !document.body.classList.contains("td")) {
       // Lines boil: a different wobble every 4 frames, as when each drawing is traced again by hand.
       els.punch.style.filter = `url(#boil${Math.floor(t * 7.5) % 3})`;

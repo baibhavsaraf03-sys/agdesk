@@ -22,12 +22,17 @@ COACH = ep.get("format") == "coach"
 # 27 Nov (owner: "hard understanding when the video is going too fast; Instagram has 2x if people want it
 # faster"): normal speaking pace and a real pause between lines.
 GAP, LEAD, TAIL = (0.35, 0.04, 0.7) if COACH else (0.22, 0.25, 0.6)
+# Narrator style (24 Dec, owner's reference reel): one hyped narrator at about 250 words a minute,
+# characters cutting in, almost no gap between lines, one word on screen at a time, music that
+# cuts out on punchlines, mixed louder (about -16 LUFS; the reference was -17, ours were -21).
+NARR = ep.get("style") == "narr"
+if NARR: GAP, LEAD, TAIL = (float(os.environ.get("NARR_GAP", "0.1")), 0.03, 0.8)
 # One voice per character (25 Nov). Kokoro voice names; variables override.
 # Voices (27 Nov, owner: the accented voices were "hard to watch", go back to smooth normal ones):
 # plain Kokoro voices, no pitch shifting, no accent rewriting. ACCENTS=1 brings back the 25 Nov
 # set (Indian coach on hm_psi raised 1.2 with indianise(), French Dev on ff_siwis lowered 0.8).
 ACCENTS = os.environ.get("ACCENTS") == "1"
-CAST = {"coach": os.environ.get("COACH_VOICE", "hm_psi" if ACCENTS else "am_michael"), "theo": os.environ.get("THEO_VOICE_LINE", "am_puck"),
+CAST = {"narr": os.environ.get("NARR_VOICE", "am_michael"), "coach": os.environ.get("COACH_VOICE", "hm_psi" if ACCENTS else "am_michael"), "theo": os.environ.get("THEO_VOICE_LINE", "am_puck"),
         "dev": os.environ.get("DEV_VOICE", "ff_siwis" if ACCENTS else "bm_fable"), "maya": os.environ.get("MAYA_VOICE", "af_bella")}
 # Dev (owner, 27 Nov: "Fable is good but a bit deeper"): bm_fable lowered by DEV_PITCH, pace kept.
 PITCH = {"dev": float(os.environ.get("DEV_PITCH", "0.8")), "coach": float(os.environ.get("COACH_PITCH", "1.2"))} if ACCENTS else {"dev": float(os.environ.get("DEV_PITCH", "0.85"))}
@@ -121,6 +126,7 @@ if model.startswith("kokoro:"):
         pf = PITCH.get(b.get("who"), 1.0) if COACH else 1.0
         loud = COACH and b.get("loud")
         base = float(os.environ.get("SPEED", "0.98" if COACH else "1.08"))
+        if NARR: base = float(os.environ.get("NARR_SPEED", "1.25")) if b.get("who") == "narr" else float(os.environ.get("CHAR_SPEED", "1.1"))
         sp = min(2.0, base * (PACE.get(b.get("who"), 1.0) if COACH else 1.0) / pf)
         line = spoken(b["say"])
         if ACCENTS and COACH and b.get("who") == "dev":
@@ -169,6 +175,7 @@ else:
 # of up to three words, breaking at punctuation; figures and the words starred
 # in the beat's `cap` are highlighted.
 def speech_chunks(b):
+    if NARR: return narr_chunks(b)
     norm = lambda w: re.sub(r"[^A-Z0-9$%.]", "", w.upper()).rstrip(".")
     stars = set()
     for m in re.findall(r"\*([^*]+)\*", b.get("cap", "")):
@@ -207,6 +214,15 @@ def speech_chunks(b):
             merged.append(c)
     return merged or [b.get("cap", "")]
 
+def narr_chunks(b):
+    # One word at a time, as in the reference; figures highlighted, and a figure's unit kept with it.
+    out = []
+    for w in b["say"].split():
+        bare = re.sub(r"[.,!?:;]+$", "", w).upper()
+        if not re.sub(r"[^A-Z0-9$%£]", "", bare): continue
+        out.append(f"*{bare}*" if re.search(r"[$£%]|\d", bare) else bare)
+    return out or [b.get("cap", "") or "..."]
+
 # Timeline: beats end to end; caption chunks spread over the spoken line by length.
 beats, t = [], LEAD
 for b, vo in zip(ep["beats"], voices):
@@ -219,7 +235,8 @@ for b, vo in zip(ep["beats"], voices):
         acc += wgt
     end = t + dur + GAP + (0.9 if b.get("scene") in ("vote",) else 0)
     beats.append({"start": round(t - (LEAD if not beats else 0), 3), "voice": round(t, 3), "vend": round(t + dur, 3), "end": round(end, 3), "chunks": ch,
-                  "stamp": bool(b.get("stamp")), "who": b.get("who"), "loud": bool(COACH and b.get("loud"))})
+                  "stamp": bool(b.get("stamp")), "who": b.get("who"), "loud": bool(COACH and b.get("loud")),
+                  "drop": bool(NARR and b.get("drop")), "rewind": bool(NARR and b.get("rewind"))})
     t = end
 total = t + TAIL
 beats[-1]["end"] = round(total, 3)
@@ -250,7 +267,28 @@ def boom():
     # phone speakers rattle, which the owner heard as static on every yelled line.
     return tone(220, 120, 0.14, 0.22, 26)
 thud = tone(140, 55, 0.35, 0.5, 14)
+def rewind_fx(dur=0.55):
+    # Tape rewind: a fast warble falling in pitch over hiss.
+    nn = int(dur * SR); x = np.arange(nn) / SR
+    f = 1800 * np.exp(-x * 2.6) + 300
+    w = 0.12 * np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * (0.6 + 0.4 * np.sin(2 * np.pi * 38 * x))
+    w = np.convolve(w, np.ones(6) / 6, mode="same") + 0.025 * rng.standard_normal(nn)
+    return w * np.minimum(1, x / 0.03) * np.minimum(1, (dur - x) / 0.08)
+prev_who = None
 for b in beats:
+    if NARR:
+        # No pop per word (one word at a time would be a pop a word); a swish when a character cuts in,
+        # the thump on shouted lines, the rewind sound before "Okay. Rewind."
+        if b["who"] != "narr" and b["who"] != prev_who:
+            w = whoosh(0.16, 0.05); s = max(0, int((b["voice"] - 0.12) * SR)); mix[s:s + len(w)] += w[: len(mix) - s]
+        if b["loud"]:
+            bm = boom(); s = max(0, int((b["voice"] - 0.1) * SR)); mix[s:s + len(bm)] += bm[: len(mix) - s]
+        if b["rewind"]:
+            rw = rewind_fx(); s = max(0, int((b["vend"] + 0.02) * SR)); mix[s:s + len(rw)] += rw[: len(mix) - s]
+        if b["stamp"]:
+            s = int((b["voice"] + 0.25) * SR); mix[s:s + len(thud)] += thud[: len(mix) - s]
+        prev_who = b["who"]
+        continue
     for c in b["chunks"]:
         s = int(c["t"] * SR); mix[s:s + len(pop)] += pop
     if b["stamp"]:
@@ -261,7 +299,7 @@ for b in beats:
             bm = boom(); s = max(0, int((b["voice"] - 0.16) * SR)); mix[s:s + len(bm)] += bm[: len(mix) - s]
 
 # Music bed: Am - F - C - G, soft pad plus a light plucked arpeggio at 112 bpm.
-bpm, chords = (126 if COACH else 112), [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]
+bpm, chords = (132 if NARR else 126 if COACH else 112), [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]
 hz = lambda m: 440 * 2 ** ((m - 69) / 12)
 beat_s = 60 / bpm
 bed = np.zeros(n)
@@ -286,14 +324,40 @@ for k in range(int(total / bar) + 2):
         if ps + ln > n: continue
         st = np.arange(ln) / SR
         bed[ps:ps + ln] += 0.05 * np.sin(2 * np.pi * (60 + 40 * np.exp(-st * 30)) * st) * np.exp(-st * 22)
+if NARR:
+    # A beat under the narrator: snare on 2 and 4, closed hats on the eighths.
+    for k in range(int(total / beat_s) + 2):
+        ps = int(k * beat_s * SR)
+        if k % 2 == 1:
+            ln = int(0.16 * SR)
+            if ps + ln <= n:
+                st = np.arange(ln) / SR
+                bed[ps:ps + ln] += 0.045 * rng.standard_normal(ln) * np.exp(-st * 28) + 0.03 * np.sin(2 * np.pi * 190 * st) * np.exp(-st * 30)
+        for half in (0, 1):
+            hs = int((k + half / 2) * beat_s * SR); ln = int(0.04 * SR)
+            if hs + ln <= n:
+                st = np.arange(ln) / SR
+                hh = rng.standard_normal(ln); hh = hh - np.convolve(hh, np.ones(4) / 4, mode="same")
+                bed[hs:hs + ln] += 0.02 * hh * np.exp(-st * 90)
 fade = np.minimum(1, tt / (0.15 if COACH else 1.0)) * np.minimum(1, np.maximum(0, (total - tt)) / 1.2)
 if COACH:
     duck = np.ones(n)
     for b in beats:
         if b["loud"]:
             s0, e0 = int(b["voice"] * SR), int(b["vend"] * SR); duck[s0:e0] = 0.35
-    fade = fade * np.convolve(duck, np.ones(2400) / 2400, mode="same")
-mix += bed * fade * float(os.environ.get("MUSIC", "1"))
+    if NARR:
+        for b in beats:
+            # The punchline lands in silence: the music cuts out under it and comes back on the next line.
+            if b["drop"] or b["rewind"]:
+                s0, e0 = int(max(0, b["voice"] - 0.05) * SR), int((b["end"] if b["drop"] else b["vend"] + 0.6) * SR); duck[s0:e0] = 0.0
+    fade = fade * np.convolve(duck, np.ones(2400 if not NARR else 480) / (2400 if not NARR else 480), mode="same")
+mix += bed * fade * float(os.environ.get("MUSIC", "1.9" if NARR else "1"))
+if NARR:
+    # Louder, denser mix: lift to a target level, then a soft limiter instead of plain peak scaling.
+    voiced = mix[np.abs(mix) > 0.01]
+    rms = np.sqrt(np.mean(voiced ** 2)) if len(voiced) else 0.1
+    mix = mix * (10 ** (float(os.environ.get("NARR_RMS_DB", "-15")) / 20) / rms)
+    mix = np.tanh(mix * 1.1) / np.tanh(1.1) * 0.97
 mix = mix[: int(total * SR)]
 peak = np.max(np.abs(mix)) or 1
 mix = mix / max(1, peak / 0.95)
