@@ -312,13 +312,11 @@ function checkNarr(o, f) {
     if (b.scene === "stat" && !(b.big || "").trim()) problems.push(`line ${i + 1}: a stat scene needs its big figure`);
   });
   const narr = all.filter((b) => b.who === "narr").length;
-  if (narr < all.length * 0.55) problems.push("the narrator must carry most lines; characters only cut in with one-liners");
+  if (narr < all.length * 0.5) problems.push("the narrator must carry most lines; characters only cut in with one-liners");
   if (!all.some((b) => b.who === "theo")) problems.push("Theo needs at least one one-liner");
   if (!all.some((b) => b.who === "dev") && !mayaIn) problems.push("Dev needs at least one one-liner");
   for (let i = 1; i < all.length; i++) if (all[i].who !== "narr" && all[i].who === all[i - 1].who) problems.push(`line ${i + 1}: the same character twice in a row`);
   if (all.filter((b) => b.scene === "stat").length > 2) problems.push("at most 2 stat scenes");
-  if (all.filter((b) => b.stamp).length > 2) problems.push("at most 2 stamps");
-  if (all.filter((b) => b.sticker).length > 3) problems.push("at most 3 stickers");
   const said = new Set(nums(all.map((b) => b.say).join(" ")));
   const missing = [...new Set(nums(f.result.big || ""))].filter((x) => Number(x) > 12 && !said.has(x));
   if (missing.length) problems.push(`these figures are never said aloud: ${missing.join(", ")}`);
@@ -388,7 +386,9 @@ function plainNarr(f) {
     ...r.facts.slice(0, 3).map((x, i) => i === k ? { who: "narr", scene: "stat", say: x, big: r.big, small: r.small, bg: "green" } : { who: "narr", scene: duo ? "couple" : "room", say: x, face: "neutral", pose: "idle", mface: "neutral", mpose: "idle" })
   ];
   if (k >= 3) story.push({ who: "narr", scene: "stat", say: r.facts[k], big: r.big, small: r.small, bg: "green" });
-  if (j[0]) story.push({ who: duo ? "maya" : "dev", scene: duo ? "couple" : "dev", say: j[0].say.split(/\s+/).slice(0, 9).join(" "), face: "worried", pose: "idle", mface: "smug", mpose: "point" });
+  if (j[0]) story.push({ who: "narr", scene: duo ? "couple" : "room", say: j[0].say, face: "worried", pose: "idle", mface: "smug", mpose: "point" });
+  story.push(duo ? { who: "maya", scene: "couple", say: "Theo. Look at me. Breathe.", face: "worried", pose: "idle", mface: "smug", mpose: "point" }
+    : { who: "dev", scene: "dev", say: "Mate. That's not a plan, that's a vibe.", face: "worried", pose: "idle", mface: "smug", mpose: "idle" });
   story.push({ who: "theo", scene: duo ? "couple" : "room", say: "Okay. But spiritually, I'm still broke.", face: "sad", pose: "shrug", mface: "smug", mpose: "idle", drop: true });
   if (f.event) story.push({ who: "narr", scene: duo ? "couple" : "room", say: "And then, out of nowhere: " + f.event.text, face: "shock", pose: "shrug", mface: "shock", mpose: "idle", stamp: "PLOT TWIST" });
   return { open, hours: 3, story, writer: "plain" };
@@ -410,8 +410,14 @@ async function narrEpisode(f, next, state) {
   const open = fix(o.open).slice(0, 3), story = fix(o.story).slice(0, 9);
   // The rewind is said by code; an "Okay. Five hours earlier," the AI adds anyway is cut.
   if (story[0]) story[0].say = story[0].say.replace(/^\s*(okay[,.]?\s*)?(rewind[,.]?\s*)?\w+ hours? (earlier|before)[,.]?\s*/i, "").replace(/^./, (c) => c.toUpperCase());
-  let loudLeft = 3, dropLeft = 4;
-  [...open, ...story].forEach((b) => { if (b.loud && loudLeft-- <= 0) b.loud = false; if (b.drop && dropLeft-- <= 0) b.drop = false; if (b.stamp && b.face === "happy") delete b.stamp; });
+  // Repairs rather than rejections: extra shouts, drops, stamps and stickers are dropped.
+  let loudLeft = 3, dropLeft = 4, stampLeft = 2, stickerLeft = 2;
+  [...open, ...story].forEach((b) => {
+    if (b.loud && loudLeft-- <= 0) b.loud = false;
+    if (b.drop && dropLeft-- <= 0) b.drop = false;
+    if (b.stamp && (b.face === "happy" || stampLeft-- <= 0)) delete b.stamp;
+    if (b.sticker && stickerLeft-- <= 0) delete b.sticker;
+  });
   const h = Math.max(1, Math.min(12, Math.round(o.hours || 3)));
   const rewind = { who: "narr", rewind: true, scene: duo ? "couple" : "room", say: `Okay. Rewind. ${WORDS[h][0].toUpperCase() + WORDS[h].slice(1)} hour${h > 1 ? "s" : ""}.`, sticker: `${h} HOUR${h > 1 ? "S" : ""} EARLIER`, face: "neutral", pose: "idle", mface: "neutral", mpose: "idle" };
   // Hand-written Ledge Desk moment and plot scene, said by the narrator, in the middle of the story.

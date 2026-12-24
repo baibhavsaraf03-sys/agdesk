@@ -372,6 +372,7 @@ async function theoPrepare(tok) {
     const r = await writeEpisode(state, winner, counts);
     ep = r.episode; next = r.state; caption = r.caption; tags = r.hashtags || []; pinned = r.pinned || "";
     log(`  Day ${ep.day}: ${ep.beats.length} beats, middle written by ${ep.writer}`);
+    if (DRY) log("EPISODE_JSON " + JSON.stringify(ep));
     ep.beats.forEach((b) => log(`    [${b.scene}${b.who ? " " + b.who : ""}${b.loud ? " LOUD" : ""}] ${b.say}  |  ${b.cap}${b.stamp ? "  |  stamp " + b.stamp : ""}`));
   }
   // The daily market game, folded into Theo (24 Nov: Theo reels get about ten
