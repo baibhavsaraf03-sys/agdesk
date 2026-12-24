@@ -281,7 +281,7 @@ const NSCHEMA = {
   properties: {
     open: { type: "array", items: NLINE, description: "2 or 3 lines: the most chaotic moment of today's story, dropped in with no explanation, ending mid-action." },
     hours: { type: "integer", description: "How many hours to rewind from the opening moment, 1 to 12." },
-    story: { type: "array", items: NLINE, description: "8 to 11 lines: from the rewind point, the day builds back up to the opening moment and past it to a callback punchline." },
+    story: { type: "array", items: NLINE, description: "6 to 8 lines: from the rewind point, the day builds back up to the opening moment and past it to a callback punchline." },
     caption: { type: "string" }
   },
   required: ["open", "hours", "story"]
@@ -294,7 +294,8 @@ function checkNarr(o, f) {
   const all = [...(o.open || []), ...(o.story || [])];
   const mayaIn = (f.season || 1) >= 2 || f.day >= 8;
   if (!(o.open?.length >= 2 && o.open.length <= 3)) problems.push(`open needs 2 or 3 lines, got ${o.open?.length}`);
-  if (!(o.story?.length >= 7 && o.story.length <= 12)) problems.push(`story needs 8 to 11 lines, got ${o.story?.length}`);
+  if (!(o.story?.length >= 6 && o.story.length <= 9)) problems.push(`story needs 6 to 8 lines, got ${o.story?.length}`);
+  if (/\b(rewind|hours? (earlier|before|ago)|earlier that|flash ?back)\b/i.test((o.story || []).slice(0, 2).map((b) => b.say).join(" ").replace(/^\s*\w+ hours? earlier,?\s*/i, ""))) problems.push("the story must not start by going back in time: the rewind line is added before it");
   if (!(o.hours >= 1 && o.hours <= 12)) problems.push("hours must be 1 to 12");
   all.forEach((b, i) => {
     const n = String(b.say || "").split(/\s+/).filter(Boolean).length;
@@ -357,10 +358,10 @@ async function aiNarr(f, last) {
     `The day's headline figure (must be said aloud): ${f.result.big} (${f.result.small}).\n\n` +
     `Structure:\n1. open: 2 or 3 lines dropping the viewer into the most chaotic moment of today's story with no explanation, ending mid-action. The first line must hook in under 2 seconds.\n` +
     `2. Code then adds "Okay. Rewind. <hours> hours." Give hours (1 to 12).\n` +
-    `3. story: 8 to 11 lines from that earlier point, building back to the opening moment and then past it to a callback punchline that pays off the opening. The money decision and its figures sit in the middle, said plainly enough to follow.\n` +
+    `3. story: 6 to 8 lines from that earlier point, building back to the opening moment and then past it to a callback punchline that pays off the opening. The first story line starts straight in the action (never "Five hours earlier" or "Rewind": that is already said). The money decision and its figures sit in the middle, said plainly enough to follow. Every line must be funny or move the story; cut any line that only explains.\n` +
     `Rules: the narrator (who: narr) says most lines, third person about Theo, up to 22 words each. Theo, Dev${duo ? ", Maya" : ""} cut in with one-liners of at most 9 words; never the same character twice in a row. Theo speaks at least once${duo ? "" : ", Dev at least once"}. ` +
     `Mark 2 to 4 punchlines drop: true (the music cuts out). At most 3 loud lines. Up to 3 stickers (a time, a place or a round). Scenes: room (Theo alone), dev (Theo and Dev, for Dev's lines), ${duo ? "couple (Theo and Maya), maya, " : ""}stat (one big figure card, at most 2), bank (his balance), receipt (up to 4 lines). Set face and pose for Theo, mface/mpose for the other person. ` +
-    `The whole thing is read fast and should run about 40 seconds. Do not write a sign-off or ask anyone to follow or comment: that is added. No app, website or brand names.\n` +
+    `The whole thing is read fast and must run under 40 seconds: about 110 words in all. Do not write a sign-off or ask anyone to follow or comment: that is added. No app, website or brand names.\n` +
     `The ONLY figures you may write: ${[...allowedNumbers(f)].filter((n) => Number(n) > 12 || n.includes(".")).join(", ")} (and counts up to 12).\n` +
     `Joke ideas you may use or improve:\n${(f.jokes || []).map((j) => "- " + j.say).join("\n")}` +
     (last ? `\n\nYour last attempt was rejected: ${last.join("; ")}. Fix exactly those problems.` : "");
@@ -406,7 +407,9 @@ async function narrEpisode(f, next, state) {
   }
   if (!o) o = plainNarr(f);
   const fix = (arr) => arr.map(cleanNarr);
-  const open = fix(o.open).slice(0, 3), story = fix(o.story).slice(0, 12);
+  const open = fix(o.open).slice(0, 3), story = fix(o.story).slice(0, 9);
+  // The rewind is said by code; an "Okay. Five hours earlier," the AI adds anyway is cut.
+  if (story[0]) story[0].say = story[0].say.replace(/^\s*(okay[,.]?\s*)?(rewind[,.]?\s*)?\w+ hours? (earlier|before)[,.]?\s*/i, "").replace(/^./, (c) => c.toUpperCase());
   let loudLeft = 3, dropLeft = 4;
   [...open, ...story].forEach((b) => { if (b.loud && loudLeft-- <= 0) b.loud = false; if (b.drop && dropLeft-- <= 0) b.drop = false; if (b.stamp && b.face === "happy") delete b.stamp; });
   const h = Math.max(1, Math.min(12, Math.round(o.hours || 3)));
