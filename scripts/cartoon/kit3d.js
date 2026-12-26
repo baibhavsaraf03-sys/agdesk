@@ -289,7 +289,7 @@ function park() {
   const hill = new THREE.Mesh(new THREE.SphereGeometry(9, 24, 12), mat("#4f8c40")); hill.position.set(0, -6, -16); g.add(hill);
   g.visible = false; return g;
 }
-const PLACES = { cafe: cafe(), store: store(), street: street(), grocery: grocery(), gym: gym(), park: park() };
+const PLACES = { cafe: cafe(), store: store(), night: street(), grocery: grocery(), gym: gym(), park: park() };
 Object.values(PLACES).forEach((p) => scene.add(p));
 
 
@@ -361,6 +361,109 @@ function palace() {
 }
 const PALACE = palace(); scene.add(PALACE);
 
+
+/* ---------- Nova York (26 Dec, owner: "they need to be walking and going around this universe", with a
+ * reference reel that cuts between aerial, wide, low, close and over-the-shoulder shots every second or
+ * two). A long avenue along X: road in the middle, pavements either side, shop fronts at street level,
+ * towers with windows above, cabs, lamps, trees, a halal cart, a subway entrance, a skyline with the
+ * Emperor Building, sky and clouds, and a crowd of blocky extras walking. Theo and company walk along the
+ * far pavement (z about -7) heading +x; the camera director in World.frame picks the shots. ---------- */
+const rnd = (i) => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+const WALK_Z = { a: -6.3, b: -7.6 };
+const walkX = (t) => -34 + 1.35 * t;
+function windowsTex(seed, base, frame) {
+  return tex(256, 512, (x, w, h) => { x.fillStyle = base; x.fillRect(0, 0, w, h);
+    for (let r = 0; r < 12; r++) for (let c = 0; c < 4; c++) { const lit = rnd(seed * 97 + r * 13 + c) > 0.45; x.fillStyle = frame; x.fillRect(16 + c * 60, 18 + r * 41, 44, 32);
+      x.fillStyle = lit ? "#ffe2a4" : "#3c4a66"; x.fillRect(20 + c * 60, 22 + r * 41, 36, 24); } });
+}
+function npc(i, palette) {
+  const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
+  const pick = (arr, k) => arr[Math.floor(rnd(i * 7 + k) * arr.length)];
+  const skin = mat(pick(["#f1c9a5", "#e2b08a", "#c68863", "#a86f4c", "#8a5a3c", "#6b4430"], 1));
+  const top = mat(pick(palette, 2)), legM = mat(pick(["#2b2a33", "#3f5d8f", "#6c7080", "#2f4a3a", "#4a3628", "#1d1f24"], 3)), hairM = mat(pick(["#141217", "#3b2418", "#6b4a2a", "#d8c08a", "#23202b", "#b03a2a"], 4));
+  const legs = [-0.27, 0.27].map((x) => { const pv = new THREE.Group(); pv.position.set(x, 1.55, 0); const lg = box(0.5, 1.55, 0.55, legM, 0.04); lg.position.y = -0.77; pv.add(lg); body.add(pv); return pv; });
+  const torso = box(1.12, 1.25, 0.6, top, 0.08); torso.position.y = 2.18; body.add(torso);
+  const arms = [-1, 1].map((sd) => { const pv = new THREE.Group(); pv.position.set(sd * 0.8, 2.66, 0); const sl = box(0.42, 1.2, 0.46, top, 0.06); sl.position.y = -0.55; pv.add(sl); body.add(pv); return pv; });
+  const head = box(0.95, 0.95, 0.9, skin, 0.22); head.position.y = 3.35; body.add(head);
+  const hair = box(1.0, 0.3, 0.95, hairM, 0.1); hair.position.y = 3.86; body.add(hair);
+  const eyes = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.14), new THREE.MeshBasicMaterial({ color: "#1b1b22" })); eyes.position.set(0, 3.42, 0.46); body.add(eyes);
+  root.userData = { legs, arms };
+  root.traverse((o) => { if (o.isMesh) { o.castShadow = true; } });
+  return root;
+}
+const CROWD = [];
+function city() {
+  const g = new THREE.Group();
+  // Sky dome and clouds.
+  const skyT = tex(64, 512, (x, w, h) => { const gr = x.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#2f7fd8"); gr.addColorStop(0.55, "#7cc0f2"); gr.addColorStop(1, "#dff1ff"); x.fillStyle = gr; x.fillRect(0, 0, w, h); });
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 24, 16), new THREE.MeshBasicMaterial({ map: skyT, side: THREE.BackSide, fog: false })); g.add(sky);
+  const cloudM = new THREE.MeshBasicMaterial({ color: "#ffffff", fog: false });
+  for (let c = 0; c < 16; c++) { const cx = -220 + rnd(c) * 440, cy = 70 + rnd(c + 50) * 50, cz = -260 + rnd(c + 90) * 200;
+    for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(9 + rnd(c * 5 + k) * 8, 10, 8), cloudM); b.position.set(cx + k * 9 - 18, cy + rnd(k + c) * 5, cz); b.scale.y = 0.6; g.add(b); } }
+  // Ground: road, lane markings, pavements, kerbs.
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(400, 10), mat("#3a3c42", { roughness: 0.95 })); road.rotation.x = -Math.PI / 2; road.receiveShadow = true; g.add(road);
+  for (let x = -190; x < 190; x += 6) { const d = new THREE.Mesh(new THREE.PlaneGeometry(3, 0.25), mat("#f2d34a")); d.rotation.x = -Math.PI / 2; d.position.set(x, 0.01, 0); g.add(d); }
+  const paveT = tex(256, 256, (x, w, h) => { x.fillStyle = "#b9b6ae"; x.fillRect(0, 0, w, h); x.fillStyle = "#a39f96"; for (let i = 0; i <= 2; i++) { x.fillRect(i * 128, 0, 3, h); x.fillRect(0, i * 128, w, 3); } });
+  paveT.wrapS = paveT.wrapT = THREE.RepeatWrapping; paveT.repeat.set(100, 2);
+  [-1, 1].forEach((sd) => { const pv = new THREE.Mesh(new THREE.BoxGeometry(400, 0.2, 5), new THREE.MeshStandardMaterial({ map: paveT, roughness: 0.9 })); pv.position.set(0, 0.1, sd * 7.5); pv.receiveShadow = true; g.add(pv);
+    const kerb = box(400, 0.22, 0.25, mat("#8c8e94"), 0); kerb.position.set(0, 0.11, sd * 5.05); g.add(kerb);
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(400, 60), mat("#9a9690")); back.rotation.x = -Math.PI / 2; back.position.set(0, 0.0, sd * 40); g.add(back); });
+  // Buildings both sides, shop fronts on the far side's ground floor.
+  const shops = [["TITO'S 24H", "#c8202f"], ["BEAN THERE", "#3b2a20"], ["CELL CITY", "#1f6feb"], ["KALIGHAT CHAI CO.", "#b8541c"], ["JOEY'S SLICE", "#2a9d68"], ["LEVIN'S DELI", "#1d1f24"], ["FRESH MART", "#2a9d68"], ["IRON BRONCK", "#ffd23f"]];
+  const bases = [["#8a4b3a", "#5e3226"], ["#d8cdb8", "#a89a80"], ["#6f7f99", "#4a566c"], ["#b9805a", "#7d5236"], ["#e8e2d6", "#b8ae9c"], ["#596b5d", "#3c4a40"]];
+  [-1, 1].forEach((side) => { let x = -150, i = side < 0 ? 0 : 100;
+    while (x < 150) { const w = 7 + rnd(i) * 6, h = 10 + rnd(i + 3) * 30, d = 10; const [bc, fc] = bases[Math.floor(rnd(i + 7) * bases.length)];
+      const wt = windowsTex(i, bc, fc); wt.wrapS = wt.wrapT = THREE.RepeatWrapping; wt.repeat.set(Math.max(1, Math.round(w / 4)), Math.max(1, Math.round(h / 10)));
+      const bm = new THREE.MeshStandardMaterial({ map: wt, roughness: 0.85 });
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w - 0.3, h, d), [bm, bm, mat(bc), mat(bc), bm, bm]); b.position.set(x + w / 2, h / 2, side * (10 + d / 2)); b.receiveShadow = true; g.add(b);
+      const cornice = box(w - 0.1, 0.5, 0.6, mat(fc), 0.02); cornice.position.set(x + w / 2, h + 0.1, side * 10.1); g.add(cornice);
+      // Ground floor: shop window and sign on the far side near the walk, plain doors elsewhere.
+      const front = new THREE.Mesh(new THREE.PlaneGeometry(w - 1.4, 2.6), new THREE.MeshBasicMaterial({ color: rnd(i + 11) > 0.3 ? "#ffe9bf" : "#9fc7e8" })); front.position.set(x + w / 2, 1.6, side * 9.97); front.rotation.y = side < 0 ? 0 : Math.PI; g.add(front);
+      if (side < 0 && x > -60 && x < 90) { const [name, col] = shops[Math.floor((x + 60) / 9.5) % shops.length];
+        const sg = plane(sign(name, col, col === "#ffd23f" ? "#1d1f24" : "#ffffff"), Math.min(w - 1.2, 5.6), 1.0, x + w / 2, 3.6, side * 9.94); g.add(sg);
+        const awn = box(w - 1.0, 0.1, 1.2, mat(col), 0.03); awn.position.set(x + w / 2, 3.0, side * 9.4); awn.rotation.x = side * -0.3; g.add(awn); }
+      x += w; i++; } });
+  // Distant skyline and the Emperor Building.
+  for (let k = 0; k < 40; k++) { const h = 30 + rnd(k + 300) * 70, w = 8 + rnd(k + 400) * 10; const t = box(w, h, 8, mat(["#7f8ea8", "#9aa6b8", "#6a7890", "#b0b8c6"][k % 4]), 0); t.position.set(-200 + k * 10 + rnd(k) * 4, h / 2, -70 - rnd(k + 500) * 50); t.castShadow = false; g.add(t); }
+  const emp = box(12, 110, 12, mat("#c9c3b4"), 0); emp.position.set(30, 55, -95); g.add(emp);
+  [[9, 18], [6, 12], [3, 10]].forEach(([w, h], k) => { const tier = box(w, h, w, mat("#c9c3b4"), 0); tier.position.set(30, 110 + h / 2 + k * 12, -95); g.add(tier); });
+  const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.8, 22, 8), mat("#d8d2c4")); spire.position.set(30, 160, -95); g.add(spire);
+  // Street furniture.
+  for (let x = -140; x < 140; x += 13) [-1, 1].forEach((sd) => { const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 6.5, 8), mat("#2b4a3a")); pole.position.set(x, 3.25, sd * 5.6); pole.castShadow = true; g.add(pole);
+    const arm = box(1.4, 0.14, 0.18, mat("#2b4a3a"), 0.02); arm.position.set(x, 6.4, sd * 5.0); arm.rotation.y = Math.PI / 2; g.add(arm);
+    const lb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: "#fff1c8" })); lb.position.set(x, 6.25, sd * 4.5); g.add(lb); });
+  for (let x = -136; x < 136; x += 17) [-1, 1].forEach((sd) => { const pit = box(1.2, 0.25, 1.2, mat("#5a4632"), 0.02); pit.position.set(x + 6, 0.32, sd * 8.6); g.add(pit);
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 2.6, 8), mat("#6b4a32")); tr.position.set(x + 6, 1.5, sd * 8.6); tr.castShadow = true; g.add(tr);
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(1.4, 12, 10), mat("#4f8f3e")); crown.position.set(x + 6, 3.6, sd * 8.6); crown.castShadow = true; g.add(crown); });
+  // Mr. Ahmed's cart.
+  const cart = box(2.6, 1.6, 1.4, mat("#d9dde3", { metalness: 0.4, roughness: 0.4 }), 0.06); cart.position.set(14, 0.95, -5.8); g.add(cart);
+  const umb = new THREE.Mesh(new THREE.ConeGeometry(2.0, 0.8, 16), mat("#ffd23f")); umb.position.set(14, 4.0, -5.8); g.add(umb);
+  const up = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.4, 6), mat("#777")); up.position.set(14, 2.8, -5.8); g.add(up);
+  g.add(plane(sign("CHICKEN OVER RICE", "#c8202f", "#fff", 1024, 200), 2.5, 0.5, 14, 1.4, -5.08));
+  // Subway entrance.
+  const rail = box(3.4, 1.1, 0.12, mat("#2b4a3a"), 0.02); rail.position.set(-12, 0.75, -8.6); g.add(rail);
+  [-1.7, 1.7].forEach((dx) => { const gp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.4, 6), mat("#2b4a3a")); gp.position.set(-12 + dx, 1.4, -8.6); g.add(gp);
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), new THREE.MeshBasicMaterial({ color: "#4fd17a" })); globe.position.set(-12 + dx, 2.75, -8.6); g.add(globe); });
+  // Yellow cabs (moved in frame) and the crowd.
+  const cabs = [];
+  for (let k = 0; k < 10; k++) { const cab = new THREE.Group(); const yb = box(4.2, 1.1, 1.9, mat("#ffcc1a"), 0.18); yb.position.y = 0.95; cab.add(yb);
+    const roof = box(2.4, 0.8, 1.7, mat("#ffcc1a"), 0.18); roof.position.set(-0.2, 1.8, 0); cab.add(roof);
+    const glass = box(2.45, 0.55, 1.75, mat("#26344d", { metalness: 0.5, roughness: 0.2 }), 0.12); glass.position.set(-0.2, 1.85, 0); cab.add(glass);
+    [[-1.4, 0.9], [1.4, 0.9], [-1.4, -0.9], [1.4, -0.9]].forEach(([wx, wz]) => { const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 12), mat("#18191d")); wh.rotation.x = Math.PI / 2; wh.position.set(wx, 0.42, wz); cab.add(wh); });
+    cab.userData = { lane: k % 2 ? 2.5 : -2.5, dir: k % 2 ? -1 : 1, x0: -150 + k * 31, v: 7 + rnd(k) * 4 };
+    cab.traverse((o) => { if (o.isMesh) o.castShadow = true; }); g.add(cab); cabs.push(cab); }
+  g.userData.cabs = cabs;
+  const pal = ["#c8202f", "#1f6feb", "#ffd23f", "#2a9d68", "#b05ad8", "#ff8a3d", "#f4efe4", "#222", "#5ad8d0", "#e85a8a"];
+  for (let k = 0; k < 44; k++) { const p = npc(k, pal); const near = k % 3 === 0; p.userData.lane = near ? 6.4 + rnd(k + 20) * 2.2 : -(8.5 + rnd(k + 20) * 1.0); p.userData.dir = rnd(k + 30) > 0.5 ? 1 : -1;
+    p.userData.v = 1.0 + rnd(k + 40) * 0.7; p.userData.x0 = -120 + rnd(k + 50) * 240; p.userData.ph = rnd(k + 60) * 6; g.add(p); CROWD.push(p); }
+  g.visible = false; return g;
+}
+const CITY = city(); scene.add(CITY);
+// 800 guests: a crowd of wedding guests on the palace terrace, in jewel colours.
+const GUESTS = [];
+{ const gp = ["#c2185b", "#d4a13c", "#7a0f24", "#1f6feb", "#2a9d68", "#efe1bd", "#ff8a3d", "#6a1b9a", "#00897b"];
+  for (let k = 0; k < 34; k++) { const p = npc(200 + k, gp); const row = Math.floor(k / 12); p.position.set(-11 + (k % 12) * 2.0 + rnd(k) * 0.8, 0, -0.2 - row * 1.3 + rnd(k + 9) * 0.4); p.rotation.y = (rnd(k + 3) - 0.5) * 1.2; p.visible = false; scene.add(p); GUESTS.push(p); } }
+
 /* ---------- lights ---------- */
 const hemi = new THREE.HemisphereLight("#cfd6ff", "#4a3424", 0.75); scene.add(hemi);
 const key = new THREE.DirectionalLight("#fff2dd", 2.2);
@@ -376,9 +479,10 @@ const SETS = {
   wedding: { bg: "#21101c", hemi: ["#ffd9b0", "#5a2c1c", 0.6], key: "#ffe0b8", rim: false },
   cafe: { bg: "#2a1c14", hemi: ["#ffe3c2", "#3a2618", 0.85], key: "#ffe6c8", rim: false, warm: true },
   store: { bg: "#e9edf3", hemi: ["#ffffff", "#c9ced6", 1.25], key: "#ffffff", rim: false },
-  street: { bg: "#0f1830", hemi: ["#8aa0d8", "#2a2430", 0.55], key: "#c9d6ff", rim: true, warm: true, keyI: 1.2 },
+  night: { bg: "#0f1830", hemi: ["#8aa0d8", "#2a2430", 0.55], key: "#c9d6ff", rim: true, warm: true, keyI: 1.2 },
   grocery: { bg: "#e6efe8", hemi: ["#f6fbff", "#cfe3d4", 1.2], key: "#ffffff", rim: false },
   gym: { bg: "#15171c", hemi: ["#d6e0ff", "#202228", 0.7], key: "#e8eeff", rim: true },
+  street: { bg: "#bfe3fb", hemi: ["#eaf6ff", "#8a8578", 1.05], key: "#fff4dc", rim: false, keyI: 2.6, city: true },
   palace: { bg: "#0a1230", hemi: ["#ffd9b0", "#2a1a30", 0.7], key: "#ffe0b8", rim: false, keyI: 1.4, wl: true },
   park: { bg: "#9fd3f2", hemi: ["#e8f6ff", "#5c9e4a", 1.0], key: "#fff6dc", rim: false, keyI: 2.8 }
 };
@@ -474,13 +578,14 @@ let activeSet = "room";
 function useSet(name) {
   if (name === activeSet) return; activeSet = name;
   const S = SETS[name] || SETS.room, w = name === "wedding";
-  ROOM.visible = name === "room" || !SETS[name]; WEDDING.visible = w; PALACE.visible = name === "palace";
+  ROOM.visible = name === "room" || !SETS[name]; WEDDING.visible = w; PALACE.visible = name === "palace"; CITY.visible = !!S.city;
+  GUESTS.forEach((p) => (p.visible = name === "palace"));
   Object.entries(PLACES).forEach(([k, g]) => (g.visible = k === name));
   scene.background = new THREE.Color(S.bg); scene.fog.color.set(S.bg);
   hemi.color.set(S.hemi[0]); hemi.groundColor.set(S.hemi[1]); hemi.intensity = S.hemi[2];
   key.color.set(S.key); key.intensity = S.keyI || (w ? 1.5 : 2.2); rim.visible = S.rim; lamp.visible = name === "room" || !!S.warm;
   wLights.forEach((l) => (l.visible = w || !!S.wl)); dress(w || name === "palace");
-  scene.fog.near = name === "palace" ? 40 : 18; scene.fog.far = name === "palace" ? 90 : 34;
+  scene.fog.near = S.city ? 70 : name === "palace" ? 40 : 18; scene.fog.far = S.city ? 260 : name === "palace" ? 90 : 34;
 }
 
 /* ---------- poses ---------- */
@@ -490,14 +595,15 @@ const POSE = {
   shrug: { L: [-0.15, 0, 0.62], R: [-0.15, 0, -0.62] },
   point: { L: [0.08, 0, 0], R: [-1.45, 0, -0.15] }
 };
-function pose(p, name, face, talk, t, phase, loud) {
+function pose(p, name, face, talk, t, phase, loud, walking) {
   const u = p.userData, P = POSE[name] || POSE.idle;
-  const sway = Math.sin(t * 2.2 + phase) * 0.04;
+  const sway = walking ? Math.sin(t * 7 + phase) * 0.45 : Math.sin(t * 2.2 + phase) * 0.04;
+  u.legs.forEach((l, k) => (l.rotation.x = walking ? Math.sin(t * 7 + phase + k * Math.PI) * 0.55 : 0));
   u.arms[0].rotation.set(P.L[0] + sway, P.L[1], P.L[2] + (name === "shrug" ? Math.sin(t * 6) * 0.05 : 0));
   u.arms[1].rotation.set(P.R[0] - sway, P.R[1], P.R[2] + (name === "wave" ? Math.sin(t * 10) * 0.35 : 0));
   // Talking: the head nods and the body leans in; yelling leans harder.
   u.headG.rotation.set(talk ? Math.sin(t * 9) * 0.06 + (loud ? -0.1 : 0) : Math.sin(t * 1.3 + phase) * 0.03, Math.sin(t * 0.9 + phase) * 0.12, Math.sin(t * 1.1 + phase) * 0.03);
-  u.body.position.y = Math.abs(Math.sin(t * 2.4 + phase)) * 0.04;
+  u.body.position.y = walking ? Math.abs(Math.sin(t * 7 + phase)) * 0.12 : Math.abs(Math.sin(t * 2.4 + phase)) * 0.04;
   u.body.rotation.x = talk ? (loud ? 0.12 : 0.04) : 0;
   const blink = (t + phase) % 3.4 < 0.1;
   const f = FACES.includes(face) ? face : "neutral";
@@ -505,8 +611,56 @@ function pose(p, name, face, talk, t, phase, loud) {
   u.headG.children.find((c) => c.geometry?.type === "PlaneGeometry").scale.y = blink && !talk ? 0.9 : 1;
 }
 
+/* ---------- the camera director ----------
+ * Each beat is cut into shots of 1.6 to 2.6 seconds, chosen from the beat's own text so a redo or a
+ * still frame gets the same shot. Out on the avenue the narrator gets aerial, high crowd, wide, tracking,
+ * front and low shots of Theo walking; a character's line gets close-ups, low angles and two-shots.
+ * Indoors the same idea with the people standing still. */
+scene.add(key.target);
+const hashS = (str) => { let h = 2166136261; for (const ch of String(str)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+function shotFor(b, lt, D, first) {
+  const h = hashS(b.say || b.scene), len = 1.6 + (h % 5) * 0.25;
+  const k = Math.floor(lt / len), local = lt - k * len;
+  const narr = !b.who || b.who === "narr" || b.who === "coach";
+  const outside = ["aerial", "crowd", "wide", "track", "front", "low", "track", "front"];
+  const talkSh = ["close", "front", "low", "close", "two"];
+  let type = (narr ? outside : talkSh)[(h >>> 3) % (narr ? outside.length : talkSh.length) + 0 ];
+  type = (narr ? outside : talkSh)[((h >>> 3) + k * 3) % (narr ? outside.length : talkSh.length)];
+  if (first && k === 0) type = "aerial";
+  if (b.loud && k === 0) type = "low";
+  return { type, local, len };
+}
+function cityCamera(sh, P, S, Q, t) {
+  const u = sh.local / sh.len;
+  switch (sh.type) {
+    case "aerial": return [V(P.x - 20 + 8 * u, 48 - 4 * u, P.z + 13), V(P.x + 3, 0, P.z)];
+    case "crowd": return [V(P.x + 4, 9, P.z + 11.5), V(P.x + 2, 2.4, P.z - 1)];
+    case "wide": return [V(P.x + 1, 2.7, P.z + 10.8), V(P.x + 1.5, 2.8, P.z)];
+    case "track": return [V(P.x - 0.5, 3.4, P.z + 6.8), V(P.x + 0.4, 3.0, P.z - 0.4)];
+    case "front": return [V(P.x + 6.5 - 0.6 * u, 2.6, P.z + 1.6), V(P.x, 3.1, P.z - 0.4)];
+    case "low": return [V(P.x + 3.4, 0.8, P.z + 2.4), V(S.x, 3.5, S.z)];
+    case "close": return [V(S.x + 2.5, 3.35, S.z + 1.0), V(S.x, 3.3, S.z)];
+    case "two": return [V(P.x + 5.2, 3.2, (P.z + Q.z) / 2 + 2.6), V(P.x, 3.0, (P.z + Q.z) / 2)];
+  }
+  return [V(P.x, 3.4, P.z + 7), V(P.x, 3, P.z)];
+}
+function roomCamera(sh, S, mid, duo, t) {
+  const u = sh.local / sh.len;
+  switch (sh.type) {
+    case "aerial": case "crowd": return [V(mid.x - 2 + 2 * u, 8.5, mid.z + 9), V(mid.x, 2.2, mid.z)];
+    case "wide": return [V(mid.x, 3.4, mid.z + (duo ? 9 : 7.5)), V(mid.x, 3.0, mid.z)];
+    case "track": return [V(mid.x - 4 + 1.5 * u, 3.3, mid.z + 6.5), V(mid.x, 3.0, mid.z)];
+    case "front": return [V(S.x + 0.6, 3.3, S.z + 5.4 - 0.4 * u), V(S.x, 3.15, S.z)];
+    case "low": return [V(S.x + 1.2, 1.0, S.z + 3.6), V(S.x, 3.5, S.z)];
+    case "close": return [V(S.x + 0.5, 3.35, S.z + 3.0), V(S.x, 3.3, S.z)];
+    case "two": return [V(mid.x + 2.5, 3.3, mid.z + 6.5), V(mid.x, 3.0, mid.z)];
+  }
+  return [V(mid.x, 3.4, mid.z + 7), V(mid.x, 3, mid.z)];
+}
+
 /* ---------- per-frame ---------- */
-let current = null;
+let current = null, firstSay = null;
 window.World = {
   /** cast: who is on screen; b: the beat. */
   set(b, cast, setName) {
@@ -520,28 +674,34 @@ window.World = {
   frame(t, lt, D, B) {
     if (!current) return;
     const { b, cast } = current;
+    if (firstSay === null) firstSay = b.say;
+    const inCity = CITY.visible;
     const talking = t >= B.voice && t <= B.vend, mouthOpen = talking && Math.floor(t * 11) % 3 !== 0;
+    if (inCity) {
+      // Everyone on the avenue moves with the clock, so any frame can be drawn on its own.
+      const x = walkX(t);
+      cast.forEach((w, i) => { const p = PEOPLE[w]; p.position.set(x + (i ? -0.2 : 0), 0, i ? WALK_Z.b : WALK_Z.a); p.rotation.y = Math.PI / 2; });
+      CITY.userData.cabs.forEach((c) => { const u = c.userData; let cx = u.x0 + u.dir * u.v * t; cx = ((cx + 160) % 320 + 320) % 320 - 160; c.position.set(cx, 0, u.lane); c.rotation.y = u.dir > 0 ? 0 : Math.PI; });
+      CROWD.forEach((p) => { const u = p.userData; let cx = u.x0 + u.dir * u.v * t; let rel = ((cx - x + 60) % 120 + 120) % 120 - 60; if (u.lane < 0 && Math.abs(rel) < 1.6) rel = 1.6 * Math.sign(rel || 1); p.position.set(x + rel, 0, u.lane); p.rotation.y = u.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+        u.legs.forEach((l, k) => (l.rotation.x = Math.sin(t * 6 * u.v + u.ph + k * Math.PI) * 0.5)); u.arms.forEach((a, k) => (a.rotation.x = Math.sin(t * 6 * u.v + u.ph + k * Math.PI + Math.PI) * 0.4)); });
+      key.position.set(x + 8, 18, WALK_Z.a + 12); key.target.position.set(x + 2, 0, WALK_Z.a);
+    } else { key.position.set(4, 9, 7); key.target.position.set(0, 0, 0); }
     cast.forEach((w, i) => {
       const me = b.who === w;
       const statFace = b.scene === "stat" ? ({ green: "smug", red: "shock", navy: "worried" }[b.bg || "navy"]) : null;
       const face = w === "theo" ? b.face || statFace || "neutral" : b.mface || (b.scene === "stat" ? "smug" : b.face) || "neutral";
       const ps = w === "theo" ? b.pose || "idle" : b.mpose || "idle";
-      pose(PEOPLE[w], ps, face, me && mouthOpen, t, i * 1.7, me && B.loud);
+      pose(PEOPLE[w], inCity && !(me && talking && ps !== "idle") ? (ps === "wave" || ps === "point" ? ps : "idle") : ps, face, me && mouthOpen, t, i * 1.7, me && B.loud, inCity);
     });
-    // Camera (4 Dec, viewers found the shaking and tilted angles hard to watch): steady, eye-level,
-    // nearly straight on. A slow gentle push-in on the speaker; a yell gets a soft, quick lean-in, no shake.
-    const k = cast.indexOf(b.who), duo = cast.length === 2;
-    const target = new THREE.Vector3(), pos = new THREE.Vector3();
-    const push = Math.min(1, lt / Math.max(D, 0.001));
-    if (k >= 0) {
-      const p = PEOPLE[b.who].position, side = duo ? (k ? -1 : 1) : 0;
-      target.set(p.x, 3.15, p.z); pos.set(p.x + side * 0.45, 3.3, p.z + 5.8 - 0.25 * push);
-    } else if (cast.length) {
-      const p = PEOPLE[cast[0]].position;
-      target.set(duo ? 0 : p.x, 3.0, p.z); pos.set(duo ? 0 : p.x, 3.4, p.z + (duo ? 8.4 : 7.0) - 0.3 * push);
-    } else { target.set(0, 3, 0); pos.set(0, 3.6, 9); }
-    let fov = 38;
-    if (B.loud) fov -= 3 * Math.min(1, lt / 0.4);
+    const sh = shotFor(b, lt, D, b.say === firstSay);
+    const P = cast.length ? PEOPLE[cast[0]].position : V(0, 0, 0);
+    const Q = cast.length > 1 ? PEOPLE[cast[1]].position : P;
+    const S = cast.includes(b.who) ? PEOPLE[b.who].position : P;
+    let pos, target;
+    if (inCity) [pos, target] = cityCamera(sh, P, S, Q, t);
+    else { const mid = V((P.x + Q.x) / 2, 0, (P.z + Q.z) / 2); [pos, target] = roomCamera(sh, S, mid, cast.length === 2, t); }
+    let fov = sh.type === "aerial" ? 50 : sh.type === "close" ? 34 : 40;
+    if (B.loud) fov -= 4 * Math.min(1, lt / 0.4);
     camera.fov = fov; camera.updateProjectionMatrix();
     camera.position.copy(pos); camera.lookAt(target);
     renderer.render(scene, camera);
