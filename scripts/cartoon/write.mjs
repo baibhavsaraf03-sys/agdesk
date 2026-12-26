@@ -265,7 +265,7 @@ const SWEAR = /\b(fuck\w*|shit\w*|damn\w*|goddamn\w*|hell|ass|asses|arse\w*|bitc
 const NLINE = {
   type: "object",
   properties: {
-    who: { type: "string", enum: NWHO, description: "narr = the narrator: Mortgage, the talking tuxedo bodega cat, hyped, present tense, mostly about Theo in the third person with the odd first-person cat aside; theo, dev, maya = a one-liner in their own voice." },
+    who: { type: "string", enum: NWHO, description: "narr = the narrator: Boss, the talking tuxedo bodega cat, hyped, present tense, mostly about Theo in the third person with the odd first-person cat aside; theo, dev, maya = a one-liner in their own voice." },
     say: { type: "string", description: "The spoken words. Narrator: up to 22 words. Characters: up to 9 words. Figures in digits ($55, 24.9%)." },
     scene: { type: "string", enum: SCENES },
     place: { type: "string", enum: [...PLACE_SETS, "palace", "wedding"], description: "Where in Nova York this line happens (the 3D set). Change place as the story moves." },
@@ -345,7 +345,7 @@ function cleanNarr(b) {
 async function aiNarr(f, last) {
   const duo = (f.season || 1) >= 2 || f.day >= 8;
   const system = "You write the script for Fix Theo, a 3D cartoon money series on Instagram, in the style of a hyped storytelling reel: " +
-    "one fast, excitable narrator tells the story in short punchy present-tense sentences, like a friend recounting the most ridiculous night of their life. The narrator is MORTGAGE, a talking tuxedo cat who lives in Tito's 24H Deli under Theo's flat and has watched Theo make bad money decisions for years: smug, sharp, unimpressed, occasionally drops a cat aside ('I lick myself for a living and I still budget better than this man', 'I have nine lives; his bank account has one'), but mostly tells Theo's story. " +
+    "one fast, excitable narrator tells the story in short punchy present-tense sentences, like a friend recounting the most ridiculous night of their life. The narrator is BOSS, a talking tuxedo cat who lives in Tito's 24H Deli under Theo's flat and has watched Theo make bad money decisions for years: smug, sharp, unimpressed, occasionally drops a cat aside ('I lick myself for a living and I still budget better than this man', 'I have nine lives; his bank account has one'), but mostly tells Theo's story. " +
     "and the characters cut in with one-liners in their own voices. Escalate: every line should be a little more absurd than the last, with very specific funny details " +
     "(not 'he bought food' but 'he is holding four samosas and a receipt the length of his arm'). Running gags and callbacks land hard. " +
     "Theo is 23, lives in the US, sells phones, and is convinced he is broke even when the figures say otherwise; that belief is the running joke. " +

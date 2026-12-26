@@ -73,6 +73,9 @@ if model.startswith("kokoro:"):
         (r"\b(to|will|can|could|should|would|must|may|might|i|we|you|they)\s+(?P<w>read)\b", "ɹˈiːd"),
         (r"\b(has|have|had|was|were|been|already|just)\s+(?P<w>read)\b", "ɹˈɛd"),
         (r"\b(?P<w>minute)\s+(details?|amounts?|changes?)\b", "maɪnjˈuːt"),
+        # The voice said "BOHD-guh" (26 Dec, owner): bodega is boh-DAY-guh.
+        (r"\b(?P<w>bodegas)\b", "boʊdˈeɪɡəz"),
+        (r"\b(?P<w>bodega)\b", "boʊdˈeɪɡə"),
     ]
     def phon(text):
         marks = []

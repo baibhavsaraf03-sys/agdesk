@@ -19,7 +19,7 @@ export const BOROUGHS = [
   { name: "Brookside", like: "Brooklyn", vibe: "walk-ups, murals, run clubs, everyone has a podcast",
     spots: [
       { place: "room", name: "the 4th-floor walk-up on Halsey Row", what: "Theo and Dev's flat above the deli: one radiator, the ramen tower" },
-      { place: "street", name: "Tito's 24H Deli", what: "the bodega downstairs; Tito films every sandwich he makes and yells 'WE BUILD IT!'; Mortgage the bodega cat sleeps on the bread" },
+      { place: "street", name: "Tito's 24H Deli", what: "the bodega downstairs; Tito films every sandwich he makes and yells 'WE BUILD IT!'; Boss the bodega cat sleeps on the bread" },
       { place: "cafe", name: "Kalighat Chai Co.", what: "the Bengali chai bar with clay cups, $6 cardamom chai and a queue of people in tote bags; Maya's favourite" },
       { place: "park", name: "Proposal Park", what: "the big park; somebody is always proposing, Theo is always in the photo by accident" }
     ] },
@@ -72,7 +72,7 @@ export const EXTRAS = [
   "Nico, the Bean There barista, who writes 'Teo', 'Thor' or 'Theodore?' on every cup",
   "Gary, Theo's manager at Cell City, who texts 'per my last text' at 6am",
   "Tito, who owns Tito's 24H Deli under Theo's flat: films every order for his followers, shouts 'WE BUILD IT!' over the grill, calls everyone 'my guy', and his chopped cheese, 'the Tito Special', is $8.50 and worth it",
-  "Mortgage, the tuxedo bodega cat, who sleeps on the bread, narrates the whole show and somehow turns up wherever Theo is",
+  "Boss, the tuxedo bodega cat, who sleeps on the bread, narrates the whole show and somehow turns up wherever Theo is",
   "Mr. Ahmed, whose chicken over rice cart is the best $9 in Mantown; he has seen Theo at 3am more times than Maya has",
   "the barista at Kalighat Chai Co., who judges anyone who asks for oat milk in a clay cup",
   "Kevin, one specific pigeon who has robbed Theo four times",
@@ -91,7 +91,7 @@ export const PLOTS = [
   "Gary calls a 6am 'mandatory huddle' at Cell City for a two-person team",
   "Theo gets stuck in a revolving door in Mantown during the most important call of the day",
   "Leo launches a side hustle selling 'vintage' phone chargers that are just Theo's old chargers",
-  "Mortgage the deli cat goes missing and the whole block forms a search party",
+  "Boss the bodega cat goes missing and the whole block forms a search party",
   "Theo accidentally joins a Brookside run club and is too proud to leave",
   "a stranger recognises Theo as 'the guy from that video' and he has no idea which one",
   "Tito puts Theo in charge of the bodega 'for one minute', leaves for an hour, and films the whole thing for his followers",

@@ -589,7 +589,7 @@ function useSet(name) {
 }
 
 
-/* ---------- Mortgage, the narrator (26 Dec, owner: "add a talking tuxedo cat as the narrator") ----------
+/* ---------- Boss, the narrator (26 Dec, owner: "add a talking tuxedo cat as the narrator") ----------
  * A blocky tuxedo cat: black, white chest, muzzle and paws, green eyes, a red bow tie. He sits on a crate
  * near wherever Theo is, turns to the camera, and his jaw moves while the narrator speaks. */
 function makeCat() {
@@ -739,7 +739,7 @@ window.World = {
       const ps = w === "theo" ? b.pose || "idle" : b.mpose || "idle";
       pose(PEOPLE[w], inCity && !(me && talking && ps !== "idle") ? (ps === "wave" || ps === "point" ? ps : "idle") : ps, face, me && mouthOpen, t, i * 1.7, me && B.loud, inCity);
     });
-    // Mortgage sits on his crate near Theo: by the shop fronts on the avenue, beside the action indoors.
+    // Boss sits on his crate near Theo: by the shop fronts on the avenue, beside the action indoors.
     if (inCity) { let cx = walkX(t - lt) + 5.5;
       // Keep the crate clear of the street trees (every 17 from -130) and the camera clear of lamp posts (every 13 from -140).
       for (let n = 0; n < 40; n++) { const tr = Math.abs(((cx + 130) % 17 + 17) % 17); const lp = Math.abs(((cx + 1.2 + 140) % 13 + 13) % 13);
