@@ -71,6 +71,8 @@ function allowedNumbers(f) {
     String(f.score), String(f.day), String(f.of), String(f.day + 1), "24.9", String(f.monthlyInterest), String(f.event?.onCard || "")].forEach(add);
   for (let i = 0; i <= 12; i++) set.add(String(i));
   if (weddingDay(f)) WEDDING_NUMS.forEach(add);
+  // Nova York's own small figures (Tito's 24H, the $8.50 Tito Special, $9 chicken over rice, $6 chai, the $40 espresso, Joey's 99-cent slice at $1.75, 74th street, 3am).
+  ["24", "8.50", "9", "6", "40", "99", "1.75", "74", "3", "4"].forEach(add);
   // Cents forms ($54.95 -> 54.95 and 55)
   [...set].forEach((n) => { if (n.includes(".")) set.add(String(Math.round(Number(n)))); });
   return set;
@@ -300,21 +302,18 @@ function checkNarr(o, f) {
   const mayaIn = (f.season || 1) >= 2 || f.day >= 8;
   if (!(o.open?.length >= 2 && o.open.length <= 3)) problems.push(`open needs 2 or 3 lines, got ${o.open?.length}`);
   if (!(o.story?.length >= 6 && o.story.length <= 9)) problems.push(`story needs 6 to 8 lines, got ${o.story?.length}`);
-  if (/\b(rewind|hours? (earlier|before|ago)|earlier that|flash ?back)\b/i.test((o.story || []).slice(0, 2).map((b) => b.say).join(" ").replace(/^\s*\w+ hours? earlier,?\s*/i, ""))) problems.push("the story must not start by going back in time: the rewind line is added before it");
   if (!(o.hours >= 1 && o.hours <= 12)) problems.push("hours must be 1 to 12");
   all.forEach((b, i) => {
     const n = String(b.say || "").split(/\s+/).filter(Boolean).length;
     if (!NWHO.includes(b.who)) problems.push(`line ${i + 1}: who must be narr, theo, dev or maya`);
     if (b.who === "maya" && !mayaIn) problems.push(`line ${i + 1}: Maya is not in the story yet`);
     if (!SCENES.includes(b.scene) || (!mayaIn && ["couple", "maya"].includes(b.scene))) problems.push(`line ${i + 1}: scene ${b.scene} not allowed`);
-    if (b.who === "narr" ? n > 24 : n > 10) problems.push(`line ${i + 1}: too long (${n} words)`);
-    if (!placesFor(f).includes(b.place)) problems.push(`line ${i + 1}: place must be one of ${placesFor(f).join(", ")}`);
+    if (b.who === "narr" ? n > 26 : n > 13) problems.push(`line ${i + 1}: too long (${n} words)`);
     if (AD.test([b.say, b.sticker, b.stamp].join(" "))) problems.push(`line ${i + 1}: do not mention Ledge Desk, apps, downloads or sign-ups`);
     if (b.sticker && !STICKER.test(String(b.sticker).toUpperCase().trim())) problems.push(`line ${i + 1}: sticker must be a time like 11:47 PM, a round, or 2-14 capital letters`);
     const text = [b.say, b.big, b.small, b.balance, b.stamp, ...(b.lines || []).flatMap((l) => [l.label, l.value])].join(" ");
     const bad = nums(text).filter((x) => !ok.has(x));
     if (bad.length) problems.push(`line ${i + 1}: figures not in the facts: ${bad.join(", ")}`);
-    if (b.scene === "stat" && !(b.big || "").trim()) problems.push(`line ${i + 1}: a stat scene needs its big figure`);
   });
   if (!weddingDay(f) && new Set(all.map((b) => b.place)).size < 3) problems.push("use at least 3 different places: the story should move around Nova York");
   const narr = all.filter((b) => b.who === "narr").length;
@@ -332,6 +331,7 @@ function checkNarr(o, f) {
 function cleanNarr(b) {
   const who = NWHO.includes(b.who) ? b.who : "narr";
   let scene = b.scene;
+  if (scene === "stat" && !String(b.big || "").trim()) scene = "room";
   if (who === "dev" && ["room", "couple", "maya"].includes(scene)) scene = "dev";
   if (who === "maya" && ["room", "dev"].includes(scene)) scene = "couple";
   const o = clean({ ...b, who: "coach", scene, cap: b.cap || "" });
@@ -422,6 +422,9 @@ async function narrEpisode(f, next, state) {
   if (!o) o = plainNarr(f);
   const fix = (arr) => arr.map(cleanNarr);
   const open = fix(o.open).slice(0, 3), story = fix(o.story).slice(0, 9);
+  const okPlaces = placesFor(f);
+  [...open, ...story].forEach((b, i, a) => { if (!okPlaces.includes(b.place)) b.place = a[i - 1]?.place || okPlaces[0]; });
+  story.forEach((b) => { b.say = b.say.replace(/^\s*(earlier( today| that day)?|rewind)[,.]?\s*/i, "").replace(/^./, (c) => c.toUpperCase()); });
   // The rewind is said by code; an "Okay. Five hours earlier," the AI adds anyway is cut.
   if (story[0]) story[0].say = story[0].say.replace(/^\s*(okay[,.]?\s*)?(rewind[,.]?\s*)?\w+ hours? (earlier|before)[,.]?\s*/i, "").replace(/^./, (c) => c.toUpperCase());
   // Repairs rather than rejections: extra shouts, drops, stamps and stickers are dropped.
