@@ -72,7 +72,7 @@ export const EXTRAS = [
   "Nico, the Bean There barista, who writes 'Teo', 'Thor' or 'Theodore?' on every cup",
   "Gary, Theo's manager at Cell City, who texts 'per my last text' at 6am",
   "Tito, who owns Tito's 24H Deli under Theo's flat: films every order for his followers, shouts 'WE BUILD IT!' over the grill, calls everyone 'my guy', and his chopped cheese, 'the Tito Special', is $8.50 and worth it",
-  "Mortgage, the bodega cat, who sleeps on the bread and has more savings than Theo (it is a cat; it is a bit)",
+  "Mortgage, the tuxedo bodega cat, who sleeps on the bread, narrates the whole show and somehow turns up wherever Theo is",
   "Mr. Ahmed, whose chicken over rice cart is the best $9 in Mantown; he has seen Theo at 3am more times than Maya has",
   "the barista at Kalighat Chai Co., who judges anyone who asks for oat milk in a clay cup",
   "Kevin, one specific pigeon who has robbed Theo four times",

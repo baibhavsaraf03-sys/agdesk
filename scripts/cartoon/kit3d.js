@@ -588,6 +588,44 @@ function useSet(name) {
   scene.fog.near = S.city ? 70 : name === "palace" ? 40 : 18; scene.fog.far = S.city ? 260 : name === "palace" ? 90 : 34;
 }
 
+
+/* ---------- Mortgage, the narrator (26 Dec, owner: "add a talking tuxedo cat as the narrator") ----------
+ * A blocky tuxedo cat: black, white chest, muzzle and paws, green eyes, a red bow tie. He sits on a crate
+ * near wherever Theo is, turns to the camera, and his jaw moves while the narrator speaks. */
+function makeCat() {
+  const g = new THREE.Group(), blk = mat("#16161b", { roughness: 0.7 }), wht = mat("#f4f1ea", { roughness: 0.7 }), pink = mat("#e89aa6");
+  const crate = box(1.3, 1.0, 1.1, mat("#a0743f"), 0.04); crate.position.y = 0.5; g.add(crate);
+  [0.25, 0.75].forEach((y) => { const sl = box(1.32, 0.05, 1.12, mat("#7d5a30"), 0); sl.position.y = y; g.add(sl); });
+  const cat = new THREE.Group(); cat.position.y = 1.0; g.add(cat);
+  const haunch = box(0.95, 0.6, 1.0, blk, 0.2); haunch.position.set(0, 0.3, -0.1); cat.add(haunch);
+  const chest = box(0.72, 0.85, 0.55, blk, 0.18); chest.position.set(0, 0.72, 0.18); cat.add(chest);
+  const bib = box(0.46, 0.6, 0.05, wht, 0.04); bib.position.set(0, 0.68, 0.46); cat.add(bib);
+  [-0.17, 0.17].forEach((x) => { const leg = box(0.18, 0.55, 0.2, blk, 0.06); leg.position.set(x, 0.27, 0.38); cat.add(leg);
+    const paw = box(0.21, 0.12, 0.26, wht, 0.05); paw.position.set(x, 0.06, 0.45); cat.add(paw); });
+  const bowM = mat("#c8202f"); [-1, 1].forEach((sd) => { const w = box(0.16, 0.14, 0.06, bowM, 0.03); w.position.set(sd * 0.1, 1.08, 0.47); w.rotation.z = sd * 0.3; cat.add(w); });
+  const knot = box(0.07, 0.08, 0.07, bowM, 0.02); knot.position.set(0, 1.08, 0.49); cat.add(knot);
+  const head = new THREE.Group(); head.position.set(0, 1.42, 0.25); cat.add(head);
+  const skull = box(0.82, 0.68, 0.7, blk, 0.22); head.add(skull);
+  const muzzle = box(0.46, 0.26, 0.16, wht, 0.08); muzzle.position.set(0, -0.14, 0.36); head.add(muzzle);
+  const blaze = box(0.14, 0.3, 0.04, wht, 0.02); blaze.position.set(0, 0.1, 0.36); head.add(blaze);
+  const nose = box(0.1, 0.06, 0.04, pink, 0.02); nose.position.set(0, -0.05, 0.45); head.add(nose);
+  const jaw = new THREE.Group(); jaw.position.set(0, -0.25, 0.3); head.add(jaw);
+  const chin = box(0.3, 0.09, 0.16, wht, 0.03); chin.position.set(0, -0.03, 0.05); jaw.add(chin);
+  const mouthIn = box(0.26, 0.04, 0.1, mat("#5a1e2a"), 0); mouthIn.position.set(0, 0.03, 0.06); jaw.add(mouthIn);
+  const eyeT = tex(128, 128, (x) => { x.fillStyle = "#8fd14f"; x.beginPath(); x.ellipse(64, 64, 58, 52, 0, 0, Math.PI * 2); x.fill(); x.fillStyle = "#111"; x.beginPath(); x.ellipse(64, 64, 12, 40, 0, 0, Math.PI * 2); x.fill(); x.fillStyle = "#fff"; x.beginPath(); x.arc(82, 42, 10, 0, Math.PI * 2); x.fill(); });
+  const eyes = [-0.19, 0.19].map((x) => { const e = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.18), new THREE.MeshBasicMaterial({ map: eyeT, transparent: true })); e.position.set(x, 0.08, 0.356); head.add(e); return e; });
+  [-1, 1].forEach((sd) => { const ear = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.32, 4), blk); ear.position.set(sd * 0.27, 0.45, -0.02); ear.rotation.set(0, Math.PI / 4, sd * -0.25); ear.castShadow = true; head.add(ear);
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.2, 4), pink); inner.position.set(sd * 0.27, 0.42, 0.06); inner.rotation.set(0, Math.PI / 4, sd * -0.25); head.add(inner);
+    for (let k = 0; k < 2; k++) { const wh = box(0.34, 0.012, 0.012, wht, 0); wh.position.set(sd * 0.36, -0.13 + k * 0.05, 0.4); wh.rotation.z = sd * (0.12 - k * 0.2); head.add(wh); } });
+  const tail = []; let parent = cat;
+  for (let k = 0; k < 7; k++) { const seg = new THREE.Group(); seg.position.set(k ? 0 : 0.3, k ? 0.16 : 0.15, k ? 0 : -0.55); const m = box(0.13, 0.18, 0.13, k === 6 ? wht : blk, 0.05); m.position.y = 0.08; seg.add(m); parent.add(seg); tail.push(seg); parent = seg; }
+  g.userData = { cat, head, jaw, eyes, tail };
+  g.traverse((o) => { if (o.isMesh && o.material !== eyes[0].material) { o.castShadow = true; o.receiveShadow = true; } });
+  scene.add(g); return g;
+}
+const CAT = makeCat();
+const CAT_SPOT = { room: [4.4, -1.6], cafe: [4.6, -1.4], store: [4.2, -1.2], night: [3.6, -1.6], grocery: [3.4, -1.0], gym: [3.6, -1.4], park: [3.8, -1.0], wedding: [4.2, -1.4], palace: [4.4, 0.8] };
+
 /* ---------- poses ---------- */
 const POSE = {
   idle: { L: [0.08, 0, 0], R: [0.08, 0, 0] },
@@ -623,17 +661,24 @@ function shotFor(b, lt, D, first) {
   const h = hashS(b.say || b.scene), len = 1.6 + (h % 5) * 0.25;
   const k = Math.floor(lt / len), local = lt - k * len;
   const narr = !b.who || b.who === "narr" || b.who === "coach";
-  const outside = ["aerial", "crowd", "wide", "track", "front", "low", "track", "front"];
+  const outside = ["aerial", "cat", "wide", "track", "front", "crowd", "cat", "low", "track", "front"];
   const talkSh = ["close", "front", "low", "close", "two"];
   let type = (narr ? outside : talkSh)[(h >>> 3) % (narr ? outside.length : talkSh.length) + 0 ];
   type = (narr ? outside : talkSh)[((h >>> 3) + k * 3) % (narr ? outside.length : talkSh.length)];
   if (first && k === 0) type = "aerial";
+  if (first && k === 1) type = "cat";
+  if (!narr && type === "cat") type = "close";
   if (b.loud && k === 0) type = "low";
   return { type, local, len };
+}
+function catCamera(sh) {
+  const c = CAT.position, u = sh.local / sh.len;
+  return [V(c.x + 1.2, c.y + 2.25, c.z + 3.0 - 0.3 * u), V(c.x, c.y + 2.3, c.z)];
 }
 function cityCamera(sh, P, S, Q, t) {
   const u = sh.local / sh.len;
   switch (sh.type) {
+    case "cat": return catCamera(sh);
     case "aerial": return [V(P.x - 20 + 8 * u, 48 - 4 * u, P.z + 13), V(P.x + 3, 0, P.z)];
     case "crowd": return [V(P.x + 4, 9, P.z + 11.5), V(P.x + 2, 2.4, P.z - 1)];
     case "wide": return [V(P.x + 1, 2.7, P.z + 10.8), V(P.x + 1.5, 2.8, P.z)];
@@ -648,6 +693,7 @@ function cityCamera(sh, P, S, Q, t) {
 function roomCamera(sh, S, mid, duo, t) {
   const u = sh.local / sh.len;
   switch (sh.type) {
+    case "cat": return catCamera(sh);
     case "aerial": case "crowd": return [V(mid.x - 2 + 2 * u, 8.5, mid.z + 9), V(mid.x, 2.2, mid.z)];
     case "wide": return [V(mid.x, 3.4, mid.z + (duo ? 9 : 7.5)), V(mid.x, 3.0, mid.z)];
     case "track": return [V(mid.x - 4 + 1.5 * u, 3.3, mid.z + 6.5), V(mid.x, 3.0, mid.z)];
@@ -693,6 +739,19 @@ window.World = {
       const ps = w === "theo" ? b.pose || "idle" : b.mpose || "idle";
       pose(PEOPLE[w], inCity && !(me && talking && ps !== "idle") ? (ps === "wave" || ps === "point" ? ps : "idle") : ps, face, me && mouthOpen, t, i * 1.7, me && B.loud, inCity);
     });
+    // Mortgage sits on his crate near Theo: by the shop fronts on the avenue, beside the action indoors.
+    if (inCity) { let cx = walkX(t - lt) + 5.5;
+      // Keep the crate clear of the street trees (every 17 from -130) and the camera clear of lamp posts (every 13 from -140).
+      for (let n = 0; n < 40; n++) { const tr = Math.abs(((cx + 130) % 17 + 17) % 17); const lp = Math.abs(((cx + 1.2 + 140) % 13 + 13) % 13);
+        if (Math.min(tr, 17 - tr) > 2.2 && Math.min(lp, 13 - lp) > 1.3) break; cx += 0.5; }
+      CAT.position.set(cx, 0, -8.7); }
+    else { const sp = CAT_SPOT[activeSet] || CAT_SPOT.room; CAT.position.set(sp[0], 0, sp[1]); }
+    CAT.lookAt(camera.position.x, 0, camera.position.z);
+    { const cu = CAT.userData, narrTalk = talking && (!b.who || b.who === "narr" || b.who === "coach");
+      cu.jaw.rotation.x = narrTalk ? 0.15 + 0.35 * Math.abs(Math.sin(t * 13)) : 0;
+      cu.head.rotation.set(narrTalk ? Math.sin(t * 7) * 0.05 : 0, Math.sin(t * 0.8) * 0.15, Math.sin(t * 1.1) * 0.05);
+      cu.tail.forEach((sg, k) => { sg.rotation.x = k ? -0.35 : -0.9; sg.rotation.z = Math.sin(t * 2.2 - k * 0.5) * 0.25; });
+      const blink = t % 3.7 < 0.12; cu.eyes.forEach((e) => (e.scale.y = blink ? 0.1 : 1)); }
     const sh = shotFor(b, lt, D, b.say === firstSay);
     const P = cast.length ? PEOPLE[cast[0]].position : V(0, 0, 0);
     const Q = cast.length > 1 ? PEOPLE[cast[1]].position : P;
@@ -704,6 +763,7 @@ window.World = {
     if (B.loud) fov -= 4 * Math.min(1, lt / 0.4);
     camera.fov = fov; camera.updateProjectionMatrix();
     camera.position.copy(pos); camera.lookAt(target);
+    CAT.lookAt(camera.position.x, 0, camera.position.z);
     renderer.render(scene, camera);
   }
 };
