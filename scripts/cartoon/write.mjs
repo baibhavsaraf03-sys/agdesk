@@ -18,6 +18,7 @@
  */
 import { advance, money, ACTIONS, startSeason2, s2Intro, startSeason3, s3Intro, leftover } from "./theo.mjs";
 import { NOTES, DESK, PLOT } from "./story.mjs";
+import { universeBrief, plotFor, PLACE_SETS, WEDDING, WEDDING_NUMS } from "./universe.mjs";
 import { geminiJson, groqJson, GEMINI_FEED_MODEL, GROQ_FEED_MODELS } from "../../lib/providers.mjs";
 
 const FACES = ["neutral", "happy", "shock", "sad", "smug", "worried"];
@@ -61,12 +62,15 @@ const SCHEMA = {
 
 const nums = (s) => (String(s).match(/\d[\d,]*(\.\d+)?/g) || []).map((x) => x.replace(/,/g, "").replace(/\.0+$/, ""));
 
+const weddingDay = (f) => (f.season || 1) === 3 && f.day >= 13 && f.day <= 17;
+const placesFor = (f) => weddingDay(f) ? ["palace", "wedding"] : PLACE_SETS;
 function allowedNumbers(f) {
   const set = new Set();
   const add = (s) => nums(s).forEach((n) => set.add(n));
   [...f.result.facts, f.result.big, f.result.small, f.event?.text || "", money(f.leftover), money(Math.abs(f.leftover)), money(f.card), money(f.savings),
     String(f.score), String(f.day), String(f.of), String(f.day + 1), "24.9", String(f.monthlyInterest), String(f.event?.onCard || "")].forEach(add);
   for (let i = 0; i <= 12; i++) set.add(String(i));
+  if (weddingDay(f)) WEDDING_NUMS.forEach(add);
   // Cents forms ($54.95 -> 54.95 and 55)
   [...set].forEach((n) => { if (n.includes(".")) set.add(String(Math.round(Number(n)))); });
   return set;
@@ -250,10 +254,10 @@ function season3Intro(s2) {
 
 /* ---------------- Narrator style (24 Dec) ----------------
  * Owner sent a reference reel (a party-app ad) for how the videos should sound, and chose:
- * full switch, clean, Michael as narrator. One hyped narrator tells Theo's day at speed
+ * full switch, Michael as narrator (26 Dec: swearing allowed, starred on screen; random side plots; places across Nova York). One hyped narrator tells Theo's day at speed
  * (about 250 words a minute, almost no gaps); Theo, Dev and Maya cut in with one-liners; it
  * opens on the most chaotic moment, then "Okay. Rewind." and builds back to it; the music
- * drops out on punchlines. Same money engine, same figure checks; no swearing (checked). */
+ * drops out on punchlines. Same money engine, same figure checks. */
 const NWHO = ["narr", "theo", "dev", "maya"];
 const SWEAR = /\b(fuck\w*|shit\w*|damn\w*|goddamn\w*|hell|ass|asses|arse\w*|bitch\w*|crap\w*|piss\w*|bastard\w*|wtf|bloody)\b/i;
 const NLINE = {
@@ -262,6 +266,7 @@ const NLINE = {
     who: { type: "string", enum: NWHO, description: "narr = the narrator (off screen, hyped, third person present tense about Theo); theo, dev, maya = a one-liner in their own voice." },
     say: { type: "string", description: "The spoken words. Narrator: up to 22 words. Characters: up to 9 words. Figures in digits ($55, 24.9%)." },
     scene: { type: "string", enum: SCENES },
+    place: { type: "string", enum: [...PLACE_SETS, "palace", "wedding"], description: "Where in Nova York this line happens (the 3D set). Change place as the story moves." },
     face: { type: "string", enum: FACES }, pose: { type: "string", enum: POSES },
     mface: { type: "string", enum: FACES }, mpose: { type: "string", enum: POSES },
     loud: { type: "boolean", description: "the line is shouted. At most 3 in the episode." },
@@ -303,7 +308,7 @@ function checkNarr(o, f) {
     if (b.who === "maya" && !mayaIn) problems.push(`line ${i + 1}: Maya is not in the story yet`);
     if (!SCENES.includes(b.scene) || (!mayaIn && ["couple", "maya"].includes(b.scene))) problems.push(`line ${i + 1}: scene ${b.scene} not allowed`);
     if (b.who === "narr" ? n > 24 : n > 10) problems.push(`line ${i + 1}: too long (${n} words)`);
-    if (SWEAR.test([b.say, b.sticker, b.stamp].join(" "))) problems.push(`line ${i + 1}: no swearing at all; find the energy another way`);
+    if (!placesFor(f).includes(b.place)) problems.push(`line ${i + 1}: place must be one of ${placesFor(f).join(", ")}`);
     if (AD.test([b.say, b.sticker, b.stamp].join(" "))) problems.push(`line ${i + 1}: do not mention Ledge Desk, apps, downloads or sign-ups`);
     if (b.sticker && !STICKER.test(String(b.sticker).toUpperCase().trim())) problems.push(`line ${i + 1}: sticker must be a time like 11:47 PM, a round, or 2-14 capital letters`);
     const text = [b.say, b.big, b.small, b.balance, b.stamp, ...(b.lines || []).flatMap((l) => [l.label, l.value])].join(" ");
@@ -311,6 +316,7 @@ function checkNarr(o, f) {
     if (bad.length) problems.push(`line ${i + 1}: figures not in the facts: ${bad.join(", ")}`);
     if (b.scene === "stat" && !(b.big || "").trim()) problems.push(`line ${i + 1}: a stat scene needs its big figure`);
   });
+  if (!weddingDay(f) && new Set(all.map((b) => b.place)).size < 3) problems.push("use at least 3 different places: the story should move around Nova York");
   const narr = all.filter((b) => b.who === "narr").length;
   if (narr < all.length * 0.5) problems.push("the narrator must carry most lines; characters only cut in with one-liners");
   if (!all.some((b) => b.who === "theo")) problems.push("Theo needs at least one one-liner");
@@ -330,6 +336,7 @@ function cleanNarr(b) {
   if (who === "maya" && ["room", "dev"].includes(scene)) scene = "couple";
   const o = clean({ ...b, who: "coach", scene, cap: b.cap || "" });
   o.who = who;
+  if (b.place) o.place = b.place;
   if (b.drop) o.drop = true;
   if (b.sticker) o.sticker = String(b.sticker).toUpperCase().trim().slice(0, 14);
   return o;
@@ -345,18 +352,22 @@ async function aiNarr(f, last) {
     "Dev is his English roommate: calm, deadpan, calls him 'mate', dry digs at American habits, playful never cruel. " +
     (duo ? "Maya is 24, a nurse, organised, saves 15% of every paycheck, with a 2am online shopping habit" + ((f.season || 1) >= 2 ? "; she and Theo are a couple. " : ". ") : "") +
     (f.season === 3 ? "Season 3: Maya's family is Indian-American and her cousin Anjali is getting married in Jaipur, India, with mehndi, sangeet, the wedding and the reception. Theo's brother Leo is 19. The jokes are always on Theo's budget, nerves and enthusiasm, never on the culture, the country or anyone's background. " : "") +
-    "STRICTLY CLEAN: no swearing, no 'damn', 'hell', 'crap' or bleeped words; the energy comes from pace, specifics and escalation. Nothing about looks, no real brand names, no advice to buy or sell any investment. " +
+    "Swear like real friends do (fuck, shit, damn, hell, ass): naturally, for punch, roughly every second or third line, not every line. Never a slur, and nothing hateful about anyone's race, religion, gender, sexuality, culture or body. Nothing about looks, no real brand names, no advice to buy or sell any investment. " +
+    universeBrief() + " " +
     "Use ONLY figures given in the facts, in digits. Never invent a number, percentage or price.";
   const note = NOTES[f.season || 1]?.[f.day];
   const plot = PLOT[f.season || 1]?.[f.day];
   const prompt = `${(f.season || 1) >= 2 ? `Season ${f.season}, ` : ""}Day ${f.day}. ${note ? "Background, use only where it fits the facts: " + note + "\n" : ""}` +
     (plot ? `A scene is added separately where: ${plot.say} You may build towards it.\n` : "") +
+    (weddingDay(f) ? `THE WEDDING: ${WEDDING.venue}. Scale: ${WEDDING.scale.join(", ")}. Today: ${WEDDING.days[f.day].say} Make it feel enormous and lavish, and Theo hilariously out of his depth on his budget. You may use the wedding figures given here.\n`
+      : `Random side plot for today, woven through the money story (it can be what causes the chaos): ${plotFor(f.season || 1, f.day)}.\n`) +
     `Theo's decision today: ${f.choice.label}.\nFacts the story must carry, with these exact figures:\n${f.result.facts.map((x) => "- " + x).join("\n")}\n` +
     (f.event ? `Surprise in the day: ${f.event.text}${f.event.onCard ? ` Savings could not cover it, so ${money(f.event.onCard)} went on the credit card.` : ""}\n` : "") +
     `The day's headline figure (must be said aloud): ${f.result.big} (${f.result.small}).\n\n` +
     `Structure:\n1. open: 2 or 3 lines dropping the viewer into the most chaotic moment of today's story with no explanation, ending mid-action. The first line must hook in under 2 seconds. That moment happens later the SAME day, a few hours after the decision, and the story must arrive at it (not a trip or event months away; if today is about planning a trip, the chaos is the planning: the checkout page, the argument, the receipt).\n` +
     `2. Code then adds "Okay. Rewind. <hours> hours." Give hours (1 to 12).\n` +
     `3. story: 6 to 8 lines from that earlier point, building back to the opening moment and then past it to a callback punchline that pays off the opening. The first story line starts straight in the action (never "Five hours earlier" or "Rewind": that is already said). The money decision and its figures sit in the middle, said plainly enough to follow. Every line must be funny or move the story; cut any line that only explains.\n` +
+    `Places: give every line a place: ${weddingDay(f) ? "palace (the lake palace: sangeet, wedding, reception) or wedding (the courtyard)" : "room (the flat in Brookside), cafe, store (Cell City, his job), street, grocery, gym or park, each standing in for a spot in Nova York; use at least 3 different places and name the spot in the narration (Bean There, Big Sal's deli, Iron Bronck...)"}. Consecutive lines can share a place; move when the story moves.\n` +
     `Rules: the narrator (who: narr) says most lines, third person about Theo, up to 22 words each. Theo, Dev${duo ? ", Maya" : ""} cut in with one-liners of at most 9 words; never the same character twice in a row. Theo speaks at least once${duo ? "" : ", Dev at least once"}. ` +
     `Mark 2 to 4 punchlines drop: true (the music cuts out). At most 3 loud lines. Up to 3 stickers (a time, a place or a round). Scenes: room (Theo alone), dev (Theo and Dev, for Dev's lines), ${duo ? "couple (Theo and Maya), maya, " : ""}stat (one big figure card, at most 2), bank (his balance), receipt (up to 4 lines). Set face and pose for Theo, mface/mpose for the other person. ` +
     `The whole thing is read fast and must run under 40 seconds: about 110 words in all. Do not write a sign-off or ask anyone to follow or comment: that is added. No app, website or brand names.\n` +
@@ -391,6 +402,9 @@ function plainNarr(f) {
     : { who: "dev", scene: "dev", say: "Mate. That's not a plan, that's a vibe.", face: "worried", pose: "idle", mface: "smug", mpose: "idle" });
   story.push({ who: "theo", scene: duo ? "couple" : "room", say: "Okay. But spiritually, I'm still broke.", face: "sad", pose: "shrug", mface: "smug", mpose: "idle", drop: true });
   if (f.event) story.push({ who: "narr", scene: duo ? "couple" : "room", say: "And then, out of nowhere: " + f.event.text, face: "shock", pose: "shrug", mface: "shock", mpose: "idle", stamp: "PLOT TWIST" });
+  const walk = weddingDay(f) ? ["palace"] : ["street", "cafe", "store", "room"];
+  open.forEach((b) => (b.place = walk[0]));
+  story.forEach((b, i) => (b.place = walk[Math.min(walk.length - 1, 1 + Math.floor(i / 2))]));
   return { open, hours: 3, story, writer: "plain" };
 }
 
@@ -434,6 +448,10 @@ async function narrEpisode(f, next, state) {
   const epNo = (season === 3 ? 24 : season === 2 ? 14 : 0) + f.day;
   const cover = { label: `FIX THEO · EP ${epNo}`, big: f.result.big, small: f.result.small, color: COVER_COLORS[epNo % COVER_COLORS.length] };
   const set = season === 3 && f.day >= 13 && f.day <= 17 ? "wedding" : undefined;
+  // Code-written lines happen where the story is at that moment.
+  const allB = [...open, rewind, ...story, status, tail];
+  const def = weddingDay(f) ? "palace" : "room";
+  allB.forEach((b, i) => { if (!b.place) b.place = (allB[i + 1]?.place && i < open.length + 1 ? allB[i + 1].place : allB[i - 1]?.place) || def; });
   const episode = { series: "Fix Theo", format: "coach", style: "narr", season, day: f.day, of: f.of, score: f.score, cur: "$", food: "Takeout", writer, cover, set,
     facts: f.result.facts, beats: [...open, rewind, ...story, status, tail] };
   const q = QUESTIONS[epNo % QUESTIONS.length];

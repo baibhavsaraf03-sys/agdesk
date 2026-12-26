@@ -220,6 +220,8 @@ def narr_chunks(b):
     for w in b["say"].split():
         bare = re.sub(r"[.,!?:;]+$", "", w).upper()
         if not re.sub(r"[^A-Z0-9$%£]", "", bare): continue
+        # Swearing is said in full but starred on screen (F*CK), as in the reference reel.
+        if re.match(r"(MOTHER)?(FUCK|SHIT|BITCH|DAMN|ASSHOLE|BULLSHIT)", bare): bare = re.sub(r"[AEIOU]", "\u2731", bare, count=1) if not bare.startswith("MOTHER") else "MOTHERF\u2731CKER"
         out.append(f"*{bare}*" if re.search(r"[$£%]|\d", bare) else bare)
     return out or [b.get("cap", "") or "..."]
 
