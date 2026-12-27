@@ -111,6 +111,11 @@ jobs:
     uses: ./.github/workflows/traffic.yml
     secrets: inherit
 
+  # World news from a few hundred publisher feeds (WIRE screen).
+  wire:
+    uses: ./.github/workflows/wire.yml
+    secrets: inherit
+
   # Insider purchases from SEC filings (INS screen); real work about once a weekday.
   insider:
     uses: ./.github/workflows/insider.yml
