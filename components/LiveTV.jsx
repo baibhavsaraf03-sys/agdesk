@@ -1,45 +1,61 @@
 "use client";
 
 /**
- * Live TV (TV): free official live streams from news channels' own YouTube channels, embedded with
- * YouTube's privacy-enhanced player (no cookies until play). One big screen or four at once, muted
- * until the viewer turns the sound on. A channel that isn't live, or that blocks embedding, shows
- * YouTube's own notice inside the frame; remove it from CHANNELS if it stays that way.
+ * Live TV (TV): free official live streams from news channels' own YouTube channels, in YouTube's
+ * privacy-enhanced player, muted until the viewer turns the sound on. Every hour scripts/media-read.mjs
+ * checks which channels are live right now and allow embedding (/api/media); only those are offered,
+ * embedded by their current video id, so no blank or "unavailable" frames. Channels off air stay in the list
+ * marked "not currently streaming" and show that notice with a link to their YouTube page. Channel list: lib/media.mjs TV.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { TV } from "@/lib/media.mjs";
 
-export const CHANNELS = [
-  { id: "UCIALMKvObZNtJ6AmdCLP7Lg", name: "Bloomberg Television", kind: "Business", c: "United States" },
-  { id: "UCEAZeUIeJs0IjQiqTCdVSIg", name: "Yahoo Finance", kind: "Business", c: "United States" },
-  { id: "UCoMdktPbSTixAyNGwb-UYkQ", name: "Sky News", kind: "World", c: "United Kingdom" },
-  { id: "UCNye-wNBqNL5ZzHSJj3l8Bg", name: "Al Jazeera English", kind: "World", c: "Qatar" },
-  { id: "UCknLrEdhRCp1aegoMqRaCZg", name: "DW News", kind: "World", c: "Germany" },
-  { id: "UCQfwfsi5VrQ8yKZ-UWmAEFg", name: "France 24 English", kind: "World", c: "France" },
-  { id: "UCSrZ3UV4jOidv8ppoVuvW9Q", name: "Euronews", kind: "World", c: "France" },
-  { id: "UCBi2mrWuNuyYy4gbM6fW3Bw", name: "ABC News", kind: "World", c: "United States" },
-  { id: "UCeY0bbntWzzVIaj2z3QigXg", name: "NBC News", kind: "World", c: "United States" },
-  { id: "UC8p1vwvWtl6T73JiExfWs1g", name: "CBS News", kind: "World", c: "United States" },
-  { id: "UC83jt4dlz1Gjl58fzQrrKZg", name: "CNA", kind: "Asia", c: "Singapore" },
-  { id: "UC_gUM8rL-Lrg6O3adPW9K1g", name: "WION", kind: "Asia", c: "India" },
-  { id: "UC7fWeaHhqgM4Ry-RMpM2YYw", name: "TRT World", kind: "World", c: "Turkey" }
-];
 const KEY = "agdesk.tv";
-const src = (id, sound) => `https://www.youtube-nocookie.com/embed/live_stream?channel=${id}&autoplay=1&mute=${sound ? 0 : 1}&playsinline=1&rel=0`;
+const KINDS = ["Business", "World", "Americas", "Asia-Pacific"];
+const embed = (c, sound) => c.video
+  ? `https://www.youtube-nocookie.com/embed/${c.video}?autoplay=1&mute=${sound ? 0 : 1}&playsinline=1&rel=0`
+  : `https://www.youtube-nocookie.com/embed/live_stream?channel=${c.id}&autoplay=1&mute=${sound ? 0 : 1}&playsinline=1&rel=0`;
 
 export default function LiveTV() {
-  const [main, setMain] = useState(CHANNELS[0].id);
+  const [media, setMedia] = useState(null);
+  const [main, setMain] = useState(null);
   const [grid, setGrid] = useState(false);
-  const [four, setFour] = useState(CHANNELS.slice(0, 4).map((c) => c.id));
+  const [four, setFour] = useState([]);
   const [sound, setSound] = useState(false);
+
   useEffect(() => {
-    try { const s = JSON.parse(localStorage.getItem(KEY) || "{}"); if (s.main) setMain(s.main); if (s.four?.length === 4) setFour(s.four); if (s.grid) setGrid(true); } catch {}
+    fetch("/api/media").then((r) => r.json()).then(setMedia).catch(() => setMedia({ empty: true }));
+    try { const s = JSON.parse(localStorage.getItem(KEY) || "{}"); if (s.main) setMain(s.main); if (Array.isArray(s.four)) setFour(s.four); if (s.grid) setGrid(true); } catch {}
   }, []);
-  const save = (o) => { try { localStorage.setItem(KEY, JSON.stringify({ main, four, grid, ...o })); } catch {} };
+
+  // Channels to offer: the live, embeddable ones from the hourly check; before any check has landed, all of them.
+  const checked = !!media?.tv?.length;
+  const live = useMemo(() => checked ? media.tv.filter((c) => c.live && c.embed) : TV, [media, checked]);
+  const all = checked ? media.tv : TV;
+  const isOn = (c) => !checked || (c.live && c.embed);
+  const byId = Object.fromEntries(all.map((c) => [c.id, c]));
+  const cur = byId[main] || live[0] || all[0];
+  const quad = [...four.filter((id) => byId[id]), ...live.map((c) => c.id).filter((id) => !four.includes(id))].slice(0, 4);
+  const checkedAt = checked ? new Date(media.at).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "";
+  const off = (c) => (
+    <div className="tv-offair">
+      <b>{c.name}</b>
+      <p>Not currently streaming.</p>
+      <span>{c.embed === false && c.live ? "This channel is live but doesn't allow its stream on other sites." : `Checked at ${checkedAt}; the list is checked every hour.`}</span>
+      <a href={`https://www.youtube.com/channel/${c.id}/live`} target="_blank" rel="noopener noreferrer">Open its YouTube page</a>
+    </div>
+  );
+  const screen = (c, snd) => isOn(c)
+    ? <iframe key={c.id + snd} src={embed(c, snd)} title={c.name} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+    : off(c);
+
+  const save = (o) => { try { localStorage.setItem(KEY, JSON.stringify({ main, four: quad, grid, ...o })); } catch {} };
   const pick = (id) => {
-    if (grid) { const next = [id, ...four.filter((x) => x !== id)].slice(0, 4); setFour(next); save({ four: next }); }
+    if (grid) { const next = [id, ...quad.filter((x) => x !== id)].slice(0, 4); setFour(next); save({ four: next }); }
     else { setMain(id); save({ main: id }); }
   };
-  const ch = (id) => CHANNELS.find((c) => c.id === id);
+
+  if (!media) return <p className="prose dim">Checking which channels are on air…</p>;
 
   return (
     <div className="tv">
@@ -47,33 +63,36 @@ export default function LiveTV() {
         <button className={`btn${!grid ? " on" : ""}`} onClick={() => { setGrid(false); save({ grid: false }); }}>One screen</button>
         <button className={`btn${grid ? " on" : ""}`} onClick={() => { setGrid(true); save({ grid: true }); }}>Four at once</button>
         <button className="btn" onClick={() => setSound(!sound)}>{sound ? "Mute" : "Sound on"}</button>
+        {checked && <span className="tv-note">{live.length} of {all.length} streaming now · checked {checkedAt}</span>}
       </div>
       {!grid ? (
         <figure className="tv-main">
-          <iframe key={main + sound} src={src(main, sound)} title={ch(main)?.name} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
-          <figcaption>{ch(main)?.name} · {ch(main)?.c}</figcaption>
+          {screen(cur, sound)}
+          <figcaption>{cur.name} · {cur.c}{cur.title ? ` · ${cur.title}` : ""}</figcaption>
         </figure>
       ) : (
         <div className="tv-grid">
-          {four.map((id, i) => (
+          {quad.map((id, i) => (
             <figure key={id}>
-              <iframe key={id + (i === 0 && sound)} src={src(id, i === 0 && sound)} title={ch(id)?.name} allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
-              <figcaption>{ch(id)?.name}{i === 0 && sound ? " · sound" : ""}</figcaption>
+              {screen(byId[id], i === 0 && sound)}
+              <figcaption>{byId[id].name}{i === 0 && sound ? " · sound" : ""}</figcaption>
             </figure>
           ))}
         </div>
       )}
       <div className="tv-list">
-        {["Business", "World", "Asia"].map((k) => (
-          <div key={k}>
-            <h4>{k}</h4>
-            {CHANNELS.filter((c) => c.kind === k).map((c) => (
-              <button key={c.id} className={`btn${(grid ? four.includes(c.id) : main === c.id) ? " on" : ""}`} onClick={() => pick(c.id)}>{c.name}</button>
-            ))}
-          </div>
-        ))}
+        {KINDS.map((k) => {
+          const list = all.filter((c) => c.kind === k).sort((a, b) => isOn(b) - isOn(a));
+          if (!list.length) return null;
+          return (
+            <div key={k}>
+              <h4>{k}</h4>
+              {list.map((c) => <button key={c.id} className={`btn${(grid ? quad.includes(c.id) : cur.id === c.id) ? " on" : ""}${isOn(c) ? "" : " tv-idle"}`} onClick={() => pick(c.id)}>{c.name}{isOn(c) ? "" : <small> · not currently streaming</small>}</button>)}
+            </div>
+          );
+        })}
       </div>
-      <p className="prose dim pos-foot">Official live streams from each channel's own YouTube page, played in YouTube's privacy-enhanced player. If a channel isn't broadcasting live, YouTube shows a notice in its place. In four-screen view the first screen carries the sound.</p>
+      <p className="prose dim pos-foot">Official live streams from each channel's own YouTube page, played in YouTube's privacy-enhanced player. Which channels are on air is checked every hour. In four-screen view the first screen carries the sound.</p>
     </div>
   );
 }

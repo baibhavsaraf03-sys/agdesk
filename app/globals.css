@@ -2010,3 +2010,39 @@ html.reveal-on .reveal.revealed{clip-path:inset(0 0 0 0)}
 :root:is([data-theme="dark"],[data-theme="light"]) .fp-card h3,:root:is([data-theme="dark"],[data-theme="light"]) .fp-lead h2,:root:is([data-theme="dark"],[data-theme="light"]) .fp-brand h1,:root:is([data-theme="dark"],[data-theme="light"]) .fp-side h4{font-family:var(--serif);text-transform:none;font-variant:normal;letter-spacing:0}
 :root:is([data-theme="dark"],[data-theme="light"]) .fp-card h3{font-size:18.5px;font-weight:600;line-height:1.2}
 :root:is([data-theme="dark"],[data-theme="light"]) .fp-lead h2{font-weight:600}
+/* Live TV off-air notice and Podcasts (27 Dec). */
+.tv-note{align-self:center;font-family:var(--read,var(--serif));font-size:13px;color:var(--fg-dim);margin-left:6px}
+.tv-offair{aspect-ratio:16/9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:20px;border:1px solid var(--line);background:var(--surface);font-family:var(--read,var(--serif))}
+.tv-offair b{font-family:var(--serif);font-size:24px;font-weight:600}
+.tv-offair p{margin:0;font-size:17px}
+.tv-offair span{font-size:13px;color:var(--fg-dim);max-width:44ch}
+.tv-offair a{font-size:14px;color:var(--fg);text-decoration-color:var(--gilt)}
+.tv-grid .tv-offair b{font-size:18px}.tv-grid .tv-offair p{font-size:14px}
+.tv-idle{opacity:.62}.tv-idle small{font-size:.85em;text-transform:none;letter-spacing:0}
+.pod-h{font-family:var(--serif);font-size:22px;font-weight:600;margin:22px 0 8px;padding-bottom:6px;border-bottom:3px double var(--gilt);text-transform:none;letter-spacing:0}
+.pod-art{width:64px;height:64px;object-fit:cover;border:1px solid var(--line);flex:none;display:block}
+.pod-art-none{background:var(--surface)}
+.pod-eps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+.pod-eps li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-family:var(--read,var(--serif))}
+.pod-eps li.on b,.pod-list li.on b{color:var(--accent,var(--fg))}
+.pod-eps b,.pod-list b{display:block;font-size:15px;line-height:1.3;font-weight:600}
+.pod-eps span,.pod-list span{display:block;font-size:12.5px;color:var(--fg-dim);margin-top:2px}
+.pod-play{float:right;margin-left:10px;border:1px solid var(--line);background:none;color:var(--fg);padding:4px 10px;cursor:pointer;font-family:var(--read,var(--serif));font-size:13px;text-transform:none;letter-spacing:0;min-height:0}
+.pod-play:hover{border-color:var(--gilt)}
+.pod-shows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;align-items:start}
+.pod-show{border-bottom:1px solid var(--line)}
+.pod-show.open{grid-column:1/-1}
+.pod-show-head{display:flex;gap:12px;width:100%;text-align:left;background:none;border:0;padding:10px 0;color:var(--fg);cursor:pointer;font-family:var(--read,var(--serif));text-transform:none;letter-spacing:0;min-height:0}
+.pod-show-head b{display:block;font-family:var(--serif);font-size:18px;font-weight:600}
+.pod-show-head i{display:block;font-style:normal;font-size:12.5px;color:var(--fg-dim)}
+.pod-show-head em{display:block;font-style:normal;font-size:13.5px;margin-top:3px;color:var(--fg)}
+.pod-list{list-style:none;margin:0 0 12px;padding:0 0 0 76px}
+.pod-list li{padding:9px 0;border-top:1px solid var(--line);font-family:var(--read,var(--serif))}
+.pod-list p{margin:4px 0 0;font-size:13.5px;line-height:1.45;color:var(--fg-dim)}
+.pod-src a{font-size:13px;color:var(--fg-dim)}
+.mini{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,420px) auto;gap:14px;align-items:center;padding:10px 18px;background:var(--bg);border-top:3px double var(--gilt);font-family:var(--read,var(--serif))}
+.mini-meta{min-width:0}.mini-meta b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini-meta span{font-size:12.5px;color:var(--fg-dim)}
+.mini audio{width:100%;height:36px}
+.mini-acts{display:flex;gap:6px}
+body:has(.mini) .wrap{padding-bottom:96px}
+@media(max-width:800px){.pod-eps,.pod-shows{grid-template-columns:1fr}.pod-list{padding-left:0}.mini{grid-template-columns:1fr;gap:6px;padding:8px 12px}.mini-acts{flex-wrap:wrap}.mini-acts .btn{flex:1 1 auto}}

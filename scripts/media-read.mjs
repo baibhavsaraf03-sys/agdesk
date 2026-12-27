@@ -30,10 +30,10 @@ async function channel(c) {
   const vid = (html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/) || [])[1]
     || (html.match(/"videoDetails":\{"videoId":"([\w-]{11})"/) || [])[1];
   const live = /"isLiveNow":true/.test(html) || /"isLive":true/.test(html) || /"isLiveContent":true/.test(html) && /"liveBroadcastDetails"/.test(html);
-  if (!vid && process.env.MEDIA_DEBUG !== "0" && !channel.dumped) { channel.dumped = 1; console.log(`  debug ${c.name}: ${html.length} bytes, title "${(html.match(/<title>([^<]*)/) || [])[1]}", canonical ${(html.match(/<link rel="canonical" href="([^"]+)"/) || [])[1]}, consent ${/consent\.youtube|before you continue/i.test(html)}`); }
+  if (!vid && PROBE && !channel.dumped) { channel.dumped = 1; console.log(`  debug ${c.name}: ${html.length} bytes, title "${(html.match(/<title>([^<]*)/) || [])[1]}", canonical ${(html.match(/<link rel="canonical" href="([^"]+)"/) || [])[1]}, consent ${/consent\.youtube|before you continue/i.test(html)}`); }
   const embed = !/"playableInEmbed":false/.test(html);
   const title = dec((html.match(/<meta name="title" content="([^"]*)"/) || [])[1] || "");
-  return { ...c, video: vid || null, live: !!(vid && live), embed, title: title.slice(0, 140) };
+  return { ...c, video: vid || null, live: !!(vid && live), embed, title: title.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/\s+/g, " ").trim().slice(0, 140) };
 }
 const tv = [];
 for (let i = 0; i < TV.length; i += 6) {
