@@ -47,6 +47,7 @@ import { noteId } from "@/lib/notes";
 import { Markdown, safeHref } from "@/lib/markdown";
 import { cluster, digestPick } from "@/lib/alerts";
 import FrontPage from "../components/FrontPage";
+import PlainEnglish from "../components/PlainEnglish";
 
 /* ========================================================================== */
 /* screens                                                                    */
@@ -1065,7 +1066,7 @@ export default function Terminal() {
       setApiKey(localStorage.getItem("agdesk.key") || "");
       const pe = localStorage.getItem("agdesk.pe") === "1";
       setPe(pe);
-      peState = pe;
+      setPEGlobal(pe); // tell every Prose block already on screen, not just the next one drawn
     } catch {}
   }, []);
 
@@ -2099,6 +2100,7 @@ export default function Terminal() {
             </Panel>
           )}
           <MiniPlayer ep={podEp} onClose={() => setPodEp(null)} />
+          <PlainEnglish on={peOn} rootRef={wrapRef} glossary={GLOSSARY} />
 
           {/* ---------------- political risk ---------------- */}
           {screen === "GEO" && (() => {

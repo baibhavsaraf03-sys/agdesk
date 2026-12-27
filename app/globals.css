@@ -2060,3 +2060,9 @@ body:has(.mini) .wrap{padding-bottom:96px}
 .side .navfoot{margin-top:18px;padding-top:14px}
 .side .nav-extras{padding:16px 0 0}
 @media(max-width:700px){.side{top:calc(64px + env(safe-area-inset-top,0px)) !important;left:8px !important;width:calc(100vw - 16px) !important}.side .nav-cols{grid-template-columns:1fr;gap:0}.side .nav-main{padding:16px 16px 18px}}
+/* Plain English everywhere (27 Dec): glossary terms marked by components/PlainEnglish.jsx. */
+.pe-card{position:fixed;left:var(--pe-x,8px);top:var(--pe-y,auto);bottom:var(--pe-b,auto);z-index:80;width:min(330px,calc(100vw - 16px));padding:12px 14px 10px;background:var(--bg);border:1px solid var(--line);border-top:3px double var(--gilt);box-shadow:0 12px 34px color-mix(in srgb,#000 30%,transparent);font-family:var(--read,var(--serif))}
+.pe-card b{display:block;font-family:var(--serif);font-size:18px;font-weight:600;margin-bottom:4px}
+.pe-card p{margin:0 0 8px;font-size:14px;line-height:1.5;color:var(--fg)}
+.pe-x{border:0;background:none;padding:0;color:var(--fg-dim);font-family:var(--read,var(--serif));font-size:12.5px;text-transform:none;letter-spacing:0;text-decoration:underline;text-decoration-color:var(--gilt-soft);cursor:pointer;min-height:0}
+:root:is([data-theme="dark"],[data-theme="light"]) button.term{font:inherit;text-transform:none;font-variant:inherit;letter-spacing:inherit;border:0;border-bottom:1px dotted var(--gilt);background:none;padding:0;min-height:0;color:inherit;display:inline}
