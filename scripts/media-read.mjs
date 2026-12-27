@@ -30,7 +30,15 @@ async function channel(c) {
   const vid = (html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/) || [])[1]
     || (html.match(/"videoDetails":\{"videoId":"([\w-]{11})"/) || [])[1];
   const live = /"isLiveNow":true/.test(html) || /"isLive":true/.test(html) || /"isLiveContent":true/.test(html) && /"liveBroadcastDetails"/.test(html);
-  if (!vid && PROBE && !channel.dumped) { channel.dumped = 1; console.log(`  debug ${c.name}: ${html.length} bytes, title "${(html.match(/<title>([^<]*)/) || [])[1]}", canonical ${(html.match(/<link rel="canonical" href="([^"]+)"/) || [])[1]}, consent ${/consent\.youtube|before you continue/i.test(html)}`); }
+  if (!vid) {
+    // Second way in: the embed page names the live video when there is one.
+    try {
+      const e = await text(`https://www.youtube.com/embed/live_stream?channel=${c.id}`, { cookie: "CONSENT=YES+cb; SOCS=CAI" });
+      const v2 = (e.match(/"video_id":"([\w-]{11})"/) || e.match(/"videoId":"([\w-]{11})"/) || [])[1];
+      if (v2 && !/"status":"(ERROR|UNPLAYABLE|LOGIN_REQUIRED)"/.test(e)) return { ...c, video: v2, live: true, embed: true, title: "", via: "embed" };
+    } catch {}
+  }
+  if (!vid && !channel.dumped) { channel.dumped = 1; console.log(`  debug ${c.name}: ${html.length} bytes, title "${(html.match(/<title>([^<]*)/) || [])[1]}", canonical ${(html.match(/<link rel="canonical" href="([^"]+)"/) || [])[1]}, consent ${/consent\.youtube|before you continue/i.test(html)}`); }
   const embed = !/"playableInEmbed":false/.test(html);
   const title = dec((html.match(/<meta name="title" content="([^"]*)"/) || [])[1] || "");
   return { ...c, video: vid || null, live: !!(vid && live), embed, title: title.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/\s+/g, " ").trim().slice(0, 140) };
@@ -39,6 +47,13 @@ const tv = [];
 for (let i = 0; i < TV.length; i += 6) {
   const got = await Promise.all(TV.slice(i, i + 6).map((c) => channel(c).catch((e) => ({ ...c, video: null, live: false, embed: false, err: e.message }))));
   tv.push(...got);
+}
+// YouTube sometimes answers a whole run with pages that name no video (a bot check). When this run
+// finds almost nothing but the last one found plenty, keep the last run's channels (marked stale).
+if (tv.filter((c) => c.live && c.embed).length < 3 && (prev?.tv || []).filter((c) => c.live && c.embed).length >= 6 && Date.now() - Date.parse(prev.tvAt || prev.at) < 6 * 3600e3) {
+  console.log("::warning::Media: YouTube named almost no live videos this run; keeping the last run's channels");
+  tv.length = 0; tv.push(...prev.tv.map((c) => ({ ...c, stale: true })));
+  var keptTv = true;
 }
 const onAir = tv.filter((c) => c.live && c.embed);
 console.log(`tv: ${onAir.length} of ${TV.length} channels live and embeddable`);
@@ -98,7 +113,7 @@ if (PROBE) {
   process.exit(0);
 }
 if (!db) { console.log("::warning::Media: no database credentials; nothing published"); process.exit(0); }
-const payload = { at: new Date().toISOString(), tv, podcasts: podcasts.length ? podcasts : prev?.podcasts || [] };
+const payload = { at: new Date().toISOString(), tvAt: typeof keptTv !== "undefined" ? prev.tvAt || prev.at : new Date().toISOString(), tv, podcasts: podcasts.length ? podcasts : prev?.podcasts || [] };
 const { error } = await db.from("market_reads").upsert(
   { zone: "raw_media", phase: "hourly", stamp: new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC", payload, updated_at: new Date().toISOString() },
   { onConflict: "zone" }
