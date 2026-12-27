@@ -27,9 +27,25 @@ const strip = (s) => dec(dec(s)).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").t
 // 1. TV: open each channel's /live page; keep it if a live, embeddable video is on.
 async function channel(c) {
   const html = await text(`https://www.youtube.com/channel/${c.id}/live`, { cookie: "CONSENT=YES+cb; SOCS=CAI" });
-  const vid = (html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/) || [])[1]
+  // The /live page is a watch page when the channel is on air. YouTube's markup varies (sometimes no
+  // canonical link or title in the HTML), so read the player data it embeds, then fall back to patterns.
+  let pr = null;
+  const m0 = html.indexOf("ytInitialPlayerResponse = {");
+  if (m0 >= 0) {
+    const start = html.indexOf("{", m0);
+    let depth = 0, end = -1, inStr = false, esc = false;
+    for (let i = start; i < html.length && i < start + 3e6; i++) {
+      const ch = html[i];
+      if (inStr) { if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') inStr = false; continue; }
+      if (ch === '"') inStr = true; else if (ch === "{") depth++; else if (ch === "}") { if (--depth === 0) { end = i + 1; break; } }
+    }
+    try { if (end > 0) pr = JSON.parse(html.slice(start, end)); } catch {}
+  }
+  const vd = pr?.videoDetails;
+  const vid = (vd?.videoId && /^[\w-]{11}$/.test(vd.videoId) ? vd.videoId : null)
+    || (html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/) || [])[1]
     || (html.match(/"videoDetails":\{"videoId":"([\w-]{11})"/) || [])[1];
-  const live = /"isLiveNow":true/.test(html) || /"isLive":true/.test(html) || /"isLiveContent":true/.test(html) && /"liveBroadcastDetails"/.test(html);
+  const live = vd ? !!(vd.isLive || vd.isLiveContent && pr?.microformat?.playerMicroformatRenderer?.liveBroadcastDetails?.isLiveNow) : (/"isLiveNow":true/.test(html) || /"isLive":true/.test(html));
   if (!vid) {
     // Second way in: the embed page names the live video when there is one.
     try {
@@ -45,10 +61,10 @@ async function channel(c) {
       }
     } catch {}
   }
-  if (!vid && (PROBE || !channel.dumped)) { channel.dumped = 1; console.log(`  debug ${c.name}: ${html.length} bytes, title "${(html.match(/<title>([^<]*)/) || [])[1]}", canonical ${(html.match(/<link rel="canonical" href="([^"]+)"/) || [])[1]}, consent ${/consent\.youtube|before you continue/i.test(html)}`); }
-  const embed = !/"playableInEmbed":false/.test(html);
+  if (!vid && (PROBE || !channel.dumped)) { channel.dumped = 1; console.log(`  debug ${c.name}: player data ${pr ? "yes, video " + (vd?.videoId || "none") : "no"}, ${html.length} bytes, title "${(html.match(/<title>([^<]*)/) || [])[1]}", canonical ${(html.match(/<link rel="canonical" href="([^"]+)"/) || [])[1]}, consent ${/consent\.youtube|before you continue/i.test(html)}`); }
+  const embed = pr?.playabilityStatus ? pr.playabilityStatus.playableInEmbed !== false : !/"playableInEmbed":false/.test(html);
   if (vid === "live_stream") throw new Error("no live video");
-  const title = dec((html.match(/<meta name="title" content="([^"]*)"/) || [])[1] || "");
+  const title = vd?.title || dec((html.match(/<meta name="title" content="([^"]*)"/) || [])[1] || "");
   return { ...c, video: vid || null, live: !!(vid && live), embed, title: title.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/\s+/g, " ").trim().slice(0, 140) };
 }
 const tv = [];
