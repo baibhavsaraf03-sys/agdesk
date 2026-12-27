@@ -18,6 +18,7 @@ jobs:
 
       - name: Live TV (what /api/media says, and whether YouTube will embed each video)
         run: |
+          curl -sS -D - -o /dev/null --max-time 30 "$SITE/api/media?fresh=$(date +%s)" | grep -iE "^(age|x-vercel-cache|cache-control|date):"
           curl -sS --max-time 30 "$SITE/api/media?fresh=$(date +%s)" -o media.json -w "/api/media: HTTP %{http_code}\n"
           python3 - <<'PY'
           import json, urllib.request
