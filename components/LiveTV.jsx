@@ -12,7 +12,7 @@ import { TV } from "@/lib/media.mjs";
 
 const KEY = "agdesk.tv";
 const KINDS = ["Business", "World", "Americas", "Asia-Pacific"];
-const embed = (c, sound) => c.video
+const embed = (c, sound) => c.video && c.video !== "live_stream"
   ? `https://www.youtube-nocookie.com/embed/${c.video}?autoplay=1&mute=${sound ? 0 : 1}&playsinline=1&rel=0`
   : `https://www.youtube-nocookie.com/embed/live_stream?channel=${c.id}&autoplay=1&mute=${sound ? 0 : 1}&playsinline=1&rel=0`;
 
@@ -30,9 +30,9 @@ export default function LiveTV() {
 
   // Channels to offer: the live, embeddable ones from the hourly check; before any check has landed, all of them.
   const checked = !!media?.tv?.length;
-  const live = useMemo(() => checked ? media.tv.filter((c) => c.live && c.embed) : TV, [media, checked]);
+  const live = useMemo(() => checked ? media.tv.filter((c) => c.live && c.embed && c.video && c.video !== "live_stream") : TV, [media, checked]);
   const all = checked ? media.tv : TV;
-  const isOn = (c) => !checked || (c.live && c.embed);
+  const isOn = (c) => !checked || (c.live && c.embed && c.video && c.video !== "live_stream");
   const byId = Object.fromEntries(all.map((c) => [c.id, c]));
   const cur = byId[main] || live[0] || all[0];
   const quad = [...four.filter((id) => byId[id]), ...live.map((c) => c.id).filter((id) => !four.includes(id))].slice(0, 4);

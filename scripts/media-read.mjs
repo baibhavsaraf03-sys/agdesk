@@ -34,17 +34,20 @@ async function channel(c) {
     // Second way in: the embed page names the live video when there is one.
     try {
       const e = await text(`https://www.youtube.com/embed/live_stream?channel=${c.id}`, { cookie: "CONSENT=YES+cb; SOCS=CAI" });
-      const v2 = (e.match(/"video_id":"([\w-]{11})"/) || e.match(/"videoId":"([\w-]{11})"/) || [])[1];
+      const ids = [...e.matchAll(/"(?:video_id|videoId)":"([\w-]{11})"/g)].map((m) => m[1]).filter((x) => x !== "live_stream");
+      const v2 = ids[0];
       if (v2) {
         // Confirm on the video's own page that it is live now and may be embedded.
         const w = await text(`https://www.youtube.com/watch?v=${v2}`, { cookie: "CONSENT=YES+cb; SOCS=CAI" });
         const t2 = dec((w.match(/<meta name="title" content="([^"]*)"/) || [])[1] || "");
-        if (/"isLiveNow":true/.test(w)) return { ...c, video: v2, live: true, embed: !/"playableInEmbed":false/.test(w), title: t2.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/\s+/g, " ").trim().slice(0, 140), via: "embed" };
+        const own = (w.match(/"videoDetails":\{"videoId":"([\w-]{11})"/) || [])[1];
+        if (own === v2 && /"isLiveNow":true/.test(w)) return { ...c, video: v2, live: true, embed: !/"playableInEmbed":false/.test(w), title: t2.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/\s+/g, " ").trim().slice(0, 140), via: "embed" };
       }
     } catch {}
   }
   if (!vid && !channel.dumped) { channel.dumped = 1; console.log(`  debug ${c.name}: ${html.length} bytes, title "${(html.match(/<title>([^<]*)/) || [])[1]}", canonical ${(html.match(/<link rel="canonical" href="([^"]+)"/) || [])[1]}, consent ${/consent\.youtube|before you continue/i.test(html)}`); }
   const embed = !/"playableInEmbed":false/.test(html);
+  if (vid === "live_stream") throw new Error("no live video");
   const title = dec((html.match(/<meta name="title" content="([^"]*)"/) || [])[1] || "");
   return { ...c, video: vid || null, live: !!(vid && live), embed, title: title.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/\s+/g, " ").trim().slice(0, 140) };
 }
