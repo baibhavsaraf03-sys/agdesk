@@ -45,7 +45,7 @@ async function channel(c) {
       }
     } catch {}
   }
-  if (!vid && !channel.dumped) { channel.dumped = 1; console.log(`  debug ${c.name}: ${html.length} bytes, title "${(html.match(/<title>([^<]*)/) || [])[1]}", canonical ${(html.match(/<link rel="canonical" href="([^"]+)"/) || [])[1]}, consent ${/consent\.youtube|before you continue/i.test(html)}`); }
+  if (!vid && (PROBE || !channel.dumped)) { channel.dumped = 1; console.log(`  debug ${c.name}: ${html.length} bytes, title "${(html.match(/<title>([^<]*)/) || [])[1]}", canonical ${(html.match(/<link rel="canonical" href="([^"]+)"/) || [])[1]}, consent ${/consent\.youtube|before you continue/i.test(html)}`); }
   const embed = !/"playableInEmbed":false/.test(html);
   if (vid === "live_stream") throw new Error("no live video");
   const title = dec((html.match(/<meta name="title" content="([^"]*)"/) || [])[1] || "");
@@ -58,9 +58,10 @@ for (let i = 0; i < TV.length; i += 6) {
 }
 // YouTube sometimes answers a whole run with pages that name no video (a bot check). When this run
 // finds almost nothing but the last one found plenty, keep the last run's channels (marked stale).
-if (tv.filter((c) => c.live && c.embed).length < 3 && (prev?.tv || []).filter((c) => c.live && c.embed).length >= 6 && Date.now() - Date.parse(prev.tvAt || prev.at) < 6 * 3600e3) {
+const good = (c) => c.live && c.embed && /^[\w-]{11}$/.test(c.video || "") && c.video !== "live_stream";
+if (tv.filter(good).length < 3 && (prev?.tv || []).filter(good).length >= 6 && Date.now() - Date.parse(prev.tvAt || prev.at) < 6 * 3600e3) {
   console.log("::warning::Media: YouTube named almost no live videos this run; keeping the last run's channels");
-  tv.length = 0; tv.push(...prev.tv.map((c) => ({ ...c, stale: true })));
+  tv.length = 0; tv.push(...prev.tv.map((c) => (good(c) ? { ...c, stale: true } : { ...c, live: false, video: null })));
   var keptTv = true;
 }
 const onAir = tv.filter((c) => c.live && c.embed);
