@@ -37,6 +37,8 @@ import Debate from "@/components/Debate";
 import Track from "@/components/Track";
 import Positions from "@/components/Positions";
 import Valuation from "@/components/Valuation";
+import Wire from "@/components/Wire";
+import LiveTV from "@/components/LiveTV";
 import { SOV_RE } from "@/lib/sovereign";
 import { AI_TRADE_RE, DOOM_TABS, DOOM_WRITTEN } from "@/lib/doomsday";
 import NewsNote from "@/components/NewsNote";
@@ -71,6 +73,9 @@ const NEWS_TABS = [
 const SCREENS = [
   { c: "HOME",  t: "Home",       d: "Today's headlines and the state of the markets" },
   { c: "NEWS",  t: "News",       d: "Finance, politics, international relations and law" },
+  { c: "WIRE",  t: "World news", d: "Every story from 200+ outlets in 60+ countries, compared outlet by outlet, live, and by country" },
+  { c: "MAP",   t: "News map", d: "Where the news is: countries shaded by how many headlines name them" },
+  { c: "TV",    t: "Live TV", d: "Free live news channels: Bloomberg, Sky, Al Jazeera, DW, France 24 and more, one or four at once" },
   { c: "GEO",   t: "Political risk", d: "Flashpoints, how much reporting each is getting, and what they would disturb" },
   { c: "SOV",   t: "Sovereign debt", d: "Restructurings, the IMF, World Bank, Paris Club and Common Framework, and the law on holdouts" },
   { c: "POS",   t: "My positions", d: "Your own holdings and how they stand: a linked broker (read-only) or entered by hand" },
@@ -130,6 +135,7 @@ const ALIAS = {
   LEGAL: "LAW", COMPANY: "LAW", CONTRACT: "LAW",
   TRACK: "TRK", SCORECARD: "TRK", RECORD: "TRK",
   POSITIONS: "POS", PORTFOLIO: "POS", HOLDINGS: "POS", BROKER: "POS",
+  WORLD: "WIRE", WIRE: "WIRE", STORIES: "WIRE", COVERAGE: "WIRE", COMPARE: "WIRE", MAP: "MAP", WORLDMAP: "MAP", TV: "TV", LIVE: "TV", LIVETV: "TV", CHANNELS: "TV",
   VALUATION: "VAL", DCF: "VAL", VALUE: "VAL", FAIRVALUE: "VAL",
   INSIDER: "INS", INSIDERS: "INS", BULL: "BVB", BEAR: "BVB", DEBATE: "BVB",
   SOVEREIGN: "SOV", DEBT: "SOV", IMF: "SOV", PARIS: "SOV", RESTRUCTURING: "SOV",
@@ -2078,6 +2084,18 @@ export default function Terminal() {
                 <button className="btn" onClick={() => go("EMEA")}>EMEA</button>{" "}
                 <button className="btn" onClick={() => go("AMER")}>AMER</button>
               </p>
+            </Panel>
+          )}
+
+          {(screen === "WIRE" || screen === "MAP") && (
+            <Panel code={screen} title={screen === "MAP" ? "News map" : "World news"} meta="200+ OUTLETS · 60+ COUNTRIES · HOURLY">
+              <Wire ask={ask} initialTab={screen === "MAP" ? "map" : undefined} />
+            </Panel>
+          )}
+
+          {screen === "TV" && (
+            <Panel code="TV" title="Live TV" meta="OFFICIAL LIVE STREAMS">
+              <LiveTV />
             </Panel>
           )}
 
