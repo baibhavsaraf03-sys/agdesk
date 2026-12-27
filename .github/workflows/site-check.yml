@@ -18,7 +18,7 @@ jobs:
 
       - name: Live TV (what /api/media says, and whether YouTube will embed each video)
         run: |
-          curl -sS --max-time 30 "$SITE/api/media" -o media.json -w "/api/media: HTTP %{http_code}\n"
+          curl -sS --max-time 30 "$SITE/api/media?fresh=$(date +%s)" -o media.json -w "/api/media: HTTP %{http_code}\n"
           python3 - <<'PY'
           import json, urllib.request
           j = json.load(open("media.json"))
