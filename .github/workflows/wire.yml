@@ -39,3 +39,10 @@ jobs:
           NEWS_TIMEOUT_MS: "12000"
           FLAGS: ${{ inputs.probe && '--probe' || '' }}
         run: node scripts/wire-read.mjs $FLAGS
+      - name: Live TV and podcasts
+        continue-on-error: true
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          FLAGS: ${{ inputs.probe && '--probe' || '' }}
+        run: node scripts/media-read.mjs $FLAGS
