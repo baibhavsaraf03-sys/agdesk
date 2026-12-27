@@ -992,6 +992,11 @@ export default function Terminal() {
     if (!supabaseConfigured || !screen) return;
     try {
       if (navigator.doNotTrack === "1" || window.globalPrivacyControl) return;
+      // The owner's own browsers: open ledgedesk.com/?notme once to stop counting this browser, ?countme to undo.
+      const q = new URLSearchParams(location.search);
+      if (q.has("notme")) localStorage.setItem("agdesk.nocount", "1");
+      if (q.has("countme")) localStorage.removeItem("agdesk.nocount");
+      if (localStorage.getItem("agdesk.nocount") === "1") return;
       const seen = JSON.parse(sessionStorage.getItem("agdesk.counted") || "[]");
       if (seen.includes(screen)) return;
       sessionStorage.setItem("agdesk.counted", JSON.stringify([...seen, screen]));
