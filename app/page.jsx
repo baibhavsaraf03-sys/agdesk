@@ -2691,7 +2691,7 @@ export default function Terminal() {
               <div className="sec">
                 <h3>Your own API key</h3>
                 <p className="prose dim">
-                  Paste an Anthropic API key and the analyst runs on your account instead of the shared one: no daily
+                  Optional. The shared analyst is free. Paste your own Gemini key (free from aistudio.google.com) or Anthropic key and it runs on your account instead: no daily
                   limit, no sign-in needed. The key is stored only in this browser and is sent to this site&apos;s server
                   solely to make your request. It is never saved anywhere.
                 </p>
@@ -2727,7 +2727,7 @@ export default function Terminal() {
                 </div>
                 {toast && <p className="quota">{toast}</p>}
                 <p className="prose dim">
-                  Keys are issued at console.anthropic.com. Usage is billed to you by Anthropic, not by this site.
+                  Gemini keys come from aistudio.google.com, Anthropic keys from console.anthropic.com. Any usage is billed to you by that company, not by this site.
                 </p>
               </div>
 
@@ -2811,7 +2811,7 @@ export default function Terminal() {
                   <div className="grow"><span className="gnm">Lesson progress</span><span className="gpx">Your browser&apos;s local storage</span><span className="gch flat">on device</span></div>
                 </div>
                 <p className="prose dim">
-                  Messages you send the analyst are processed by Anthropic to generate a reply. Deleting your account
+                  Messages you send the analyst are processed by a free AI service (Google's Gemini, or Groq if Gemini is busy) to generate a reply, or by the company whose key you add. Deleting your account
                   (on the <a href="/account">account page</a>) removes your sign-in, journal, usage count and unpublished
                   articles. The full <a href="/privacy">privacy page</a> lists everything kept and who handles it.
                 </p>

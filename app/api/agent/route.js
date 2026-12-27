@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { geminiText, AGENT_PROVIDER, GEMINI_AGENT_MODEL } from "@/lib/providers.mjs";
+import { geminiText, chatText, agentWriters, AGENT_GEMINI_MODELS, AGENT_GROQ_MODELS, GEMINI_AGENT_MODEL } from "@/lib/providers.mjs";
 import { serverClient, adminClient } from "@/lib/supabase-server";
 import { METHOD_SUMMARY, AGENT_RULES, EXCHANGES, ZONES } from "@/lib/content";
 import { HOUSE_STYLE } from "@/lib/house-style.mjs";
@@ -10,10 +10,9 @@ export const maxDuration = 60;
 const FREE_DAILY = Number(process.env.FREE_DAILY_MESSAGES || 20);
 const MODEL = process.env.AGENT_MODEL || "claude-haiku-5-5";
 
-// Anthropic by default, deliberately. Visitors paste their own written
-// analysis into this screen for marking, and free tiers generally reserve the
-// right to train on what they are sent. Set AGENT_PROVIDER=gemini to run it
-// free instead - and say so on the TERMS screen if you do.
+// Free writers only for the shared analyst (27 Dec, owner: "as free as possible"): Gemini, then Groq,
+// then the owner's Pi (agentWriters in lib/providers.mjs). Anthropic is used only with a visitor's own
+// key. The privacy page names the services from the same list.
 
 // Site-wide ceiling on shared-key messages per UTC day. This is the number
 // that decides the worst possible bill, so set it from what you are willing
@@ -184,49 +183,58 @@ export async function POST(req) {
     .select("zone, phase, stamp, payload")
     .order("zone");
 
-  // A visitor's own key decides the provider; otherwise the site's setting does.
-  const provider = ownGemini ? "gemini" : ownAnthropic ? "anthropic" : AGENT_PROVIDER;
   const system = buildContext(reads);
+  let provider = null, text = "", lastErr = null;
 
-  try {
-    let text;
-
-    if (provider === "gemini") {
-      text = await geminiText({
-        model: GEMINI_AGENT_MODEL,
-        system,
-        messages: trimmed,
-        maxTokens: 1400,
-        key: ownGemini ? userKey : process.env.GEMINI_API_KEY
-      });
-    } else {
-      const client = new Anthropic({ apiKey: ownAnthropic ? userKey : process.env.ANTHROPIC_API_KEY });
-      const result = await client.messages.create({
-        model: ownAnthropic ? (body.model || MODEL) : MODEL,
-        max_tokens: 1400,
-        system,
-        messages: trimmed
-      });
-      text = result.content
-        .filter((b) => b.type === "text")
-        .map((b) => b.text)
-        .join("")
-        .trim();
+  // A visitor's own key goes to that provider and nowhere else.
+  if (usingOwnKey) {
+    try {
+      if (ownGemini) {
+        provider = "gemini";
+        text = await geminiText({ model: GEMINI_AGENT_MODEL, system, messages: trimmed, maxTokens: 1400, key: userKey });
+      } else {
+        provider = "anthropic";
+        const client = new Anthropic({ apiKey: userKey });
+        const result = await client.messages.create({ model: body.model || MODEL, max_tokens: 1400, system, messages: trimmed });
+        text = result.content.filter((b) => b.type === "text").map((b) => b.text).join("").trim();
+      }
+    } catch (err) {
+      if (err?.status === 401 || err?.status === 403 || /API key|API_KEY_INVALID/i.test(String(err?.message))) {
+        return json({ error: "bad_key", message: "That API key was rejected." }, 400);
+      }
+      if (err?.status === 429) return json({ error: "rate_limited", message: "Your key is rate limited. Wait a moment and try again." }, 429);
+      return json({ error: "upstream", message: "The analyst could not answer that." }, 502);
     }
-
-    if (!text) return json({ error: "upstream", message: "The analyst returned nothing. Try again." }, 502);
-    return json({ text, remaining, usingOwnKey, provider });
-  } catch (err) {
-    const status = err?.status;
-    if (status === 401) {
-      return json(
-        { error: "bad_key", message: usingOwnKey ? "That API key was rejected." : "The shared key is misconfigured." },
-        400
-      );
+  } else {
+    // The shared analyst: free writers in turn until one answers.
+    const writers = agentWriters();
+    if (!writers.length) return json({ error: "not_configured", message: "The analyst is not switched on yet." }, 503);
+    outer: for (const w of writers) {
+      const tries = w === "gemini" ? AGENT_GEMINI_MODELS.map((m) => ["gemini", m])
+        : w === "groq" ? AGENT_GROQ_MODELS.map((m) => ["groq", m])
+        : [["pi", process.env.PI_LLM_MODEL || "llama3.2"]];
+      for (const [p, model] of tries) {
+        try {
+          if (p === "gemini") text = await geminiText({ model, system, messages: trimmed, maxTokens: 1400 });
+          else if (p === "groq") text = await chatText({ url: "https://api.groq.com/openai/v1/chat/completions", model, system, messages: trimmed, maxTokens: 1200, key: process.env.GROQ_API_KEY, tpm: 8000 });
+          else text = await chatText({ url: process.env.PI_LLM_URL, model, system: system.slice(0, 24000), messages: trimmed, maxTokens: 1000, key: process.env.PI_LLM_TOKEN, timeout: 55000 });
+          if (text) { provider = p; break outer; }
+        } catch (err) {
+          lastErr = err;
+          console.warn(`analyst: ${p} ${model} failed: ${String(err?.message || err).slice(0, 160)}`);
+        }
+      }
     }
-    if (status === 429) {
-      return json({ error: "rate_limited", message: "The model is rate limited. Wait a moment and try again." }, 429);
+    if (!text) {
+      return json({ error: "busy", message: "The free AI services behind the analyst are all busy right now. Try again in a minute." }, 503);
     }
-    return json({ error: "upstream", message: "The analyst could not answer that." }, 502);
   }
+
+  if (!text) return json({ error: "upstream", message: "The analyst returned nothing. Try again." }, 502);
+  return json({ text, remaining, usingOwnKey, provider });
+}
+
+/** Which free writers the analyst can use here (names only, never keys). Site check reads this. */
+export async function GET() {
+  return json({ writers: agentWriters() });
 }

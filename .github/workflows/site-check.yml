@@ -16,6 +16,9 @@ jobs:
       - name: Which address is checked
         run: echo "Checking $SITE"
 
+      - name: Analyst writers switched on in Vercel
+        run: curl -sS --max-time 20 "$SITE/api/agent" ; echo
+
       - name: Anthropic key (GitHub's copy; Vercel has its own)
         env:
           K: ${{ secrets.ANTHROPIC_API_KEY }}
