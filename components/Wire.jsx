@@ -12,7 +12,7 @@ import WireMap from "@/components/WireMap";
 
 const ago = (w) => {
   const m = Math.max(0, Math.round((Date.now() - w) / 60000));
-  return m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
+  return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
 };
 const cname = (c) => COUNTRIES[c]?.[0] || null;
 const TABS = [["top", "Top stories"], ["live", "Live"], ["map", "Map"], ["countries", "By country"], ["sources", "Sources"]];

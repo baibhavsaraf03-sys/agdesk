@@ -34,7 +34,7 @@ export default function WireMap({ byCountry, stories, onPick }) {
   // Five steps on a square-root scale, so one huge story does not leave everything else blank.
   const max = Math.max(1, ...Object.values(byCountry).map((v) => v.n));
   const step = (n) => (!n ? 0 : Math.min(5, 1 + Math.floor(Math.sqrt(n / max) * 4.999)));
-  const bounds = [1, 2, 3, 4, 5].map((k) => Math.ceil(max * ((k - 1) / 5) ** 2) || 1);
+  const bounds = [1, 2, 3, 4, 5].map((k) => Math.floor(max * ((k - 1) / 5) ** 2) + 1).map((b, k, a) => (k && b <= a[k - 1] ? null : b));
 
   if (!shapes) return <p className="prose dim">Drawing the map…</p>;
   if (!path) return <p className="pos-note">The map could not be loaded. The By country tab has the same figures.</p>;
@@ -50,8 +50,18 @@ export default function WireMap({ byCountry, stories, onPick }) {
           return (
             <path key={id || f.properties.name} d={path(f)} className={`wm${step(n)}${hover?.id === id ? " hov" : ""}`}
               onMouseEnter={() => setHover({ id, name: f.properties.name })} onMouseLeave={() => setHover(null)}
-              onClick={() => n && COUNTRIES[id] ? onPick(id) : n && onPick(id)} />
+              onClick={() => n && onPick(id)} />
           );
+        })}
+        {/* Circles sized by count, so small countries in the news (Israel, Lebanon, Gaza) still show. */}
+        {shapes.map((f) => {
+          const n = byCountry[f.id]?.n || 0;
+          if (!n) return null;
+          const [x, y] = path.centroid(f);
+          if (!isFinite(x)) return null;
+          const r = 3 + Math.sqrt(n / max) * 19;
+          return <circle key={"c" + f.id} cx={x} cy={y} r={r} className={`wbub${hover?.id === f.id ? " hov" : ""}`}
+            onMouseEnter={() => setHover({ id: f.id, name: f.properties.name })} onMouseLeave={() => setHover(null)} onClick={() => onPick(f.id)} />;
         })}
       </svg>
       <div className="wmap-tip" aria-live="polite">
@@ -65,7 +75,8 @@ export default function WireMap({ byCountry, stories, onPick }) {
       <div className="wmap-legend" aria-hidden="true">
         <span>Headlines naming the country, last 36 hours</span>
         <i className="wm0" /><em>0</em>
-        {bounds.map((b, k) => <span key={k} className="wmap-step"><i className={`wm${k + 1}`} /><em>{b}+</em></span>)}
+        {bounds.map((b, k) => b == null ? null : <span key={k} className="wmap-step"><i className={`wm${k + 1}`} /><em>{b}+</em></span>)}
+        <span className="wmap-step"><i className="wbub-key" /><em>circle size: headlines</em></span>
       </div>
     </div>
   );
