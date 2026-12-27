@@ -14,7 +14,7 @@ const KEY = "agdesk.tv";
 const KINDS = ["Business", "World", "Americas", "Asia-Pacific"];
 const embed = (c, sound) => c.state === "live" && c.video
   ? `https://www.youtube-nocookie.com/embed/${c.video}?autoplay=1&mute=${sound ? 0 : 1}&playsinline=1&rel=0`
-  : `https://www.youtube-nocookie.com/embed/live_stream?channel=${c.id}&autoplay=1&mute=${sound ? 0 : 1}&playsinline=1&rel=0`;
+  : `https://www.youtube.com/embed/live_stream?channel=${c.id}&autoplay=1&mute=${sound ? 0 : 1}&playsinline=1&rel=0`;
 
 export default function LiveTV() {
   const [media, setMedia] = useState(null);
