@@ -254,7 +254,25 @@ export async function POST(req) {
   return json({ text, remaining, usingOwnKey, provider });
 }
 
-/** Which free writers the analyst can use here (names only, never keys). Site check reads this. */
+/**
+ * Which writers the analyst can use here (names only, never keys). Site check reads this. The Anthropic
+ * check lists models, which costs nothing, and answers only ok / rejected / missing / error.
+ */
+let anthCheck = { at: 0, v: null };
 export async function GET() {
-  return json({ writers: agentWriters() });
+  let anthropic = "missing";
+  if (process.env.ANTHROPIC_API_KEY) {
+    if (Date.now() - anthCheck.at < 10 * 60 * 1000 && anthCheck.v) anthropic = anthCheck.v;
+    else {
+      try {
+        const r = await fetch("https://api.anthropic.com/v1/models?limit=1", {
+          headers: { "x-api-key": process.env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01" },
+          signal: AbortSignal.timeout(8000)
+        });
+        anthropic = r.ok ? "ok" : r.status === 401 || r.status === 403 ? "rejected" : `error ${r.status}`;
+      } catch { anthropic = "error"; }
+      anthCheck = { at: Date.now(), v: anthropic };
+    }
+  }
+  return json({ writers: agentWriters(), anthropic });
 }
