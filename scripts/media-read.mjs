@@ -27,8 +27,10 @@ const strip = (s) => dec(dec(s)).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").t
 // 1. TV: open each channel's /live page; keep it if a live, embeddable video is on.
 async function channel(c) {
   const html = await text(`https://www.youtube.com/channel/${c.id}/live`, { cookie: "CONSENT=YES+cb; SOCS=CAI" });
-  const vid = (html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/) || [])[1];
-  const live = /"isLiveNow":true/.test(html) || /"isLive":true/.test(html);
+  const vid = (html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/) || [])[1]
+    || (html.match(/"videoDetails":\{"videoId":"([\w-]{11})"/) || [])[1];
+  const live = /"isLiveNow":true/.test(html) || /"isLive":true/.test(html) || /"isLiveContent":true/.test(html) && /"liveBroadcastDetails"/.test(html);
+  if (!vid && process.env.MEDIA_DEBUG !== "0" && !channel.dumped) { channel.dumped = 1; console.log(`  debug ${c.name}: ${html.length} bytes, title "${(html.match(/<title>([^<]*)/) || [])[1]}", canonical ${(html.match(/<link rel="canonical" href="([^"]+)"/) || [])[1]}, consent ${/consent\.youtube|before you continue/i.test(html)}`); }
   const embed = !/"playableInEmbed":false/.test(html);
   const title = dec((html.match(/<meta name="title" content="([^"]*)"/) || [])[1] || "");
   return { ...c, video: vid || null, live: !!(vid && live), embed, title: title.slice(0, 140) };
@@ -44,11 +46,13 @@ for (const c of tv) if (!(c.live && c.embed)) console.log(`  off: ${c.name.padEn
 
 // 2. Podcasts: find each feed through Apple's directory (kept from the last run), read the latest episodes.
 const oldFeeds = Object.fromEntries((prev?.podcasts || []).map((p) => [p.name, p.feed]));
-async function findFeed(name) {
+async function findFeed(name, hint) {
   if (oldFeeds[name]) return { feed: oldFeeds[name] };
   const j = JSON.parse(await text(`https://itunes.apple.com/search?media=podcast&entity=podcast&limit=8&term=${encodeURIComponent(name)}`));
-  const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  const hit = (j.results || []).find((r) => norm(r.collectionName) === norm(name)) || (j.results || []).find((r) => norm(r.collectionName).startsWith(norm(name)));
+  const norm = (s) => String(s || "").toLowerCase().replace(/[’']/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+  const by = (r) => !hint || norm(r.artistName).includes(norm(hint));
+  const res = j.results || [];
+  const hit = res.find((r) => norm(r.collectionName) === norm(name) && by(r)) || res.find((r) => norm(r.collectionName).includes(norm(name)) && by(r)) || (!hint && res.find((r) => norm(r.collectionName).startsWith(norm(name))));
   if (!hit?.feedUrl) throw new Error("not in Apple's directory");
   return { feed: hit.feedUrl, publisher: hit.artistName, art: hit.artworkUrl600 || hit.artworkUrl100 };
 }
@@ -58,8 +62,8 @@ function dur(s) {
   const p = s.split(":").map(Number);
   return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? p[0] * 60 + p[1] : null;
 }
-async function show([name, topic]) {
-  const f = await findFeed(name);
+async function show([name, topic, hint]) {
+  const f = await findFeed(name, hint);
   const xml = await text(f.feed, {}, 20000);
   const head = xml.split(/<item[\s>]/i)[0];
   const art = (head.match(/<itunes:image[^>]*href=["']([^"']+)["']/i) || [])[1] || (head.match(/<image>[\s\S]*?<url>([\s\S]*?)<\/url>/i) || [])[1] || f.art;
