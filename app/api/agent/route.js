@@ -3,6 +3,7 @@ import { geminiText, chatText, agentWriters, AGENT_GEMINI_MODELS, AGENT_GROQ_MOD
 import { serverClient, adminClient } from "@/lib/supabase-server";
 import { METHOD_SUMMARY, AGENT_RULES, EXCHANGES, ZONES } from "@/lib/content";
 import { HOUSE_STYLE } from "@/lib/house-style.mjs";
+import { lookupCountries, countriesIn } from "@/lib/agent-facts.mjs";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -57,7 +58,7 @@ function openNow() {
 /** Flatten the stored reads into the briefing the model sees. */
 function buildContext(reads) {
   const lines = [
-    `You are the resident analyst on an open-access markets terminal called Ledge Desk. It covers ${EXCHANGES.length} world equity exchanges by trading session and agricultural commodities in depth. The user may ask about anything — an exchange, an index, a market, a term, a scenario, or their own written analysis.`,
+    `You are the resident analyst on Ledge Desk, an open-access markets and world-news desk. Its live feed below covers ${EXCHANGES.length} equity exchanges by session, rates, currencies, commodities and the day's news, and a LOOKUP section (when present) adds live World Bank figures, the main stock index and recent headlines for any country the user names. The user may ask about anything: a country's economy, an exchange, a market, a term, a scenario, world events as they bear on economies and markets, or their own written analysis. Never call a question "outside the scope of the system".`,
     HOUSE_STYLE + " Answering a question, you may be warmer and may use the second person, but keep the same plain, exact words.",
     "",
     `Exchanges trading right now: ${openNow().join("; ") || "none — all closed or weekend"}.`,
@@ -192,7 +193,16 @@ export async function POST(req) {
     .select("zone, phase, stamp, payload")
     .order("zone");
 
-  const system = buildContext(reads);
+  // Live figures for any country the question names (World Bank, main index, recent headlines).
+  const userTexts = trimmed.filter((m) => m.role === "user").map((m) => m.content).reverse().slice(0, 2);
+  let lookup = "";
+  if (countriesIn(userTexts).length) {
+    try {
+      const { data: w } = await supabase.from("market_reads").select("payload").eq("zone", "raw_wire").maybeSingle();
+      lookup = await lookupCountries(userTexts, w?.payload);
+    } catch (e) { console.warn("analyst lookup failed:", String(e?.message || e).slice(0, 120)); }
+  }
+  const system = buildContext(reads) + (lookup ? "\n\n" + lookup : "");
   let provider = null, text = "", lastErr = null;
 
   // A visitor's own key goes to that provider and nowhere else.
