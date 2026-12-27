@@ -2046,3 +2046,4 @@ html.reveal-on .reveal.revealed{clip-path:inset(0 0 0 0)}
 .mini-acts{display:flex;gap:6px}
 body:has(.mini) .wrap{padding-bottom:96px}
 @media(max-width:800px){.pod-eps,.pod-shows{grid-template-columns:1fr}.pod-list{padding-left:0}.mini{grid-template-columns:1fr;gap:6px;padding:8px 12px}.mini-acts{flex-wrap:wrap}.mini-acts .btn{flex:1 1 auto}}
+:root:is([data-theme="dark"],[data-theme="light"]) .pod-h{font-family:var(--serif);font-size:22px;font-weight:600;text-transform:none;font-variant:normal;letter-spacing:0;color:var(--fg)}
