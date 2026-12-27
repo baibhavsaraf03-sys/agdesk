@@ -12,7 +12,7 @@ import { TV } from "@/lib/media.mjs";
 
 const KEY = "agdesk.tv";
 const KINDS = ["Business", "World", "Americas", "Asia-Pacific"];
-const embed = (c, sound) => c.video && c.video !== "live_stream"
+const embed = (c, sound) => c.state === "live" && c.video
   ? `https://www.youtube-nocookie.com/embed/${c.video}?autoplay=1&mute=${sound ? 0 : 1}&playsinline=1&rel=0`
   : `https://www.youtube-nocookie.com/embed/live_stream?channel=${c.id}&autoplay=1&mute=${sound ? 0 : 1}&playsinline=1&rel=0`;
 
@@ -30,9 +30,12 @@ export default function LiveTV() {
 
   // Channels to offer: the live, embeddable ones from the hourly check; before any check has landed, all of them.
   const checked = !!media?.tv?.length;
-  const live = useMemo(() => checked ? media.tv.filter((c) => c.live && c.embed && c.video && c.video !== "live_stream") : TV, [media, checked]);
+  // live: the hourly check saw the stream; unknown: YouTube wouldn't tell GitHub's servers, so the
+  // browser asks YouTube directly (embed/live_stream?channel=); off: the channel page said nothing is on air.
+  const playable = (c) => !checked || c.state === "live" && c.embed !== false || c.state === "unknown";
+  const live = useMemo(() => checked ? media.tv.filter(playable) : TV, [media, checked]); // eslint-disable-line react-hooks/exhaustive-deps
   const all = checked ? media.tv : TV;
-  const isOn = (c) => !checked || (c.live && c.embed && c.video && c.video !== "live_stream");
+  const isOn = playable;
   const byId = Object.fromEntries(all.map((c) => [c.id, c]));
   const cur = byId[main] || live[0] || all[0];
   const quad = [...four.filter((id) => byId[id]), ...live.map((c) => c.id).filter((id) => !four.includes(id))].slice(0, 4);
@@ -41,7 +44,7 @@ export default function LiveTV() {
     <div className="tv-offair">
       <b>{c.name}</b>
       <p>Not currently streaming.</p>
-      <span>{c.embed === false && c.live ? "This channel is live but doesn't allow its stream on other sites." : `Checked at ${checkedAt}; the list is checked every hour.`}</span>
+      <span>{c.embed === false && c.state === "live" ? "This channel is live but doesn't allow its stream on other sites." : `Checked at ${checkedAt}; the list is checked every hour.`}</span>
       <a href={`https://www.youtube.com/channel/${c.id}/live`} target="_blank" rel="noopener noreferrer">Open its YouTube page</a>
     </div>
   );
@@ -63,7 +66,7 @@ export default function LiveTV() {
         <button className={`btn${!grid ? " on" : ""}`} onClick={() => { setGrid(false); save({ grid: false }); }}>One screen</button>
         <button className={`btn${grid ? " on" : ""}`} onClick={() => { setGrid(true); save({ grid: true }); }}>Four at once</button>
         <button className="btn" onClick={() => setSound(!sound)}>{sound ? "Mute" : "Sound on"}</button>
-        {checked && <span className="tv-note">{live.length} of {all.length} streaming now · checked {checkedAt}</span>}
+        {checked && <span className="tv-note">{all.filter((c) => c.state === "off").length ? `${all.filter((c) => c.state === "off").length} off air · ` : ""}checked {checkedAt}</span>}
       </div>
       {!grid ? (
         <figure className="tv-main">

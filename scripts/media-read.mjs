@@ -46,43 +46,23 @@ async function channel(c) {
     || (html.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})"/) || [])[1]
     || (html.match(/"videoDetails":\{"videoId":"([\w-]{11})"/) || [])[1];
   const live = vd ? !!(vd.isLive || vd.isLiveContent && pr?.microformat?.playerMicroformatRenderer?.liveBroadcastDetails?.isLiveNow) : (/"isLiveNow":true/.test(html) || /"isLive":true/.test(html));
-  if (!vid) {
-    // Second way in: the embed page names the live video when there is one.
-    try {
-      const e = await text(`https://www.youtube.com/embed/live_stream?channel=${c.id}`, { cookie: "CONSENT=YES+cb; SOCS=CAI" });
-      const ids = [...e.matchAll(/"(?:video_id|videoId)":"([\w-]{11})"/g)].map((m) => m[1]).filter((x) => x !== "live_stream");
-      const v2 = ids[0];
-      if (v2) {
-        // Confirm on the video's own page that it is live now and may be embedded.
-        const w = await text(`https://www.youtube.com/watch?v=${v2}`, { cookie: "CONSENT=YES+cb; SOCS=CAI" });
-        const t2 = dec((w.match(/<meta name="title" content="([^"]*)"/) || [])[1] || "");
-        const own = (w.match(/"videoDetails":\{"videoId":"([\w-]{11})"/) || [])[1];
-        if (own === v2 && /"isLiveNow":true/.test(w)) return { ...c, video: v2, live: true, embed: !/"playableInEmbed":false/.test(w), title: t2.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/\s+/g, " ").trim().slice(0, 140), via: "embed" };
-      }
-    } catch {}
-  }
-  if (!vid && (PROBE || !channel.dumped)) { channel.dumped = 1; console.log(`  debug ${c.name}: player data ${pr ? "yes, video " + (vd?.videoId || "none") : "no"}, ${html.length} bytes, title "${(html.match(/<title>([^<]*)/) || [])[1]}", canonical ${(html.match(/<link rel="canonical" href="([^"]+)"/) || [])[1]}, consent ${/consent\.youtube|before you continue/i.test(html)}`); }
+  if (!vid && PROBE) { console.log(`  debug ${c.name}: player data ${pr ? "yes, video " + (vd?.videoId || "none") : "no"}, ${html.length} bytes, title "${(html.match(/<title>([^<]*)/) || [])[1]}", canonical ${(html.match(/<link rel="canonical" href="([^"]+)"/) || [])[1]}, consent ${/consent\.youtube|before you continue/i.test(html)}`); }
   const embed = pr?.playabilityStatus ? pr.playabilityStatus.playableInEmbed !== false : !/"playableInEmbed":false/.test(html);
-  if (vid === "live_stream") throw new Error("no live video");
+  // Three answers: live (we know the video), off (YouTube showed the channel page, so nothing is on air),
+  // or unknown (YouTube answered with a sign-in or bot check instead, which happens to GitHub's servers).
+  const canon = (html.match(/<link rel="canonical" href="([^"]+)"/) || [])[1] || "";
+  const state = vid && live ? "live" : /\/channel\/|\/@/.test(canon) ? "off" : "unknown";
   const title = vd?.title || dec((html.match(/<meta name="title" content="([^"]*)"/) || [])[1] || "");
-  return { ...c, video: vid || null, live: !!(vid && live), embed, title: title.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/\s+/g, " ").trim().slice(0, 140) };
+  return { ...c, state, status: pr?.playabilityStatus?.status || null, video: state === "live" ? vid : null, live: state === "live", embed, title: title.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/\s+/g, " ").trim().slice(0, 140) };
 }
 const tv = [];
 for (let i = 0; i < TV.length; i += 6) {
   const got = await Promise.all(TV.slice(i, i + 6).map((c) => channel(c).catch((e) => ({ ...c, video: null, live: false, embed: false, err: e.message }))));
   tv.push(...got);
 }
-// YouTube sometimes answers a whole run with pages that name no video (a bot check). When this run
-// finds almost nothing but the last one found plenty, keep the last run's channels (marked stale).
-const good = (c) => c.live && c.embed && /^[\w-]{11}$/.test(c.video || "") && c.video !== "live_stream";
-if (tv.filter(good).length < 3 && (prev?.tv || []).filter(good).length >= 6 && Date.now() - Date.parse(prev.tvAt || prev.at) < 6 * 3600e3) {
-  console.log("::warning::Media: YouTube named almost no live videos this run; keeping the last run's channels");
-  tv.length = 0; tv.push(...prev.tv.map((c) => (good(c) ? { ...c, stale: true } : { ...c, live: false, video: null })));
-  var keptTv = true;
-}
 const onAir = tv.filter((c) => c.live && c.embed);
+console.log(`tv states: ${["live", "off", "unknown"].map((k) => k + " " + tv.filter((c) => c.state === k).length).join(", ")}${tv.find((c) => c.status) ? "; YouTube status " + [...new Set(tv.map((c) => c.status).filter(Boolean))].join("/") : ""}`);
 console.log(`tv: ${onAir.length} of ${TV.length} channels live and embeddable`);
-for (const c of tv) if (c.via) console.log(`  via embed page: ${c.name}`);
 for (const c of tv) if (!(c.live && c.embed)) console.log(`  off: ${c.name.padEnd(24)} ${c.err || (!c.video ? "no live video" : !c.live ? "not live" : "embedding blocked")}`);
 
 // 2. Podcasts: find each feed through Apple's directory (kept from the last run), read the latest episodes.
@@ -139,7 +119,7 @@ if (PROBE) {
   process.exit(0);
 }
 if (!db) { console.log("::warning::Media: no database credentials; nothing published"); process.exit(0); }
-const payload = { at: new Date().toISOString(), tvAt: typeof keptTv !== "undefined" ? prev.tvAt || prev.at : new Date().toISOString(), tv, podcasts: podcasts.length ? podcasts : prev?.podcasts || [] };
+const payload = { at: new Date().toISOString(), tv, podcasts: podcasts.length ? podcasts : prev?.podcasts || [] };
 const { error } = await db.from("market_reads").upsert(
   { zone: "raw_media", phase: "hourly", stamp: new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC", payload, updated_at: new Date().toISOString() },
   { onConflict: "zone" }
