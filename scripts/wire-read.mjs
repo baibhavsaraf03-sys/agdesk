@@ -13,7 +13,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { rss } from "../lib/news.mjs";
 import { SOURCES, COUNTRIES } from "../lib/sources.mjs";
-import { cluster, mentions } from "../lib/wire.mjs";
+import { cluster, mentions, keywords } from "../lib/wire.mjs";
+import { ACCOUNTS, profiles, postsOf } from "../lib/social.mjs";
 import { geminiJson, groqJson, GROQ_FEED_MODELS } from "../lib/providers.mjs";
 import { HOUSE_STYLE, tidy } from "../lib/house-style.mjs";
 
@@ -91,7 +92,38 @@ for (const st of stories.slice(0, 12)) {
 }
 console.log(`summaries: ${written} new, ${stories.filter((s) => s.sum).length} in all`);
 
-// 5. Latest stream: the newest 400 headlines.
+// 5. Bluesky posts from publishers' verified domain accounts (free public API, no key).
+const posts = [], social = {};
+try {
+  const found = await profiles(ACCOUNTS.map((a) => a.handle));
+  const live = ACCOUNTS.filter((a) => found[a.handle]);
+  let ni = 0;
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    while (ni < live.length) {
+      const a = live[ni++];
+      try {
+        const got = (await postsOf(a.handle, 30)).filter((x) => now - x.w < KEEP && x.w < now + 3600e3);
+        posts.push(...got);
+        social[a.handle] = { ok: true, n: got.length, followers: found[a.handle].followers };
+      } catch (e) { social[a.handle] = { ok: false, err: String(e.message).slice(0, 100), followers: found[a.handle].followers }; }
+    }
+  }));
+  for (const a of ACCOUNTS) if (!found[a.handle]) social[a.handle] = { ok: false, err: "no such account" };
+} catch (e) { console.log(`::warning::World wire: Bluesky unreachable: ${e.message}`); }
+posts.sort((a, b) => b.w - a.w);
+const postsKept = posts.slice(0, 300);
+console.log(`bluesky: ${Object.values(social).filter((x) => x.ok).length} of ${ACCOUNTS.length} accounts answered, ${posts.length} posts in the last 36 hours`);
+// Posts that belong to a story: share at least three of its core words (or two names).
+const storyWords = stories.map((st) => { const m = new Map(); for (const it of st.items) for (const [w, wt] of keywords(it.t)) m.set(w, Math.max(m.get(w) || 0, wt)); return m; });
+for (const p of postsKept) {
+  const k = keywords(p.lt ? p.t + " " + p.lt : p.t);
+  let best = -1, bestN = 0;
+  stories.forEach((st, i) => { if (st.n < 2) return; let n = 0, strong = 0; for (const [w, wt] of k) if (storyWords[i].has(w)) { n++; if (wt === 2) strong++; } if ((n >= 3 || strong >= 2 && n >= 2) && n > bestN) { best = i; bestN = n; } });
+  if (best >= 0) { p.st = stories[best].key; (stories[best].posts ||= []).push(p.u); }
+}
+console.log(`posts linked to stories: ${postsKept.filter((p) => p.st).length}`);
+
+// 6. Latest stream: the newest 400 headlines.
 const latest = [...uniq].sort((a, b) => b.w - a.w).slice(0, 400);
 
 if (PROBE) {
@@ -99,6 +131,9 @@ if (PROBE) {
   for (const s of SOURCES) if (!health[s.id]?.ok) console.log(`  ${s.id.padEnd(16)} ${s.name.padEnd(34)} ${health[s.id]?.err}`);
   console.log("\ntop stories:");
   for (const st of stories.slice(0, 25)) console.log(`  ${String(st.n).padStart(3)} outlets  ${st.title.slice(0, 100)}  [${st.countries.map(([c]) => COUNTRIES[c]?.[0] || c).join(", ")}]`);
+  console.log("\nbluesky accounts missing or failing:", ACCOUNTS.filter((a) => !social[a.handle]?.ok).map((a) => `${a.handle} (${social[a.handle]?.err || "?"})`).join(", ") || "none");
+  console.log("bluesky busiest:", Object.entries(social).filter(([, v]) => v.ok).sort((a, b) => b[1].n - a[1].n).slice(0, 15).map(([h, v]) => `${h} ${v.n}`).join(", "));
+  for (const p of postsKept.slice(0, 8)) console.log(`  post ${p.h}: ${p.t.slice(0, 100)}${p.st ? "  [story]" : ""}`);
   console.log("\nmost mentioned countries:", Object.entries(byCountry).sort((a, b) => b[1].n - a[1].n).slice(0, 15).map(([c, v]) => `${COUNTRIES[c]?.[0] || c} ${v.n}`).join(", "));
   process.exit(0);
 }
@@ -107,8 +142,10 @@ if (!db) { console.log("::warning::World wire: no database credentials; nothing 
 const payload = {
   at: new Date().toISOString(),
   sources: SOURCES.map((s) => ({ id: s.id, name: s.name, c: s.c, type: s.type, ok: !!health[s.id]?.ok, n: health[s.id]?.n || 0 })),
-  stories: stories.map((st) => ({ key: st.key, title: st.title, n: st.n, first: st.first, last: st.last, countries: st.countries, types: st.types, regions: st.regions, sum: st.sum, items: st.items })),
-  byCountry, latest
+  stories: stories.map((st) => ({ key: st.key, title: st.title, n: st.n, first: st.first, last: st.last, countries: st.countries, types: st.types, regions: st.regions, sum: st.sum, items: st.items, posts: st.posts })),
+  byCountry, latest,
+  social: ACCOUNTS.map((a) => ({ ...a, ok: !!social[a.handle]?.ok, n: social[a.handle]?.n || 0, followers: social[a.handle]?.followers || 0 })),
+  posts: postsKept
 };
 const { error } = await db.from("market_reads").upsert(
   { zone: "raw_wire", phase: "hourly", stamp: new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC", payload, updated_at: new Date().toISOString() },
