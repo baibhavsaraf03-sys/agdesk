@@ -16,6 +16,29 @@ jobs:
       - name: Which address is checked
         run: echo "Checking $SITE"
 
+      - name: Live TV (what /api/media says, and whether YouTube will embed each video)
+        run: |
+          curl -sS --max-time 30 "$SITE/api/media" -o media.json -w "/api/media: HTTP %{http_code}\n"
+          python3 - <<'PY'
+          import json, urllib.request
+          j = json.load(open("media.json"))
+          print("empty" if j.get("empty") else f"checked {j.get('tvAt') or j.get('at')}, podcasts {len(j.get('podcasts') or [])}")
+          for c in j.get("tv") or []:
+              v = c.get("video"); emb = "-"
+              if v:
+                  try:
+                      r = urllib.request.urlopen(f"https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v={v}&format=json", timeout=15); emb = f"oembed {r.status}"
+                  except Exception as e: emb = f"oembed {getattr(e,'code',e)}"
+                  try:
+                      req = urllib.request.Request(f"https://www.youtube-nocookie.com/embed/{v}", headers={"User-Agent":"Mozilla/5.0","Referer":"https://ledgedesk.com/"})
+                      h = urllib.request.urlopen(req, timeout=15).read().decode("utf8","ignore")
+                      import re
+                      st = re.search(r'"playabilityStatus":\{"status":"(\w+)"(?:,"reason":"([^"]*)")?', h)
+                      emb += f", embed page {st.group(1) + (' ' + st.group(2) if st.group(2) else '') if st else 'no status'}"
+                  except Exception as e: emb += f", embed page {getattr(e,'code',e)}"
+              print(f"  {c['name']:<24} live={c.get('live')} embed={c.get('embed')} video={v} via={c.get('via','page')} {emb}")
+          PY
+
       - name: Database tables (exist? rows?)
         env:
           SB: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
