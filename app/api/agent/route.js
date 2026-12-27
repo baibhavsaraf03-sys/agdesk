@@ -274,5 +274,8 @@ export async function GET() {
       anthCheck = { at: Date.now(), v: anthropic };
     }
   }
-  return json({ writers: agentWriters(), anthropic });
+  // Shape only, never the key: enough to spot a paste with spaces, quotes or the wrong text.
+  const k = process.env.ANTHROPIC_API_KEY || "";
+  const shape = k ? { length: k.length, startsRight: k.trim().startsWith("sk-ant-"), extraSpaces: k !== k.trim(), quotes: /^["']|["']$/.test(k.trim()) } : null;
+  return json({ writers: agentWriters(), anthropic, anthropicKeyShape: shape });
 }
