@@ -16,6 +16,13 @@ jobs:
       - name: Which address is checked
         run: echo "Checking $SITE"
 
+      - name: Anthropic key (GitHub's copy; Vercel has its own)
+        env:
+          K: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$K" ]; then echo "GitHub secret ANTHROPIC_API_KEY: not set"; else
+          curl -s -o /dev/null -w "GitHub secret ANTHROPIC_API_KEY: Anthropic answers HTTP %{http_code} (200 = works, 401 = rejected)\n" https://api.anthropic.com/v1/models -H "x-api-key: $K" -H "anthropic-version: 2023-06-01"; fi
+
       - name: Live TV (what /api/media says, and whether YouTube will embed each video)
         run: |
           curl -sS -D - -o /dev/null --max-time 30 "$SITE/api/media?fresh=$(date +%s)" | grep -iE "^(age|x-vercel-cache|cache-control|date):"
