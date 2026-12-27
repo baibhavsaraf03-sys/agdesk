@@ -45,7 +45,7 @@ function Story({ st, src, ask, open, onToggle, postsBy, acct }) {
   const lopsided = st.n >= 4 && top && top[1] / st.n >= 0.75;
   const nCountries = new Set(st.items.map((x) => src[x.s]?.c)).size;
   return (
-    <article className={`wire-story${open ? " open" : ""}`}>
+    <article id={"st-" + st.key} className={`wire-story${open ? " open" : ""}`}>
       <button className="wire-story-head" onClick={onToggle} aria-expanded={open}>
         <h3>{st.title}</h3>
         <span className="wire-meta">{st.n} outlet{st.n > 1 ? "s" : ""} in {nCountries} countr{nCountries > 1 ? "ies" : "y"} · {ago(st.last)}
@@ -58,6 +58,7 @@ function Story({ st, src, ask, open, onToggle, postsBy, acct }) {
       </button>
       {open && (
         <div className="wire-story-body">
+          {st.img && <a className="wire-pic" href={st.items.find((x) => x.i === st.img.u)?.u || st.img.a} target="_blank" rel="noopener noreferrer"><img src={st.img.u} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.parentElement.hidden = true; }} /></a>}
           {st.sum && (
             <div className="wire-sum">
               <p>{st.sum.s}</p>
@@ -89,7 +90,7 @@ function Story({ st, src, ask, open, onToggle, postsBy, acct }) {
   );
 }
 
-export default function Wire({ ask, initialTab }) {
+export default function Wire({ ask, initialTab, focus }) {
   const [data, setData] = useState(null);
   const [tab, setTab] = useState(initialTab || "top");
   const [region, setRegion] = useState("all");
@@ -105,6 +106,11 @@ export default function Wire({ ask, initialTab }) {
     return () => { live = false; clearInterval(id); };
   }, []);
   useEffect(() => { if (initialTab) setTab(initialTab); }, [initialTab]);
+  useEffect(() => {
+    if (!focus || !data?.stories) return;
+    setTab("top"); setOpenKey(focus);
+    setTimeout(() => document.getElementById("st-" + focus)?.scrollIntoView({ block: "start" }), 60);
+  }, [focus, data]);
 
   const src = useMemo(() => Object.fromEntries((data?.sources || []).map((s) => [s.id, s])), [data]);
   const acct = useMemo(() => Object.fromEntries((data?.social || []).map((a) => [a.handle, a])), [data]);

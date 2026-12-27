@@ -39,7 +39,7 @@ async function worker() {
       for (const g of got) {
         const w = Date.parse(g.when) || now;
         if (now - w > KEEP || w > now + 3600e3) continue;
-        items.push({ s: s.id, t: g.title.replace(/\s+/g, " ").trim().slice(0, 220), u: g.url, w });
+        items.push({ s: s.id, t: g.title.replace(/\s+/g, " ").trim().slice(0, 220), u: g.url, w, ...(g.img ? { i: g.img } : {}) });
         kept++;
       }
       health[s.id] = { ok: true, n: kept, ms: Date.now() - t0 };
@@ -61,6 +61,9 @@ console.log(`countries with a working source: ${countriesOk.size}`);
 // 2. Stories.
 const srcInfo = Object.fromEntries(SOURCES.map((s) => [s.id, { type: s.type, c: s.c, region: COUNTRIES[s.c]?.[1] }]));
 const stories = cluster(uniq, srcInfo).filter((st, i) => st.n >= 2 || i < 400).slice(0, 300);
+// A picture for each story: the first outlet that offers one, agencies and public broadcasters first.
+for (const st of stories) { const x = st.items.find((y) => y.i); if (x) st.img = { u: x.i, s: x.s, a: x.u }; }
+console.log(`pictures: ${uniq.filter((x) => x.i).length} headlines carry one; ${stories.filter((s) => s.n >= 2 && s.img).length} of ${stories.filter((s) => s.n >= 2).length} stories have one`);
 console.log(`stories: ${stories.length}, covered by 3 or more outlets: ${stories.filter((s) => s.n >= 3).length}`);
 
 // 3. Countries in the news: headlines mentioning each, and its biggest stories.
@@ -142,7 +145,7 @@ if (!db) { console.log("::warning::World wire: no database credentials; nothing 
 const payload = {
   at: new Date().toISOString(),
   sources: SOURCES.map((s) => ({ id: s.id, name: s.name, c: s.c, type: s.type, ok: !!health[s.id]?.ok, n: health[s.id]?.n || 0 })),
-  stories: stories.map((st) => ({ key: st.key, title: st.title, n: st.n, first: st.first, last: st.last, countries: st.countries, types: st.types, regions: st.regions, sum: st.sum, items: st.items, posts: st.posts })),
+  stories: stories.map((st) => ({ key: st.key, title: st.title, n: st.n, first: st.first, last: st.last, countries: st.countries, types: st.types, regions: st.regions, sum: st.sum, img: st.img, items: st.items, posts: st.posts })),
   byCountry, latest,
   social: ACCOUNTS.map((a) => ({ ...a, ok: !!social[a.handle]?.ok, n: social[a.handle]?.n || 0, followers: social[a.handle]?.followers || 0 })),
   posts: postsKept

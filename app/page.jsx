@@ -45,7 +45,7 @@ import NewsNote from "@/components/NewsNote";
 import { noteId } from "@/lib/notes";
 import { Markdown, safeHref } from "@/lib/markdown";
 import { cluster, digestPick } from "@/lib/alerts";
-import DoorEngraving from "../components/DoorEngraving";
+import FrontPage from "../components/FrontPage";
 
 /* ========================================================================== */
 /* screens                                                                    */
@@ -996,6 +996,7 @@ export default function Terminal() {
   }, [screen]);
   // Home instruments and the menu dial (delayed prices and the VIX mood word).
   const { pulse, failed: pulseFailed } = usePulse();
+  const [wireFocus, setWireFocus] = useState(null);
   // A symbol for the Charts screen to load, from CHT <name> or a chart link. `n` makes a repeat request count.
   const [chartReq, setChartReq] = useState(null);
   const [calReq, setCalReq] = useState(null);
@@ -1448,36 +1449,17 @@ export default function Terminal() {
   /* ====================================================================== */
   if (showLanding) {
     return (
-      <div className="landing">
-        {/* The door (Engadin, 25 Nov): a calling card. Seal, name, the date written out, one line on the market. */}
-        <section className="door">
-          <DoorEngraving />
-          <div className="door-top"><a href="/about">St Andrews, Scotland</a><a href="/info">What is on the desk</a></div>
-          <div className="door-mid">
-            <SealFlip />
-            <h1 className="door-h">Ledge Desk</h1>
-            <p className="door-motto">Markets · Credit · Law</p>
-            <div className="door-rule" />
-            <p className="door-date">{clock === "--:--:--" ? "\u00a0" : longDate(new Date())}</p>
-            <p className="door-line">
-              {pulse?.mood
-                ? `The market is ${pulse.mood.word.toLowerCase()} this ${partOfDay(new Date())}, with the VIX at ${pulse.mood.level.toFixed(1)}.`
-                : "Market screens, charts and plain-English lessons, free to all."}
-            </p>
-            <div className="door-acts">
-              <button className="btn pri door-btn" onClick={() => enterDesk("HOME")}>Enter the desk</button>
-              {supabase && <a className="btn door-btn" href="/signin">Sign in</a>}
-            </div>
-            <button className="door-new" onClick={() => enterDesk("START")}>New to investing? Begin with the lessons</button>
-            <InstallButton className="door-new door-install" />
-            <p className="door-ai">The hourly market notes are drafted by AI from public figures and named headlines, and marked as such. The lessons and reference pages are fixed, checked, and never rewritten by the AI.</p>
-          </div>
-          <div className="door-foot">
-            <span><span className="dot live" /> {EXCHANGES.length} exchanges</span>
-            <span>For learning, not investment advice</span>
-          </div>
-        </section>
-
+      <div className="landing landing-news">
+        {/* The front page (27 Dec, owner): the news first, with pictures; replaces the calling-card door. */}
+        <FrontPage
+          pulse={pulse}
+          date={clock === "--:--:--" ? "" : longDate(new Date())}
+          partOfDay={partOfDay(new Date())}
+          signIn={!!supabase}
+          install={<InstallButton className="btn" />}
+          onEnter={(code) => enterDesk(code)}
+          onStory={(key) => { setWireFocus(key); enterDesk("WIRE"); }}
+        />
       </div>
     );
   }
@@ -2089,7 +2071,7 @@ export default function Terminal() {
 
           {(screen === "WIRE" || screen === "MAP") && (
             <Panel code={screen} title={screen === "MAP" ? "News map" : "World news"} meta="200+ OUTLETS · 60+ COUNTRIES · HOURLY">
-              <Wire ask={ask} initialTab={screen === "MAP" ? "map" : undefined} />
+              <Wire ask={ask} initialTab={screen === "MAP" ? "map" : undefined} focus={screen === "WIRE" ? wireFocus : null} />
             </Panel>
           )}
 
