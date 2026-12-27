@@ -102,7 +102,7 @@ try {
     while (ni < live.length) {
       const a = live[ni++];
       try {
-        const got = (await postsOf(a.handle, 30)).filter((x) => now - x.w < KEEP && x.w < now + 3600e3);
+        const got = (await postsOf(a.handle, 60)).filter((x) => now - x.w < KEEP && x.w < now + 3600e3);
         posts.push(...got);
         social[a.handle] = { ok: true, n: got.length, followers: found[a.handle].followers };
       } catch (e) { social[a.handle] = { ok: false, err: String(e.message).slice(0, 100), followers: found[a.handle].followers }; }
@@ -111,7 +111,7 @@ try {
   for (const a of ACCOUNTS) if (!found[a.handle]) social[a.handle] = { ok: false, err: "no such account" };
 } catch (e) { console.log(`::warning::World wire: Bluesky unreachable: ${e.message}`); }
 posts.sort((a, b) => b.w - a.w);
-const postsKept = posts.slice(0, 300);
+const postsKept = posts.slice(0, 400);
 console.log(`bluesky: ${Object.values(social).filter((x) => x.ok).length} of ${ACCOUNTS.length} accounts answered, ${posts.length} posts in the last 36 hours`);
 // Posts that belong to a story: share at least three of its core words (or two names).
 const storyWords = stories.map((st) => { const m = new Map(); for (const it of st.items) for (const [w, wt] of keywords(it.t)) m.set(w, Math.max(m.get(w) || 0, wt)); return m; });

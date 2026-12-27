@@ -15,14 +15,31 @@ const ago = (w) => {
   return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 48 * 60 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
 };
 const cname = (c) => COUNTRIES[c]?.[0] || null;
-const TABS = [["top", "Top stories"], ["live", "Live"], ["map", "Map"], ["countries", "By country"], ["sources", "Sources"]];
+const TABS = [["top", "Top stories"], ["live", "Live"], ["posts", "Posts"], ["map", "Map"], ["countries", "By country"], ["sources", "Sources"]];
 
 function Label({ src }) {
   if (!src) return null;
   return <span className="wire-lab"><b>{src.name}</b><i>{TYPES[src.type]}</i><i>{cname(src.c)}</i></span>;
 }
 
-function Story({ st, src, ask, open, onToggle }) {
+function PostLabel({ a }) {
+  if (!a) return null;
+  return <span className="wire-lab"><b>{a.name}</b><i>Bluesky</i><i>{cname(a.c)}</i></span>;
+}
+
+function Post({ p, acct, time }) {
+  return (
+    <li>
+      {time && <time>{new Date(p.w).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</time>}
+      <PostLabel a={acct[p.h]} />
+      <a href={p.u} target="_blank" rel="noopener noreferrer">{p.t}</a>
+      {p.link && p.lt && p.lt !== p.t ? <a className="wire-post-link" href={p.link} target="_blank" rel="noopener noreferrer">{p.lt}</a> : null}
+      {!time && <time>{ago(p.w)}</time>}
+    </li>
+  );
+}
+
+function Story({ st, src, ask, open, onToggle, postsBy, acct }) {
   const regions = Object.entries(st.regions || {}).sort((a, b) => b[1] - a[1]);
   const top = regions[0];
   const lopsided = st.n >= 4 && top && top[1] / st.n >= 0.75;
@@ -59,6 +76,12 @@ function Story({ st, src, ask, open, onToggle }) {
               </li>
             ))}
           </ul>
+          {st.posts?.length ? (
+            <>
+              <p className="wire-regions">On Bluesky</p>
+              <ul className="wire-items">{st.posts.map((u) => postsBy[u]).filter(Boolean).slice(0, 8).map((p) => <Post key={p.u} p={p} acct={acct} />)}</ul>
+            </>
+          ) : null}
           {ask && <button className="btn" onClick={() => ask(`How are outlets around the world covering this story? Headlines, with each outlet's type and country:\n${st.items.slice(0, 15).map((x) => `- ${src[x.s]?.name} (${TYPES[src[x.s]?.type]}, ${cname(src[x.s]?.c)}): ${x.t}`).join("\n")}\nIn plain English: what do they agree on, where do they differ, and what is missing? Use only these headlines; say what cannot be known from them.`, `Compare coverage: ${st.title.slice(0, 60)}`)}>Ask the analyst to compare the coverage</button>}
         </div>
       )}
@@ -84,6 +107,8 @@ export default function Wire({ ask, initialTab }) {
   useEffect(() => { if (initialTab) setTab(initialTab); }, [initialTab]);
 
   const src = useMemo(() => Object.fromEntries((data?.sources || []).map((s) => [s.id, s])), [data]);
+  const acct = useMemo(() => Object.fromEntries((data?.social || []).map((a) => [a.handle, a])), [data]);
+  const postsBy = useMemo(() => Object.fromEntries((data?.posts || []).map((p) => [p.u, p])), [data]);
   const working = (data?.sources || []).filter((s) => s.ok);
   const nCountries = new Set(working.map((s) => s.c)).size;
 
@@ -91,6 +116,8 @@ export default function Wire({ ask, initialTab }) {
   const match = (t) => !q || t.toLowerCase().includes(q.toLowerCase());
   const stories = (data?.stories || []).filter((st) => inRegion(st) && (match(st.title) || st.items.some((x) => match(x.t))));
   const latest = (data?.latest || []).filter((x) => (region === "all" || COUNTRIES[src[x.s]?.c]?.[1] === region) && match(x.t));
+
+  const posts = (data?.posts || []).filter((p) => (region === "all" || COUNTRIES[acct[p.h]?.c]?.[1] === region) && match(p.t + " " + (p.lt || "")));
 
   if (!data) return <p className="prose dim">Loading the world wire…</p>;
   if (data.empty) return <p className="pos-note">The first world read hasn't landed yet. It runs every hour; check back shortly.</p>;
@@ -107,7 +134,7 @@ export default function Wire({ ask, initialTab }) {
         {TABS.map(([k, t]) => <button key={k} className="tab" aria-current={tab === k} onClick={() => setTab(k)}>{t}</button>)}
       </div>
 
-      {(tab === "top" || tab === "live") && (
+      {(tab === "top" || tab === "live" || tab === "posts") && (
         <div className="wire-filters">
           <input className="wire-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search headlines" aria-label="Search headlines" />
           <div className="wire-chips">
@@ -120,7 +147,7 @@ export default function Wire({ ask, initialTab }) {
       {tab === "top" && (
         <div className="wire-stories">
           {stories.filter((s) => s.n >= 2).slice(0, 60).map((st) => (
-            <Story key={st.key} st={st} src={src} ask={ask} open={openKey === st.key} onToggle={() => setOpenKey(openKey === st.key ? null : st.key)} />
+            <Story key={st.key} st={st} src={src} ask={ask} postsBy={postsBy} acct={acct} open={openKey === st.key} onToggle={() => setOpenKey(openKey === st.key ? null : st.key)} />
           ))}
           {!stories.some((s) => s.n >= 2) && <p className="prose dim">No story picked up by more than one outlet matches.</p>}
         </div>
@@ -138,6 +165,14 @@ export default function Wire({ ask, initialTab }) {
         </ul>
       )}
 
+      {tab === "posts" && (
+        <>
+          <p className="prose dim">Posts from newsrooms' own Bluesky accounts. Every account here is verified by its publisher's web domain (the handle is the domain itself). X/Twitter is not included: it charges for access and forbids collecting posts.</p>
+          {posts.length ? <ul className="wire-live">{posts.slice(0, 200).map((p) => <Post key={p.u} p={p} acct={acct} time />)}</ul>
+            : <p className="prose dim">{data.posts ? "No posts match." : "The first Bluesky read lands with the next hourly run."}</p>}
+        </>
+      )}
+
       {tab === "map" && <WireMap byCountry={data.byCountry || {}} stories={data.stories || []} onPick={pickCountry} />}
 
       {tab === "countries" && (
@@ -153,7 +188,7 @@ export default function Wire({ ask, initialTab }) {
               <>
                 <h3 className="wire-cty-h">{cname(country)}</h3>
                 <h4>Stories about {cname(country)}</h4>
-                {cStories.length ? cStories.map((st) => <Story key={st.key} st={st} src={src} ask={ask} open={openKey === st.key} onToggle={() => setOpenKey(openKey === st.key ? null : st.key)} />) : <p className="prose dim">No multi-outlet story names it right now.</p>}
+                {cStories.length ? cStories.map((st) => <Story key={st.key} st={st} src={src} ask={ask} postsBy={postsBy} acct={acct} open={openKey === st.key} onToggle={() => setOpenKey(openKey === st.key ? null : st.key)} />) : <p className="prose dim">No multi-outlet story names it right now.</p>}
                 <h4>From outlets in {cname(country)}</h4>
                 {cLocal.length ? (
                   <ul className="wire-live">{cLocal.map((x) => <li key={x.s + x.w}><time>{ago(x.w)}</time><Label src={src[x.s]} /><a href={x.u} target="_blank" rel="noopener noreferrer">{x.t}</a></li>)}</ul>
@@ -177,6 +212,12 @@ export default function Wire({ ask, initialTab }) {
               </section>
             );
           })}
+          {data.social?.length ? (
+            <section>
+              <h4>Bluesky accounts <span>{data.social.filter((a) => a.ok).length} of {data.social.length} answering</span></h4>
+              <ul>{[...data.social].sort((a, b) => a.name.localeCompare(b.name)).map((a) => <li key={a.handle} className={a.ok ? "" : "off"}><b>{a.name}</b><i>@{a.handle}</i><i>{cname(a.c)}</i><span>{a.ok ? `${a.n} posts` : "not found"}</span></li>)}</ul>
+            </section>
+          ) : null}
         </div>
       )}
     </div>

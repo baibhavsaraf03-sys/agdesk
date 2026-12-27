@@ -1951,3 +1951,4 @@ html.reveal-on .reveal.revealed{clip-path:inset(0 0 0 0)}
 .wbub.hov{fill:color-mix(in srgb,var(--fg) 38%,transparent)}
 .wbub-key{display:inline-block;width:12px!important;height:12px!important;border-radius:50%;background:color-mix(in srgb,var(--fg) 18%,transparent);border:1px solid var(--fg)!important}
 @media(max-width:700px){.wire-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.wire-chips .btn{flex:none}}
+.wire-post-link{display:block;font-size:13px;color:var(--fg-dim);margin-top:2px;text-decoration:underline;text-decoration-color:var(--gilt-soft)}
