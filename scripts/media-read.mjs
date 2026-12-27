@@ -35,7 +35,12 @@ async function channel(c) {
     try {
       const e = await text(`https://www.youtube.com/embed/live_stream?channel=${c.id}`, { cookie: "CONSENT=YES+cb; SOCS=CAI" });
       const v2 = (e.match(/"video_id":"([\w-]{11})"/) || e.match(/"videoId":"([\w-]{11})"/) || [])[1];
-      if (v2 && !/"status":"(ERROR|UNPLAYABLE|LOGIN_REQUIRED)"/.test(e)) return { ...c, video: v2, live: true, embed: true, title: "", via: "embed" };
+      if (v2) {
+        // Confirm on the video's own page that it is live now and may be embedded.
+        const w = await text(`https://www.youtube.com/watch?v=${v2}`, { cookie: "CONSENT=YES+cb; SOCS=CAI" });
+        const t2 = dec((w.match(/<meta name="title" content="([^"]*)"/) || [])[1] || "");
+        if (/"isLiveNow":true/.test(w)) return { ...c, video: v2, live: true, embed: !/"playableInEmbed":false/.test(w), title: t2.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, "").replace(/\s+/g, " ").trim().slice(0, 140), via: "embed" };
+      }
     } catch {}
   }
   if (!vid && !channel.dumped) { channel.dumped = 1; console.log(`  debug ${c.name}: ${html.length} bytes, title "${(html.match(/<title>([^<]*)/) || [])[1]}", canonical ${(html.match(/<link rel="canonical" href="([^"]+)"/) || [])[1]}, consent ${/consent\.youtube|before you continue/i.test(html)}`); }
@@ -57,6 +62,7 @@ if (tv.filter((c) => c.live && c.embed).length < 3 && (prev?.tv || []).filter((c
 }
 const onAir = tv.filter((c) => c.live && c.embed);
 console.log(`tv: ${onAir.length} of ${TV.length} channels live and embeddable`);
+for (const c of tv) if (c.via) console.log(`  via embed page: ${c.name}`);
 for (const c of tv) if (!(c.live && c.embed)) console.log(`  off: ${c.name.padEnd(24)} ${c.err || (!c.video ? "no live video" : !c.live ? "not live" : "embedding blocked")}`);
 
 // 2. Podcasts: find each feed through Apple's directory (kept from the last run), read the latest episodes.
