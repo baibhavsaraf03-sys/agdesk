@@ -992,6 +992,8 @@ export default function Terminal() {
     if (!supabaseConfigured || !screen) return;
     try {
       if (navigator.doNotTrack === "1" || window.globalPrivacyControl) return;
+      // Automated browsers (Vercel's deployment screenshots, crawlers that run scripts) are not visitors.
+      if (navigator.webdriver || /HeadlessChrome|bot|crawl|spider|vercel/i.test(navigator.userAgent)) return;
       // The owner's own browsers: open ledgedesk.com/?notme once to stop counting this browser, ?countme to undo.
       const q = new URLSearchParams(location.search);
       if (q.has("notme")) localStorage.setItem("agdesk.nocount", "1");
