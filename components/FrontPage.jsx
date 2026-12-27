@@ -39,7 +39,7 @@ function Meta({ st, src }) {
   return <span className="fp-meta">{st.n} outlets · {nC} {nC > 1 ? "countries" : "country"} · {ago(st.last)}</span>;
 }
 
-export default function FrontPage({ pulse, date, onEnter, onStory, signIn, install, partOfDay }) {
+export default function FrontPage({ pulse, date, onEnter, onStory, signIn, install, partOfDay, inDesk }) {
   const [data, setData] = useState(null);
   useEffect(() => {
     let live = true;
@@ -64,24 +64,25 @@ export default function FrontPage({ pulse, date, onEnter, onStory, signIn, insta
   const byKey = pulse?.instruments ? Object.fromEntries(pulse.instruments.map((i) => [i.k, i])) : {};
 
   return (
-    <div className="fp">
+    <div className={`fp${inDesk ? " fp-desk" : ""}`}>
       <header className="fp-mast">
         <div className="fp-brand">
-          <h1>Ledge Desk</h1>
+          <h1>{inDesk ? "Today" : "Ledge Desk"}</h1>
           <p>{date}{pulse?.mood ? ` · The market is ${pulse.mood.word.toLowerCase()} this ${partOfDay}, VIX ${pulse.mood.level.toFixed(1)}` : ""}</p>
         </div>
-        <nav className="fp-acts">
+        {!inDesk && <nav className="fp-acts">
           <button className="btn pri" onClick={() => onEnter("HOME")}>Enter the desk</button>
           {signIn && <a className="btn" href="/signin">Sign in</a>}
           <button className="btn" onClick={() => onEnter("START")}>Lessons</button>
           {install}
-        </nav>
+        </nav>}
+        {inDesk && <nav className="fp-acts"><button className="btn" onClick={() => onEnter("DIAL")}>Market dials</button><button className="btn" onClick={() => onEnter("TV")}>Live TV</button><button className="btn" onClick={() => onEnter("POD")}>Podcasts</button></nav>}
       </header>
 
       {pulse?.instruments && (
         <div className="fp-strip" role="list" aria-label="Markets, delayed">
           {STRIP.map((k) => byKey[k]).filter((i) => i && i.price != null).map((i) => (
-            <button key={i.k} role="listitem" className="fp-q" onClick={() => onEnter("HOME")}>
+            <button key={i.k} role="listitem" className="fp-q" onClick={() => onEnter("DIAL")}>
               <b>{i.short}</b><span>{fmtPrice(i.price, i.unit)}</span><em className={i.change > 0 ? "up" : i.change < 0 ? "dn" : ""}>{fmtChange(i.change)}</em>
             </button>
           ))}

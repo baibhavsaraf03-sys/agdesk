@@ -2047,3 +2047,16 @@ html.reveal-on .reveal.revealed{clip-path:inset(0 0 0 0)}
 body:has(.mini) .wrap{padding-bottom:96px}
 @media(max-width:800px){.pod-eps,.pod-shows{grid-template-columns:1fr}.pod-list{padding-left:0}.mini{grid-template-columns:1fr;gap:6px;padding:8px 12px}.mini-acts{flex-wrap:wrap}.mini-acts .btn{flex:1 1 auto}}
 :root:is([data-theme="dark"],[data-theme="light"]) .pod-h{font-family:var(--serif);font-size:22px;font-weight:600;text-transform:none;font-variant:normal;letter-spacing:0;color:var(--fg)}
+/* Menu as a pop-up (27 Dec, owner: "make the menu a pop up rather than its own whole screen"). */
+.side{top:calc(70px + env(safe-area-inset-top,0px)) !important;bottom:auto !important;left:max(12px,env(safe-area-inset-left,0px)) !important;right:auto !important;width:min(900px,calc(100vw - 24px)) !important;max-height:calc(100vh - 86px - env(safe-area-inset-top,0px));overflow-y:auto;border:1px solid var(--line) !important;box-shadow:0 18px 50px color-mix(in srgb,#000 35%,transparent);transform:translateY(-6px) !important;transition:opacity .16s ease,transform .16s ease,visibility 0s linear .16s !important}
+.shell.navopen .side{transform:none !important;transition:opacity .16s ease,transform .16s ease !important}
+.shell.navopen .scrim{display:block !important;position:fixed;inset:0;z-index:44;background:color-mix(in srgb,var(--bg) 35%,transparent);border:0}
+.side .nav-sheet{min-height:0}
+.side .nav-aside{display:none}
+.side .nav-main{padding:20px 24px 22px}
+.side .nav-title{font-size:26px}
+.side .nav-rule{margin:12px 0 14px}
+.side .nav-cols{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 24px}
+.side .navfoot{margin-top:18px;padding-top:14px}
+.side .nav-extras{padding:16px 0 0}
+@media(max-width:700px){.side{top:calc(64px + env(safe-area-inset-top,0px)) !important;left:8px !important;width:calc(100vw - 16px) !important}.side .nav-cols{grid-template-columns:1fr;gap:0}.side .nav-main{padding:16px 16px 18px}}

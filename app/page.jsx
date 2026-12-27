@@ -72,7 +72,8 @@ const NEWS_TABS = [
 ];
 
 const SCREENS = [
-  { c: "HOME",  t: "Home",       d: "Today's headlines and the state of the markets" },
+  { c: "HOME",  t: "Home",       d: "The news first: the biggest stories with pictures, live headlines and a market strip" },
+  { c: "DIAL",  t: "Market dials", d: "The dials: S&P 500, FTSE 100, the mood dial, gold, AI exposure, the hour's headline and the next release" },
   { c: "NEWS",  t: "News",       d: "Finance, politics, international relations and law" },
   { c: "WIRE",  t: "World news", d: "Every story from 200+ outlets in 60+ countries, compared outlet by outlet, live, and by country" },
   { c: "MAP",   t: "News map", d: "Where the news is: countries shaded by how many headlines name them" },
@@ -137,7 +138,7 @@ const ALIAS = {
   LEGAL: "LAW", COMPANY: "LAW", CONTRACT: "LAW",
   TRACK: "TRK", SCORECARD: "TRK", RECORD: "TRK",
   POSITIONS: "POS", PORTFOLIO: "POS", HOLDINGS: "POS", BROKER: "POS",
-  WORLD: "WIRE", WIRE: "WIRE", STORIES: "WIRE", COVERAGE: "WIRE", COMPARE: "WIRE", MAP: "MAP", WORLDMAP: "MAP", TV: "TV", LIVE: "TV", LIVETV: "TV", CHANNELS: "TV", POD: "POD", PODS: "POD", PODCAST: "POD", PODCASTS: "POD", LISTEN: "POD", AUDIO: "POD",
+  WORLD: "WIRE", WIRE: "WIRE", STORIES: "WIRE", COVERAGE: "WIRE", COMPARE: "WIRE", MAP: "MAP", WORLDMAP: "MAP", DIAL: "DIAL", DIALS: "DIAL", INSTRUMENTS: "DIAL", GAUGES: "DIAL", TV: "TV", LIVE: "TV", LIVETV: "TV", CHANNELS: "TV", POD: "POD", PODS: "POD", PODCAST: "POD", PODCASTS: "POD", LISTEN: "POD", AUDIO: "POD",
   VALUATION: "VAL", DCF: "VAL", VALUE: "VAL", FAIRVALUE: "VAL",
   INSIDER: "INS", INSIDERS: "INS", BULL: "BVB", BEAR: "BVB", DEBATE: "BVB",
   SOVEREIGN: "SOV", DEBT: "SOV", IMF: "SOV", PARIS: "SOV", RESTRUCTURING: "SOV",
@@ -1043,7 +1044,7 @@ export default function Terminal() {
   const [semMode, setSemMode] = useState("seminar");
   const [semQ, setSemQ] = useState("");
   const [toast, setToast] = useState("");
-  const [showLanding, setShowLanding] = useState(true);
+  const [showLanding, setShowLanding] = useState(false);
   // First visit: the terms must be accepted before any desk screen shows (owner, 12 Nov).
   const { termsOk, acceptTerms } = useTerms();
 
@@ -1058,7 +1059,7 @@ export default function Terminal() {
       const seen = localStorage.getItem("agdesk.seen") === "1";
       if (CODES.includes(h)) { setScreen(h); setShowLanding(false); }
       else if (seen && CODES.includes(saved)) { setScreen(saved); setShowLanding(false); }
-      else if (seen) setShowLanding(false);
+
       setDone(JSON.parse(localStorage.getItem("agdesk.done") || "{}"));
       setTdone(JSON.parse(localStorage.getItem("agdesk.tdone") || "{}"));
       setApiKey(localStorage.getItem("agdesk.key") || "");
@@ -1440,11 +1441,10 @@ export default function Terminal() {
   }
 
   // Back to the front page (the door): the wordmark and the menu footer.
+  // The front page is now the HOME screen (27 Dec); the wordmark and "Home" in the menu go there.
   function toDoor() {
-    smoothly(() => flushSync(() => {
-      setNavOpen(false);
-      setShowLanding(true);
-    }));
+    setNavOpen(false);
+    go("HOME");
     window.scrollTo(0, 0);
   }
 
@@ -1468,7 +1468,7 @@ export default function Terminal() {
   }
 
   if (termsOk === null) return <div className="gate-wait" />;
-  if (termsOk === false && screen !== "TERMS") {
+  if (termsOk === false && screen !== "TERMS" && screen !== "HOME") {
     return <TermsGate onAccept={() => smoothly(() => flushSync(acceptTerms))} onReadAll={() => go("TERMS")} onBack={toDoor} />;
   }
 
@@ -1675,7 +1675,7 @@ export default function Terminal() {
             }
             extras={
               <>
-              <button type="button" className="nav-door" onClick={toDoor}>Front page</button>
+              <button type="button" className="nav-door" onClick={toDoor}>Home</button>
               <InstallButton className="nav-door nav-install" />
               <div className="nav-phone">
                 <button className="tbtn" aria-pressed={peOn} onClick={() => { const v = !peOn; setPe(v); setPEGlobal(v); }}>Plain English</button>
@@ -1702,10 +1702,20 @@ export default function Terminal() {
         {navOpen && <button className="scrim" aria-hidden onClick={() => setNavOpen(false)} />}
 
         <main className="stage">
-          <div ref={wrapRef} className={"wrap" + (screen === "CHT" || screen === "HOME" ? " wide" : "")}>
+          <div ref={wrapRef} className={"wrap" + (screen === "CHT" || screen === "HOME" || screen === "DIAL" ? " wide" : "")}>
 
           {/* ---------------- HOME ---------------- */}
           {screen === "HOME" && (
+            <FrontPage
+              inDesk
+              pulse={pulse}
+              date={clock === "--:--:--" ? "" : longDate(new Date())}
+              partOfDay={partOfDay(new Date())}
+              onEnter={(code) => go(code === "HOME" ? "DIAL" : code)}
+              onStory={(key) => { setWireFocus(key); go("WIRE"); }}
+            />
+          )}
+          {screen === "DIAL" && (
             <>
               <Instruments
                 pulse={pulse}
