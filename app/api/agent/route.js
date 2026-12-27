@@ -9,10 +9,13 @@ export const maxDuration = 60;
 
 const FREE_DAILY = Number(process.env.FREE_DAILY_MESSAGES || 20);
 const MODEL = process.env.AGENT_MODEL || "claude-haiku-5-5";
+// Plans whose accounts are answered by Anthropic on the site's key. Nobody is on one until the paid
+// plans (monetization branch) go live; until then every shared message goes to the free writers.
+const PAID_PLANS = (process.env.PAID_PLANS || "plus,pro").toLowerCase().split(",").map((x) => x.trim()).filter(Boolean);
 
-// Free writers only for the shared analyst (27 Dec, owner: "as free as possible"): Gemini, then Groq,
-// then the owner's Pi (agentWriters in lib/providers.mjs). Anthropic is used only with a visitor's own
-// key. The privacy page names the services from the same list.
+// Free writers for the shared analyst (27 Dec, owner: "as free as possible"): Gemini, then Groq, then the
+// owner's Pi (agentWriters in lib/providers.mjs). Anthropic only for paying plans (PAID_PLANS, on the
+// site's key) or a visitor's own key. The privacy page names the services.
 
 // Site-wide ceiling on shared-key messages per UTC day. This is the number
 // that decides the worst possible bill, so set it from what you are willing
@@ -122,6 +125,7 @@ export async function POST(req) {
   // Own key: unlimited, no account needed, we never store it.
   // Shared key: sign-in required, capped per account per UTC day.
   let remaining = null;
+  let paid = false;
   if (!usingOwnKey) {
     if (!user) {
       return json(
@@ -133,6 +137,11 @@ export async function POST(req) {
       );
     }
     const admin = adminClient();
+    // Paying accounts get Anthropic (owner, 27 Dec: "split by plan"); everyone else the free writers.
+    try {
+      const { data: prof } = await admin.from("profiles").select("plan").eq("id", user.id).maybeSingle();
+      paid = PAID_PLANS.includes(String(prof?.plan || "free").toLowerCase());
+    } catch {}
     const isAdmin = ADMINS.includes(user.id);
 
     // Circuit breaker first: if the site as a whole is over budget today,
@@ -206,9 +215,20 @@ export async function POST(req) {
       return json({ error: "upstream", message: "The analyst could not answer that." }, 502);
     }
   } else {
+    // Paying accounts: Anthropic first, on the site's key; if it fails they still get the free writers.
+    if (paid && process.env.ANTHROPIC_API_KEY) {
+      try {
+        const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+        const result = await client.messages.create({ model: MODEL, max_tokens: 1400, system, messages: trimmed });
+        text = result.content.filter((b) => b.type === "text").map((b) => b.text).join("").trim();
+        if (text) provider = "anthropic";
+      } catch (err) {
+        console.warn(`analyst: anthropic (paid plan) failed: ${String(err?.message || err).slice(0, 160)}`);
+      }
+    }
     // The shared analyst: free writers in turn until one answers.
-    const writers = agentWriters();
-    if (!writers.length) return json({ error: "not_configured", message: "The analyst is not switched on yet." }, 503);
+    const writers = text ? [] : agentWriters();
+    if (!text && !writers.length) return json({ error: "not_configured", message: "The analyst is not switched on yet." }, 503);
     outer: for (const w of writers) {
       const tries = w === "gemini" ? AGENT_GEMINI_MODELS.map((m) => ["gemini", m])
         : w === "groq" ? AGENT_GROQ_MODELS.map((m) => ["groq", m])

@@ -65,7 +65,7 @@ export default function Privacy() {
           <li><strong>An email delivery service</strong> sends the sign-in links.</li>
           <li><strong>Your browser&apos;s notification service</strong> (Google for Chrome and Android, Apple for Safari and iPhone, Mozilla for Firefox) carries alerts to devices you turned notifications on for. Each alert is encrypted so that only your device can read it. The checks themselves run on GitHub&apos;s servers.</li>
           <li><strong>SnapTrade</strong>, if you link a broker: you connect your broker in your own SnapTrade account and approve read-only access for this site. SnapTrade&apos;s own privacy policy covers what it holds.</li>
-          <li><strong>{ANALYST}</strong> (the first one that answers) receives what you type to the analyst in order to write a reply. These are free services, and free tiers can keep or use what they are sent to improve their products, so do not type anything private. If you add your own Anthropic or Gemini key, your messages go only to that company. This site does not keep the conversation; it is gone when you leave the page.</li>
+          <li><strong>{ANALYST}</strong> (the first one that answers) receives what you type to the analyst in order to write a reply. These are free services, and free tiers can keep or use what they are sent to improve their products, so do not type anything private. If you add your own Anthropic or Gemini key, your messages go only to that company. Paid plans, when offered, are answered by Anthropic. This site does not keep the conversation; it is gone when you leave the page.</li>
         </ul>
       </section>
 
