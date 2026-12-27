@@ -277,5 +277,11 @@ export async function GET() {
   // Shape only, never the key: enough to spot a paste with spaces, quotes or the wrong text.
   const k = process.env.ANTHROPIC_API_KEY || "";
   const shape = k ? { length: k.length, startsRight: k.trim().startsWith("sk-ant-"), extraSpaces: k !== k.trim(), quotes: /^["']|["']$/.test(k.trim()) } : null;
-  return json({ writers: agentWriters(), anthropic, anthropicKeyShape: shape });
+  // Free writers: list models (free, no tokens) to show each key is accepted.
+  const probe = async (url, headers) => { try { const r = await fetch(url, { headers, signal: AbortSignal.timeout(8000) }); return r.ok ? "ok" : r.status === 400 || r.status === 401 || r.status === 403 ? "rejected" : `error ${r.status}`; } catch { return "error"; } };
+  const [gemini, groq] = await Promise.all([
+    process.env.GEMINI_API_KEY ? probe(`https://generativelanguage.googleapis.com/v1beta/models?pageSize=1&key=${encodeURIComponent(process.env.GEMINI_API_KEY)}`, {}) : "missing",
+    process.env.GROQ_API_KEY ? probe("https://api.groq.com/openai/v1/models", { authorization: `Bearer ${process.env.GROQ_API_KEY}` }) : "missing"
+  ]);
+  return json({ writers: agentWriters(), gemini, groq, anthropic, anthropicKeyShape: shape });
 }
