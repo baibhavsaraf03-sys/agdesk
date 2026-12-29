@@ -541,6 +541,7 @@ async function aiFilm(f, arc, last) {
     `What comes next (the cliffhanger points at it, without resolving it): ${nextNote || (f.next || []).map((x) => x.label).join(" or ") || "an unexpected turn"}.\n\n` +
     `Structure:\n1. hook: 1 or 2 narration lines, a riddle about today that the viewer cannot understand yet (for example: 'I cried at a bank twice that week. Once because of the number. And once because of who was standing next to me.'). The first words must grab in under 2 seconds.\n` +
     `2. story: 10 to 14 lines. Start from the beginning of the day and build: a want, an obstacle, the money decision with its figures, a turn, a peak. Exactly one line is silent: true (no words, 3 to 5 seconds of music and picture at the peak; its say is a stage direction in the third person, present tense, such as 'Theo stares at the screen. The music swells.'). One of the last 4 story lines answers the riddle plainly, so the viewer gets the click; copy that line into answer.\n` +
+    `Tone example (a different day; do not copy it): "I checked my balance twice that night. Once because I didn't believe it. And once because Maya was watching me do it." / "My dad used to say money is just a number. My dad was wrong about a lot of things." / Maya: "You don't have to pretend with me." / Theo: "I'm not pretending. I'm just scared." / (silent) Theo puts the phone face down. The music swells. / "That was the first time I said it out loud."\n` +
     `3. cliff: 1 or 2 lines that open the next problem and stop. No sign-off, no 'follow' (that is added).\n` +
     `Rules: most lines are narration (who: narr), first person, never calling himself 'Theo'. Dialogue lines (theo, dev${duo ? ", maya" : ""}) are at most 12 words, never the same speaker twice in a row; at least 2 dialogue lines. 1 to 3 lines drop: true. At most 2 loud. ` +
     `Give 0 to 2 hl words per line (the emotional words: never, promised, alone, home...). Scenes: room (Theo alone), dev (Theo and Dev), ${duo ? "couple (Theo and Maya), maya, " : ""}stat (one big figure card, at most 1). Set face and pose for Theo (sad shows tears, happy a blush), mface/mpose for the other person. ` +
@@ -662,6 +663,18 @@ function cleanFilm(b) {
   const words = new Set(String(b.say).split(/\s+/).map((w) => w.replace(/[^A-Za-z']/g, "").toLowerCase()));
   o.hl = (b.hl || []).map((w) => String(w).replace(/[^A-Za-z']/g, "").toLowerCase()).filter((w) => w && words.has(w)).slice(0, 2);
   delete o.stamp; delete o.sticker;
+  // The free writers often leave every face neutral and colour no words (29 Dec dry runs): read them from the line.
+  const t = String(b.say || "").toLowerCase();
+  const feel = /\b(cry|cried|tears|lost|alone|sorry|miss|broke|hurt|gone|never)\b/.test(t) ? "sad"
+    : /\b(scared|afraid|worried|nervous|panic|stomach|shaking|careful|fees?|insurance)\b/.test(t) ? "worried"
+    : /\b(what|wait|suddenly|stopped|froze|lit up|exploded|gone)\b|!/.test(t) ? "shock"
+    : /\b(laugh|smile|smiled|love|proud|happy|finally|home|beautiful|yes)\b/.test(t) ? "happy" : null;
+  if (feel && o.face === "neutral") o.face = feel;
+  if (feel && o.mface === "neutral") o.mface = feel === "shock" ? "worried" : feel;
+  if (!o.hl.length) {
+    const EMO = ["twice", "once", "never", "always", "promised", "promise", "alone", "lost", "scared", "proud", "home", "love", "sorry", "last", "first", "everything", "nothing", "together", "wrong", "too"];
+    o.hl = [...words].filter((w) => EMO.includes(w)).slice(0, 2);
+  }
   return o;
 }
 

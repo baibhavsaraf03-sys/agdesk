@@ -60,6 +60,8 @@ jobs:
       MAKE_WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
       WHAT: ${{ github.event.inputs.what || 'post' }}
       VOICE: kokoro:/tmp/kokoro:${{ vars.THEO_VOICE || 'af_heart' }}
+      # 29 Dec: film (first person, parts) is the default; a repository variable THEO_STYLE=narr brings back Boss narrating.
+      THEO_STYLE: ${{ vars.THEO_STYLE || 'film' }}
     steps:
       - uses: actions/checkout@v5
 

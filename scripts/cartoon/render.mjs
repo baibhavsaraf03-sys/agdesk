@@ -140,11 +140,11 @@ const tmp = path.join(OUT, `${name}.part.mp4`);
 let audioF = [];
 if (ep.style === "film") {
   const { spawnSync } = await import("node:child_process");
-  const r = spawnSync("ffmpeg", ["-hide_banner", "-i", path.join(OUT, "audio.wav"), "-af", "loudnorm=I=-14:TP=-1.2:LRA=11:print_format=json", "-f", "null", "-"], { encoding: "utf8" });
+  const r = spawnSync("ffmpeg", ["-hide_banner", "-i", path.join(OUT, "audio.wav"), "-af", "loudnorm=I=-13.5:TP=-1.0:LRA=11:print_format=json", "-f", "null", "-"], { encoding: "utf8" });
   const m = `${r.stdout || ""}${r.stderr || ""}`;
   let j = null;
   try { j = JSON.parse((m.match(/\{[\s\S]*\}/) || [])[0]); } catch {}
-  audioF = j ? ["-af", `loudnorm=I=-14:TP=-1.2:LRA=11:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true`] : ["-af", "loudnorm=I=-14:TP=-1.2:LRA=11"];
+  audioF = j ? ["-af", `loudnorm=I=-13.5:TP=-1.0:LRA=11:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true`] : ["-af", "loudnorm=I=-14:TP=-1.2:LRA=11"];
 }
 execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(dir, "%05d.jpg"), "-i", path.join(OUT, "audio.wav"), ...audioF,
   // Film: particles and grain make every frame different, so the bitrate is capped (a 50 s test was 184 MB at crf 18).
