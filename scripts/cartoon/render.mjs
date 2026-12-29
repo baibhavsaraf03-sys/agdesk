@@ -136,7 +136,16 @@ if (only) { console.log(`stills in ${dir} (${n} frames in the full episode, ${tl
 
 const tmp = path.join(OUT, `${name}.part.mp4`);
 // Film style (29 Dec): the reference reels were mixed to -14 LUFS; ffmpeg's loudnorm brings ours there.
-const audioF = ep.style === "film" ? ["-af", "loudnorm=I=-14:TP=-1.2:LRA=9"] : [];
+// Two passes: measure, then apply linearly (single-pass loudnorm landed at -16 with the silent stretches).
+let audioF = [];
+if (ep.style === "film") {
+  const { spawnSync } = await import("node:child_process");
+  const r = spawnSync("ffmpeg", ["-hide_banner", "-i", path.join(OUT, "audio.wav"), "-af", "loudnorm=I=-14:TP=-1.2:LRA=11:print_format=json", "-f", "null", "-"], { encoding: "utf8" });
+  const m = `${r.stdout || ""}${r.stderr || ""}`;
+  let j = null;
+  try { j = JSON.parse((m.match(/\{[\s\S]*\}/) || [])[0]); } catch {}
+  audioF = j ? ["-af", `loudnorm=I=-14:TP=-1.2:LRA=11:measured_I=${j.input_i}:measured_TP=${j.input_tp}:measured_LRA=${j.input_lra}:measured_thresh=${j.input_thresh}:offset=${j.target_offset}:linear=true`] : ["-af", "loudnorm=I=-14:TP=-1.2:LRA=11"];
+}
 execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(dir, "%05d.jpg"), "-i", path.join(OUT, "audio.wav"), ...audioF,
   // Film: particles and grain make every frame different, so the bitrate is capped (a 50 s test was 184 MB at crf 18).
   "-c:v", "libx264", "-preset", "veryfast", ...(ep.style === "film" ? ["-crf", "20", "-maxrate", "9M", "-bufsize", "18M"] : ["-crf", "18"]), "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-ar", "48000",

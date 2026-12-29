@@ -852,7 +852,7 @@ function filmCamera(sh, P, S, Q, inCity, duo) {
     case "push": return [at(S, 7.0 - 2.2 * e, 0.8, 3.5), V(S.x, 3.0, S.z), 36 - 3 * e];
     case "close": return [at(S, 4.3 - 0.3 * e, 0.7, 3.4), V(S.x, 3.05, S.z), 32];
     case "ots": { const O = S === P ? Q : P; if (O === S) return [at(S, 5.0, 1.6, 3.6), V(S.x, 3.0, S.z), 34]; const dx = S.x - O.x, dz = S.z - O.z, L = Math.hypot(dx, dz) || 1;
-      return [V(O.x - dx / L * 2.4 + dz / L * 1.3, 3.9, O.z - dz / L * 2.4 - dx / L * 1.3), V(S.x, 3.0, S.z), 34]; }
+      return [V(O.x - dx / L * 3.4 + dz / L * 1.9, 4.2, O.z - dz / L * 3.4 - dx / L * 1.9), V(S.x, 3.0, S.z), 34]; }
     case "low": return [at(S, 2.6, 1.2, 0.9 + 0.3 * e), V(S.x, 3.4, S.z), 40];
     case "wide": return [at(mid, 9.5 - 1.2 * e, 1.5, 3.0), V(mid.x, 2.8, mid.z), 38];
     case "two": return [at(mid, 5.8, 2.2, 3.2), V(mid.x, 3.0, mid.z), 36];

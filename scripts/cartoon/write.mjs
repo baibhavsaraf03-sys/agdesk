@@ -510,9 +510,10 @@ const FSCHEMA = {
     mood: { type: "string", enum: MOODS, description: "The episode's colour: ember (fire, red-orange), moon (night, teal-blue), dusk (purple-orange sunset), dawn (pale gold morning), gold (warm candle and lamp light), rain (grey-blue storm), snow (cold white-blue)." },
     hook: { type: "array", items: FLINE, description: "1 or 2 narration lines: the riddle. A paradox about today, often 'I X twice: once..., and once...', that only makes sense by the end." },
     story: { type: "array", items: FLINE, description: "10 to 14 lines from the start of the day to the moment that answers the riddle." },
-    cliff: { type: "array", items: FLINE, description: "1 or 2 lines: the cliffhanger into the next part. Ends mid-moment, unresolved." }
+    cliff: { type: "array", items: FLINE, description: "1 or 2 lines: the cliffhanger into the next part. Ends mid-moment, unresolved." },
+    answer: { type: "string", description: "Copy, word for word, the story line (near the end) that answers the riddle in the hook." }
   },
-  required: ["mood", "hook", "story", "cliff"]
+  required: ["mood", "hook", "story", "cliff", "answer"]
 };
 const ME = /\b(I|I'm|I'd|I'll|I've|me|my|mine|we|our|us)\b/;
 
@@ -539,10 +540,10 @@ async function aiFilm(f, arc, last) {
     `The day's headline figure (must be said aloud): ${f.result.big} (${f.result.small}).\n` +
     `What comes next (the cliffhanger points at it, without resolving it): ${nextNote || (f.next || []).map((x) => x.label).join(" or ") || "an unexpected turn"}.\n\n` +
     `Structure:\n1. hook: 1 or 2 narration lines, a riddle about today that the viewer cannot understand yet (for example: 'I cried at a bank twice that week. Once because of the number. And once because of who was standing next to me.'). The first words must grab in under 2 seconds.\n` +
-    `2. story: 10 to 14 lines. Start from the beginning of the day and build: a want, an obstacle, the money decision with its figures, a turn, a peak. Exactly one line is silent: true (no words, 3 to 5 seconds of music and picture at the peak; its say is a stage direction). The last story lines answer the riddle.\n` +
+    `2. story: 10 to 14 lines. Start from the beginning of the day and build: a want, an obstacle, the money decision with its figures, a turn, a peak. Exactly one line is silent: true (no words, 3 to 5 seconds of music and picture at the peak; its say is a stage direction in the third person, present tense, such as 'Theo stares at the screen. The music swells.'). One of the last 4 story lines answers the riddle plainly, so the viewer gets the click; copy that line into answer.\n` +
     `3. cliff: 1 or 2 lines that open the next problem and stop. No sign-off, no 'follow' (that is added).\n` +
     `Rules: most lines are narration (who: narr), first person, never calling himself 'Theo'. Dialogue lines (theo, dev${duo ? ", maya" : ""}) are at most 12 words, never the same speaker twice in a row; at least 2 dialogue lines. 1 to 3 lines drop: true. At most 2 loud. ` +
-    `Give 0 to 2 hl words per line (the emotional words: never, promised, alone, home...). Scenes: room (Theo alone), dev (Theo and Dev), ${duo ? "couple (Theo and Maya), maya, " : ""}stat (one big figure card, at most 1), bank, receipt. Set face and pose for Theo (sad shows tears, happy a blush), mface/mpose for the other person. ` +
+    `Give 0 to 2 hl words per line (the emotional words: never, promised, alone, home...). Scenes: room (Theo alone), dev (Theo and Dev), ${duo ? "couple (Theo and Maya), maya, " : ""}stat (one big figure card, at most 1). Set face and pose for Theo (sad shows tears, happy a blush), mface/mpose for the other person. ` +
     `Places: give every line a place: ${weddingDay(f) ? "palace or wedding" : "room, cafe, store, street, grocery, gym or park; at least 3 places; street is the big avenue where they walk"}. ` +
     `Choose the mood (colour) that fits the part. About 180 to 220 spoken words in all (this is a 60-second film, not a short clip).\n` +
     `The ONLY figures you may write: ${[...allowedNumbers(f)].filter((n) => Number(n) > 12 || n.includes(".")).join(", ")} (and counts up to 12).` +
@@ -570,7 +571,15 @@ function repairFilm(o, f) {
   for (const b of [...(o.hook || []), ...(o.story || []), ...(o.cliff || [])]) {
     if (!SCENES.includes(b.scene)) { if (!b.place && [...PLACE_SETS, "palace", "wedding"].includes(b.scene)) b.place = b.scene; b.scene = b.who === "dev" ? "dev" : mayaIn ? "couple" : "room"; }
     if (b.scene === "stat" && ++stats > 1) b.scene = mayaIn ? "couple" : "room";
+    // A film stays on the people: no receipt or bank cards (an empty receipt sat on screen for 8 s, 29 Dec).
+    if (b.scene === "receipt" || b.scene === "bank") b.scene = b.who === "dev" ? "dev" : mayaIn ? "couple" : "room";
     if (b.who === "narr" && !b.silent && /\bTheo\b/.test(b.say || "")) b.say = fp(b.say).replace(/\bTheo\b/g, "I");
+  }
+  // A "silent" line written as narration ("I touched...") is spoken after all, and a real silent beat follows it.
+  const st = o.story || [];
+  for (let i = 0; i < st.length; i++) {
+    const b = st[i];
+    if (b.silent && ME.test(b.say || "")) { delete b.silent; st.splice(i + 1, 0, { ...b, say: "", silent: true, hold: 3.5, hl: [] }); i++; }
   }
   return o;
 }
@@ -583,6 +592,9 @@ function checkFilm(o, f, arc) {
   if (!(o.story?.length >= 9 && o.story.length <= 15)) problems.push(`story needs 10 to 14 lines, got ${o.story?.length}`);
   if (!(o.cliff?.length >= 1 && o.cliff.length <= 2)) problems.push(`cliff needs 1 or 2 lines, got ${o.cliff?.length}`);
   if ((o.story || []).filter((b) => b.silent).length !== 1) problems.push("exactly one story line must be silent: true");
+  const norm = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9 ]/g, "").trim();
+  const tail4 = (o.story || []).slice(-5).map((b) => norm(b.say));
+  if (!o.answer || !tail4.some((x) => x && (x.includes(norm(o.answer).slice(0, 40)) || norm(o.answer).includes(x.slice(0, 40))))) problems.push("one of the last 4 story lines must answer the riddle, and answer must copy that line");
   if ((o.hook || []).some((b) => b.who !== "narr" || b.silent)) problems.push("the hook is narration only");
   all.forEach((b, i) => {
     const n = String(b.say || "").split(/\s+/).filter(Boolean).length;
