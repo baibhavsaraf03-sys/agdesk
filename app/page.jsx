@@ -1066,6 +1066,9 @@ export default function Terminal() {
       const saved = localStorage.getItem("agdesk.screen");
       const seen = localStorage.getItem("agdesk.seen") === "1";
       if (CODES.includes(h)) { setScreen(h); setShowLanding(false); }
+      // A shared story link: ledgedesk.com/?story=KEY#WIRE opens that story.
+      const sk = new URLSearchParams(location.search).get("story");
+      if (sk) setWireFocus(sk);
       else if (seen && CODES.includes(saved)) { setScreen(saved); setShowLanding(false); }
 
       setDone(JSON.parse(localStorage.getItem("agdesk.done") || "{}"));

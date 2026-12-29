@@ -14,6 +14,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { upcomingEvents } from "@/lib/calendar";
 import { fmtChange, fmtPrice } from "@/lib/pulse.mjs";
+import { ShareButton } from "./Share";
 
 const MARKET_ZONES = ["ams", "eur", "eas", "ind", "anz"];
 // Already on a dial, so left out of the positions list.
@@ -302,6 +303,11 @@ export function Instruments({ pulse, failed, reads, onAsk, onShare, onChart, onC
         <div className="inst-actions">
           <button type="button" className="btn pri" onClick={onAsk}>Question the analyst</button>
           <button type="button" className="btn" onClick={onShare}>Share today&apos;s card</button>
+          <span className="shr-figs">Share a figure:{" "}
+            {[["spx", "S&P 500"], ["ndx", "Nasdaq"], ["ftse", "FTSE 100"], ["dax", "DAX"], ["nky", "Nikkei"], ["gold", "Gold"], ["brent", "Brent"], ["eurusd", "EUR/USD"], ["vix", "VIX"]].map(([k, n]) => (
+              <ShareButton key={k} q={`stat=${k}`} link="/#DIAL" name={`ledge-desk-${k}`} label={n} />
+            ))}
+          </span>
         </div>
       </section>
 

@@ -12,6 +12,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { TYPES, COUNTRIES } from "@/lib/sources.mjs";
 import { fmtChange, fmtPrice } from "@/lib/pulse.mjs";
+import { ShareButton } from "./Share";
+
+const shareStory = (st) => <ShareButton q={`story=${encodeURIComponent(st.key)}`} link={`/?story=${encodeURIComponent(st.key)}#WIRE`} name="ledge-desk-story" />;
+const shareHead = (x) => <ShareButton q={`h=${encodeURIComponent(x.u)}`} link="/#WIRE" name="ledge-desk-headline" />;
 
 const ago = (w) => {
   const m = Math.max(0, Math.round((Date.now() - w) / 60000));
@@ -106,7 +110,7 @@ export default function FrontPage({ pulse, date, onEnter, onStory, signIn, insta
                     <li key={x.s + x.w}><b>{src[x.s]?.name}</b> <i>{cname(src[x.s]?.c)}</i> <a href={x.u} target="_blank" rel="noopener noreferrer">{x.t}</a></li>
                   ))}
                 </ul>
-                <button className="fp-more" onClick={() => onStory(top.key)}>Compare all {top.n} outlets</button>
+                <div className="fp-acts"><button className="fp-more" onClick={() => onStory(top.key)}>Compare all {top.n} outlets</button>{shareStory(top)}</div>
               </div>
             </article>
 
@@ -116,7 +120,7 @@ export default function FrontPage({ pulse, date, onEnter, onStory, signIn, insta
                   <Pic src={st.img.u} href={lead(st).u} />
                   <h3><a href={lead(st).u} target="_blank" rel="noopener noreferrer">{st.title}</a></h3>
                   <p className="fp-by">{src[lead(st).s]?.name}</p>
-                  <button className="fp-more" onClick={() => onStory(st.key)}><Meta st={st} src={src} /></button>
+                  <div className="fp-acts"><button className="fp-more" onClick={() => onStory(st.key)}><Meta st={st} src={src} /></button>{shareStory(st)}</div>
                 </article>
               ))}
             </div>
@@ -125,7 +129,7 @@ export default function FrontPage({ pulse, date, onEnter, onStory, signIn, insta
               {more.map((st) => (
                 <li key={st.key}>
                   <a href={lead(st).u} target="_blank" rel="noopener noreferrer">{st.title}</a>
-                  <button className="fp-more" onClick={() => onStory(st.key)}><Meta st={st} src={src} /></button>
+                  <div className="fp-acts"><button className="fp-more" onClick={() => onStory(st.key)}><Meta st={st} src={src} /></button>{shareStory(st)}</div>
                 </li>
               ))}
             </ul>
@@ -141,6 +145,7 @@ export default function FrontPage({ pulse, date, onEnter, onStory, signIn, insta
                     <time>{hhmm(x.w)}</time>
                     <span><b>{src[x.s]?.name}</b> <i>{TYPES[src[x.s]?.type]}, {cname(src[x.s]?.c)}</i></span>
                     <a href={x.u} target="_blank" rel="noopener noreferrer">{x.t}</a>
+                    {shareHead(x)}
                   </li>
                 ))}
               </ul>
