@@ -544,12 +544,13 @@ async function aiFilm(f, arc, last) {
     `Rules: most lines are narration (who: narr), first person, never calling himself 'Theo'. Dialogue lines (theo, dev${duo ? ", maya" : ""}) are at most 12 words, never the same speaker twice in a row; at least 2 dialogue lines. 1 to 3 lines drop: true. At most 2 loud. ` +
     `Give 0 to 2 hl words per line (the emotional words: never, promised, alone, home...). Scenes: room (Theo alone), dev (Theo and Dev), ${duo ? "couple (Theo and Maya), maya, " : ""}stat (one big figure card, at most 1), bank, receipt. Set face and pose for Theo (sad shows tears, happy a blush), mface/mpose for the other person. ` +
     `Places: give every line a place: ${weddingDay(f) ? "palace or wedding" : "room, cafe, store, street, grocery, gym or park; at least 3 places; street is the big avenue where they walk"}. ` +
-    `Choose the mood (colour) that fits the part. About 170 to 210 spoken words in all.\n` +
+    `Choose the mood (colour) that fits the part. About 180 to 220 spoken words in all (this is a 60-second film, not a short clip).\n` +
     `The ONLY figures you may write: ${[...allowedNumbers(f)].filter((n) => Number(n) > 12 || n.includes(".")).join(", ")} (and counts up to 12).` +
     (last ? `\n\nYour last attempt was rejected: ${last.join("; ")}. Fix exactly those problems.` : "");
   const tries = [
-    ...GEMINI_FEED_MODEL.split(",").map((m) => m.trim()).filter(Boolean).map((model) => () => geminiJson({ model, system, prompt, schema: FSCHEMA, maxTokens: 3200 })),
-    // 3,200 output tokens keeps the request under Groq's 8,000 tokens a minute (6,000 did not, 29 Dec).
+    ...GEMINI_FEED_MODEL.split(",").map((m) => m.trim()).filter(Boolean).map((model) => () => geminiJson({ model, system, prompt, schema: FSCHEMA, maxTokens: 9000 })),
+    // Gemini thinks before it answers, so it needs room; for Groq, 3,200 output tokens keeps the request
+    // under its 8,000 tokens a minute (6,000 did not, 29 Dec).
     ...(process.env.GROQ_API_KEY ? GROQ_FEED_MODELS.map(({ model, tpm }) => () => groqJson({ model, tpm, system, prompt, schema: FSCHEMA, maxTokens: 3200 })) : [])
   ];
   // Gemini answers 503 when busy (29 Dec dry run); a second round after a pause usually gets through.
@@ -560,6 +561,18 @@ async function aiFilm(f, arc, last) {
     if (round < 2) { console.warn("  every writer refused; trying again in 40 s"); await new Promise((r) => setTimeout(r, 40000)); }
   }
   return null;
+}
+
+/** Mends what a writer often gets slightly wrong, so a good script is not thrown away for it. */
+function repairFilm(o, f) {
+  const mayaIn = (f.season || 1) >= 2 || f.day >= 8;
+  let stats = 0;
+  for (const b of [...(o.hook || []), ...(o.story || []), ...(o.cliff || [])]) {
+    if (!SCENES.includes(b.scene)) { if (!b.place && [...PLACE_SETS, "palace", "wedding"].includes(b.scene)) b.place = b.scene; b.scene = b.who === "dev" ? "dev" : mayaIn ? "couple" : "room"; }
+    if (b.scene === "stat" && ++stats > 1) b.scene = mayaIn ? "couple" : "room";
+    if (b.who === "narr" && !b.silent && /\bTheo\b/.test(b.say || "")) b.say = fp(b.say).replace(/\bTheo\b/g, "I");
+  }
+  return o;
 }
 
 function checkFilm(o, f, arc) {
@@ -597,7 +610,7 @@ function checkFilm(o, f, arc) {
   const missing = [...new Set(nums(f.result.big || ""))].filter((x) => Number(x) > 12 && !said.has(x));
   if (missing.length) problems.push(`these figures are never said aloud: ${missing.join(", ")}`);
   const words = all.filter((b) => !b.silent).reduce((a, b) => a + String(b.say).split(/\s+/).length, 0);
-  if (words < 130 || words > 260) problems.push(`about 170 to 210 spoken words, got ${words}`);
+  if (words < 120 || words > 270) problems.push(`about 180 to 220 spoken words, got ${words}: ${words < 120 ? "write more story lines and longer narration" : "cut"}`);
   return problems;
 }
 
@@ -647,7 +660,7 @@ async function filmEpisode(f, next) {
   for (let a = 0; a < 3 && !o; a++) {
     const x = await aiFilm(f, arc, why);
     if (!x) break;
-    const p = checkFilm(x, f, arc);
+    const p = checkFilm(repairFilm(x, f), f, arc);
     if (!p.length) { o = x; writer = "ai"; } else { why = p.slice(0, 6); console.warn("  rejected:", why.join(" | ")); }
   }
   if (!o) o = plainFilm(f, arc);

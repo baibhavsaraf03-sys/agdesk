@@ -791,7 +791,7 @@ if (FILM) {
         c = c * gain + lift * (1.0 - c);
         c = (c - 0.5) * 1.08 + 0.5;
         vec2 d = vUv - 0.5; d.x *= 0.62; c *= 1.0 - vig * smoothstep(0.18, 0.72, length(d));
-        c += (h(vUv * 900.0) - 0.5) * 0.035;
+        c += (h(vUv * 900.0) - 0.5) * 0.012;
         gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }`
   });
   composer.addPass(grade);

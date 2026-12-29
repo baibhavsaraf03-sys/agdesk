@@ -138,7 +138,8 @@ const tmp = path.join(OUT, `${name}.part.mp4`);
 // Film style (29 Dec): the reference reels were mixed to -14 LUFS; ffmpeg's loudnorm brings ours there.
 const audioF = ep.style === "film" ? ["-af", "loudnorm=I=-14:TP=-1.2:LRA=9"] : [];
 execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-framerate", String(FPS), "-i", path.join(dir, "%05d.jpg"), "-i", path.join(OUT, "audio.wav"), ...audioF,
-  "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
+  // Film: particles and grain make every frame different, so the bitrate is capped (a 50 s test was 184 MB at crf 18).
+  "-c:v", "libx264", "-preset", "veryfast", ...(ep.style === "film" ? ["-crf", "20", "-maxrate", "9M", "-bufsize", "18M"] : ["-crf", "18"]), "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
   "-shortest", "-movflags", "+faststart", tmp]);
 fs.renameSync(tmp, path.join(OUT, `${name}.mp4`));
 console.log(`${name}.mp4 (${tl.seconds}s)`);

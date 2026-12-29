@@ -126,7 +126,9 @@ jobs:
           set -e
           ls /tmp/reel/*.mp4 >/dev/null 2>&1 || exit 0
           D=$(mktemp -d); cd $D; git init -q; git checkout -q --orphan dryrun
-          cp /tmp/reel/*.mp4 /tmp/reel/theo-*.json /tmp/reel/caption.txt . 2>/dev/null || true
+          cp /tmp/reel/theo-*.json /tmp/reel/caption.txt . 2>/dev/null || true
+          # A smaller copy for checking (GitHub refuses files over 100 MB).
+          for f in /tmp/reel/*.mp4; do ffmpeg -v error -y -i "$f" -vf scale=720:-2 -c:v libx264 -preset veryfast -crf 26 -c:a aac -b:a 128k "preview-$(basename "$f")"; done
           echo '{"git":{"deploymentEnabled":false}}' > vercel.json
           git add -A; git -c user.name=github-actions -c user.email=actions@github.com commit -qm "dry run $(date -u +%F-%H%M)"
           git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" dryrun
