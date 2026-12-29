@@ -13,6 +13,7 @@ export const runtime = "nodejs";
  *   /card/share?h=URL            one headline, by its article address
  *   /card/share?stat=spx         one market figure from /api/pulse (spx, ndx, ftse, dax, nky, gold, brent, eurusd, vix)
  *   &fmt=post                    1080×1350 for a feed post; default 1080×1920 for a Story
+ *   &fmt=og                      1200×630, the link preview on X, LinkedIn, Facebook, WhatsApp… (app/s/page.jsx)
  * The card only ever draws items the site itself has (looked up by key, address or code), never text
  * from the query string, so nobody can make a Ledge Desk card that says something the desk did not.
  * No publisher photographs: those belong to the publishers.
@@ -47,23 +48,23 @@ const clip = (s, n) => (s && s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/,
 const london = (w) => new Date(w).toLocaleString("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
 /** Title size by length, so a long headline still fits. */
 const titleSize = (t, post) => {
-  const n = (t || "").length, base = post ? 0.86 : 1;
+  const n = (t || "").length, base = post === "og" ? 0.66 : post ? 0.86 : 1;
   return Math.round(base * (n < 50 ? 92 : n < 80 ? 80 : n < 110 ? 68 : n < 150 ? 58 : 50));
 };
 
 function Frame({ post, kicker, children, foot }) {
   return (
-    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: C.bg, color: C.fg, padding: post ? "80px 84px 72px" : "190px 90px 200px", fontFamily: "Source Serif 4" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", paddingBottom: 22 }}>
-        <div style={{ fontFamily: "Cormorant Garamond", fontWeight: 600, fontSize: 50 }}>Ledge Desk</div>
+    <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: C.bg, color: C.fg, padding: post === "og" ? "44px 60px 38px" : post ? "80px 84px 72px" : "190px 90px 200px", fontFamily: "Source Serif 4" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", paddingBottom: post === "og" ? 12 : 22 }}>
+        <div style={{ fontFamily: "Cormorant Garamond", fontWeight: 600, fontSize: post === "og" ? 38 : 50 }}>Ledge Desk</div>
         <div style={{ fontFamily: "Cormorant SC", fontSize: 28, color: C.gilt }}>{kicker}</div>
       </div>
       <div style={{ display: "flex", height: 5, borderTop: `1px solid ${C.gilt}`, borderBottom: `1px solid ${C.gilt}` }} />
-      <div style={{ display: "flex", flexDirection: "column", flex: 1, marginTop: post ? 48 : 70 }}>{children}</div>
-      <div style={{ display: "flex", flexDirection: "column", paddingTop: 22, borderTop: `1px solid ${C.line}`, fontSize: 24, color: C.dim }}>
-        <span>{foot}</span>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: 8 }}>
-          <span style={{ color: C.fg, fontFamily: "Cormorant Garamond", fontWeight: 600, fontSize: 36 }}>ledgedesk.com</span>
+      <div style={{ display: "flex", flexDirection: "column", flex: 1, marginTop: post === "og" ? 26 : post ? 48 : 70 }}>{children}</div>
+      <div style={{ display: "flex", flexDirection: "column", paddingTop: post === "og" ? 12 : 22, borderTop: `1px solid ${C.line}`, fontSize: post === "og" ? 20 : 24, color: C.dim }}>
+        {post !== "og" && <span>{foot}</span>}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: post === "og" ? 0 : 8 }}>
+          <span style={{ color: C.fg, fontFamily: "Cormorant Garamond", fontWeight: 600, fontSize: post === "og" ? 30 : 36 }}>ledgedesk.com</span>
           <span>For learning, not investment advice</span>
         </div>
       </div>
@@ -74,20 +75,20 @@ function Frame({ post, kicker, children, foot }) {
 function storyCard(st, src, post) {
   const outlets = st.items.map((x) => src[x.s]).filter(Boolean);
   const nC = new Set(outlets.map((s) => s.c)).size;
-  const names = [...new Map(outlets.map((s) => [s.id, s])).values()].slice(0, post ? 4 : 6);
+  const names = [...new Map(outlets.map((s) => [s.id, s])).values()].slice(0, post === "og" ? 0 : post ? 4 : 6);
   return (
     <Frame post={post} kicker="world news" foot={`${st.n} outlets in ${nC} countr${nC > 1 ? "ies" : "y"} · updated ${london(st.last)} London`}>
-      <div style={{ fontFamily: "Cormorant SC", fontSize: 30, color: C.gilt }}>{`reported by ${st.n} outlets in ${nC} countr${nC > 1 ? "ies" : "y"}`.toLowerCase()}</div>
-      <div style={{ fontFamily: "Cormorant Garamond", fontWeight: 600, fontSize: titleSize(st.title, post), lineHeight: 1.08, marginTop: 24 }}>{clip(st.title, 170)}</div>
+      <div style={{ fontFamily: "Cormorant SC", fontSize: post === "og" ? 26 : 30, color: C.gilt }}>{`reported by ${st.n} outlets in ${nC} countr${nC > 1 ? "ies" : "y"}`.toLowerCase()}</div>
+      <div style={{ fontFamily: "Cormorant Garamond", fontWeight: 600, fontSize: titleSize(st.title, post), lineHeight: 1.08, marginTop: post === "og" ? 12 : 24 }}>{clip(st.title, 170)}</div>
       {st.sum?.s && (
-        <div style={{ display: "flex", flexDirection: "column", marginTop: post ? 34 : 54, paddingLeft: 28, borderLeft: `2px solid ${C.gilt}` }}>
-          <div style={{ fontSize: post ? 32 : 36, lineHeight: 1.4 }}>{clip(st.sum.s, post ? 200 : 260)}</div>
+        <div style={{ display: "flex", flexDirection: "column", marginTop: post === "og" ? 22 : post ? 34 : 54, paddingLeft: 28, borderLeft: `2px solid ${C.gilt}` }}>
+          <div style={{ fontSize: post === "og" ? 26 : post ? 32 : 36, lineHeight: 1.4 }}>{clip(st.sum.s, post === "og" ? 150 : post ? 200 : 260)}</div>
           {st.sum.a && !post && <div style={{ fontSize: 32, lineHeight: 1.4, color: C.dim, marginTop: 22 }}>{clip(st.sum.a, 230)}</div>}
           <div style={{ fontSize: 22, color: C.dim, marginTop: 16 }}>Summary written by AI from the outlets' headlines.</div>
         </div>
       )}
       <div style={{ flex: 1 }} />
-      <div style={{ display: "flex", flexDirection: "column", marginBottom: 34 }}>
+      <div style={{ display: "flex", flexDirection: "column", marginBottom: names.length ? 34 : 0 }}>
         {names.map((s) => (
           <div key={s.id} style={{ display: "flex", justifyContent: "space-between", fontSize: 28, padding: "12px 0", borderBottom: `1px solid ${C.line}` }}>
             <span>{s.name}</span><span style={{ color: C.dim }}>{cname(s.c)}</span>
@@ -101,7 +102,7 @@ function storyCard(st, src, post) {
 function headlineCard(x, s, post) {
   return (
     <Frame post={post} kicker="headline" foot={`${london(x.w)} London`}>
-      <div style={{ fontFamily: "Cormorant SC", fontSize: 32, color: C.gilt }}>{(s?.name || "").toLowerCase()}</div>
+      <div style={{ fontFamily: "Cormorant SC", fontSize: post === "og" ? 28 : 32, color: C.gilt }}>{(s?.name || "").toLowerCase()}</div>
       <div style={{ fontSize: 26, color: C.dim, marginTop: 8 }}>{[TYPES[s?.type], cname(s?.c)].filter(Boolean).join(", ")}</div>
       <div style={{ flex: 1 }} />
       <div style={{ fontFamily: "Cormorant Garamond", fontWeight: 600, fontSize: Math.round(titleSize(x.t, post) * 1.12), lineHeight: 1.06 }}>{`“${clip(x.t, 200)}”`}</div>
@@ -131,12 +132,12 @@ function statCard(i, pulse, post) {
     <Frame post={post} kicker="markets" foot={`Delayed prices, Yahoo Finance · ${london(i.at || pulse.at)} London`}>
       <div style={{ fontFamily: "Cormorant SC", fontSize: 36, color: C.gilt }}>{i.name.toLowerCase()}</div>
       <div style={{ flex: 1 }} />
-      <div style={{ fontFamily: "Cormorant Garamond", fontWeight: 600, fontSize: post ? 170 : 200, lineHeight: 1 }}>{i.k === "vix" ? i.price.toFixed(1) : fmtPrice(i.price, i.unit)}</div>
-      <div style={{ fontFamily: "Cormorant Garamond", fontWeight: 600, fontSize: post ? 80 : 96, color: up ? C.up : C.dim, marginTop: 10 }}>{i.change == null ? "" : `${fmtChange(i.change)} on the day`}</div>
-      {pts && <div style={{ display: "flex", marginTop: 50 }}><Spark pts={pts} prev={pulse.session.prev} w={post ? 900 : 900} h={post ? 200 : 300} /></div>}
+      <div style={{ fontFamily: "Cormorant Garamond", fontWeight: 600, fontSize: post === "og" ? 120 : post ? 170 : 200, lineHeight: 1 }}>{i.k === "vix" ? i.price.toFixed(1) : fmtPrice(i.price, i.unit)}</div>
+      <div style={{ fontFamily: "Cormorant Garamond", fontWeight: 600, fontSize: post === "og" ? 54 : post ? 80 : 96, color: up ? C.up : C.dim, marginTop: 10 }}>{i.change == null ? "" : `${fmtChange(i.change)} on the day`}</div>
+      {pts && post !== "og" && <div style={{ display: "flex", marginTop: 50 }}><Spark pts={pts} prev={pulse.session.prev} w={900} h={post ? 200 : 300} /></div>}
       <div style={{ flex: 1 }} />
       {mood && (
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 30, padding: "20px 0", borderTop: `1px solid ${C.line}`, marginBottom: 30 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 30, padding: post === "og" ? "12px 0" : "20px 0", borderTop: `1px solid ${C.line}`, marginBottom: post === "og" ? 16 : 30 }}>
           <span>Market mood</span><span style={{ color: C.gilt }}>{`${mood.word} · VIX ${mood.level.toFixed(1)}`}</span>
         </div>
       )}
@@ -148,7 +149,7 @@ function notFound(post) {
   return (
     <Frame post={post} kicker="ledge desk" foot="Markets, world news and the law of sovereign debt">
       <div style={{ flex: 1 }} />
-      <div style={{ fontFamily: "Cormorant Garamond", fontWeight: 600, fontSize: 84, lineHeight: 1.1 }}>That item has moved on. Today's news is on the desk.</div>
+      <div style={{ fontFamily: "Cormorant Garamond", fontWeight: 600, fontSize: post === "og" ? 60 : 84, lineHeight: 1.1 }}>That item has moved on. Today's news is on the desk.</div>
       <div style={{ flex: 1 }} />
     </Frame>
   );
@@ -156,8 +157,9 @@ function notFound(post) {
 
 export async function GET(req) {
   const q = new URL(req.url).searchParams;
-  const post = q.get("fmt") === "post";
-  const size = post ? { width: 1080, height: 1350 } : { width: 1080, height: 1920 };
+  const fmt = q.get("fmt");
+  const post = fmt === "og" ? "og" : fmt === "post";
+  const size = post === "og" ? { width: 1200, height: 630 } : post ? { width: 1080, height: 1350 } : { width: 1080, height: 1920 };
 
   let body = null;
   if (q.get("story") || q.get("h")) {

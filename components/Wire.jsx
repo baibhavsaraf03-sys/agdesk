@@ -69,7 +69,7 @@ function Story({ st, src, ask, open, onToggle, postsBy, acct }) {
           )}
           <p className="wire-regions">{regions.map(([r, n]) => `${REGIONS[r] || r} ${n}`).join(" · ")}
             {lopsided ? <em> · Mostly covered by outlets in {REGIONS[top[0]]}</em> : null}</p>
-          <div className="shr-row"><ShareButton q={`story=${encodeURIComponent(st.key)}`} link={`/?story=${encodeURIComponent(st.key)}#WIRE`} name="ledge-desk-story" label="Share this story" /></div>
+          <div className="shr-row"><ShareButton q={`story=${encodeURIComponent(st.key)}`} title={st.title} name="ledge-desk-story" label="Share this story" /></div>
           <ul className="wire-items">
             {st.items.map((x) => (
               <li key={x.s + x.w}>
@@ -168,7 +168,7 @@ export default function Wire({ ask, initialTab, focus }) {
               <time>{new Date(x.w).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</time>
               <Label src={src[x.s]} />
               <a href={x.u} target="_blank" rel="noopener noreferrer">{x.t}</a>
-              <ShareButton q={`h=${encodeURIComponent(x.u)}`} link="/#WIRE" name="ledge-desk-headline" />
+              <ShareButton q={`h=${encodeURIComponent(x.u)}`} title={x.t} name="ledge-desk-headline" />
             </li>
           ))}
         </ul>

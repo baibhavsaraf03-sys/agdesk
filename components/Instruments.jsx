@@ -305,7 +305,7 @@ export function Instruments({ pulse, failed, reads, onAsk, onShare, onChart, onC
           <button type="button" className="btn" onClick={onShare}>Share today&apos;s card</button>
           <span className="shr-figs">Share a figure:{" "}
             {[["spx", "S&P 500"], ["ndx", "Nasdaq"], ["ftse", "FTSE 100"], ["dax", "DAX"], ["nky", "Nikkei"], ["gold", "Gold"], ["brent", "Brent"], ["eurusd", "EUR/USD"], ["vix", "VIX"]].map(([k, n]) => (
-              <ShareButton key={k} q={`stat=${k}`} link="/#DIAL" name={`ledge-desk-${k}`} label={n} />
+              <ShareButton key={k} q={`stat=${k}`} title={`${n} today, on Ledge Desk`} name={`ledge-desk-${k}`} label={n} />
             ))}
           </span>
         </div>

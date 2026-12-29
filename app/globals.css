@@ -2085,3 +2085,7 @@ body:has(.mini) .wrap{padding-bottom:96px}
 .shr-acts{display:flex;flex-direction:column;gap:8px;margin-top:14px}
 .shr-acts .btn{width:100%;justify-content:center}
 .shr-note{font-size:.86rem;color:var(--fg-dim);margin:12px 0 0;line-height:1.45;word-break:break-word}
+:root:is([data-theme="dark"],[data-theme="light"]) .shr-k{margin:16px 0 6px;font-family:var(--serif);font-size:1.05rem;font-variant:normal;text-transform:none;letter-spacing:0;color:var(--fg-dim);font-weight:500}
+.shr-plat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+:root:is([data-theme="dark"],[data-theme="light"]) .shr-plat .btn{justify-content:center;text-align:center;padding:8px 4px;text-decoration:none}
+.shr-land{max-width:640px;margin:20vh auto;padding:0 20px}

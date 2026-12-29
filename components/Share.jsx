@@ -1,35 +1,51 @@
 "use client";
 
 /**
- * Share one item to Instagram (or anywhere the phone's share sheet offers). The button opens a small
- * panel with the card from /card/share, and offers: a Story (1080×1920), a post (1080×1350), copy the
- * link, download. Instagram has no web link for posting, so the picture goes through the phone's share
- * sheet (Web Share with a file); the link is copied at the same time so it can be pasted into a link
- * sticker. On a computer the picture is downloaded instead.
- *   <ShareButton q="story=KEY" link="/?story=KEY#WIRE" name="ledge-desk-story" />
+ * Share one item. The button opens a small panel with the item's card from /card/share and offers:
+ *  - Instagram Story (1080×1920) or post (1080×1350): Instagram has no web link for posting, so the
+ *    picture goes through the phone's share sheet (Web Share with a file; TikTok, Snapchat etc. appear
+ *    there too) and the link is copied for a link sticker. On a computer the picture is downloaded.
+ *  - X, LinkedIn, Facebook, Threads, Bluesky, Reddit, WhatsApp, Telegram, email: each platform's own
+ *    share address with the item's link, ledgedesk.com/s?…, whose preview is the item's card
+ *    (app/s/page.jsx, /card/share?…&fmt=og).
+ *   <ShareButton q="story=KEY" title="Headline" name="ledge-desk-story" />
  */
 import { useEffect, useState } from "react";
 
 const SITE = "https://ledgedesk.com";
 
-export function ShareButton({ q, link, name = "ledge-desk", label = "Share", className = "" }) {
+export function ShareButton({ q, title = "", name = "ledge-desk", label = "Share", className = "" }) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className={`shr-btn ${className}`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(true); }}>{label}</button>
-      {open && <SharePanel q={q} link={link} name={name} onClose={() => setOpen(false)} />}
+      {open && <SharePanel q={q} title={title} name={name} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
-function SharePanel({ q, link, name, onClose }) {
+const PLATFORMS = [
+  ["X", (u, t) => `https://x.com/intent/tweet?text=${t}&url=${u}`],
+  ["LinkedIn", (u) => `https://www.linkedin.com/sharing/share-offsite/?url=${u}`],
+  ["Facebook", (u) => `https://www.facebook.com/sharer/sharer.php?u=${u}`],
+  ["Threads", (u, t) => `https://www.threads.net/intent/post?text=${t}%20${u}`],
+  ["Bluesky", (u, t) => `https://bsky.app/intent/compose?text=${t}%20${u}`],
+  ["Reddit", (u, t) => `https://www.reddit.com/submit?url=${u}&title=${t}`],
+  ["WhatsApp", (u, t) => `https://wa.me/?text=${t}%20${u}`],
+  ["Telegram", (u, t) => `https://t.me/share/url?url=${u}&text=${t}`],
+  ["Email", (u, t) => `mailto:?subject=${t}&body=${t}%0A%0A${u}`]
+];
+
+function SharePanel({ q, title, name, onClose }) {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState("");
   const [canFiles, setCanFiles] = useState(false);
-  const url = SITE + (link || "/");
+  const url = `${SITE}/s?${q}`;
+  const [native, setNative] = useState(false);
 
   useEffect(() => {
     try { setCanFiles(!!navigator.canShare?.({ files: [new File(["x"], "x.png", { type: "image/png" })] })); } catch {}
+    setNative(typeof navigator.share === "function");
     const k = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
@@ -80,10 +96,18 @@ function SharePanel({ q, link, name, onClose }) {
           <button type="button" className="shr-x" onClick={onClose} aria-label="Close">Close</button>
         </div>
         <img className="shr-prev" src={`/card/share?${q}&fmt=post`} alt="The card that will be shared" />
+        <h4 className="shr-k">Picture for Instagram</h4>
         <div className="shr-acts">
           <button type="button" className="btn pri" disabled={!!busy} onClick={() => send("story")}>{busy === "story" ? "Making the card…" : canFiles ? "Instagram Story" : "Download for a Story"}</button>
           <button type="button" className="btn" disabled={!!busy} onClick={() => send("post")}>{busy === "post" ? "Making the card…" : canFiles ? "Instagram post" : "Download for a post"}</button>
           <button type="button" className="btn" onClick={() => copy(false)}>Copy link</button>
+        </div>
+        <h4 className="shr-k">Share the link</h4>
+        <div className="shr-plat">
+          {PLATFORMS.map(([n, f]) => (
+            <a key={n} className="btn" href={f(encodeURIComponent(url), encodeURIComponent(title || "Ledge Desk"))} target="_blank" rel="noopener noreferrer">{n}</a>
+          ))}
+          {native && <button type="button" className="btn" onClick={() => navigator.share({ title: title || "Ledge Desk", url }).catch(() => {})}>More apps</button>}
         </div>
         <p className="shr-note">{msg || (canFiles ? "Pick Instagram in the list that opens. The link is copied as well, for a link sticker." : "On a phone this opens Instagram directly. Here it downloads the picture.")}</p>
       </div>

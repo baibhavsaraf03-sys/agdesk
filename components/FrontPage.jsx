@@ -14,8 +14,8 @@ import { TYPES, COUNTRIES } from "@/lib/sources.mjs";
 import { fmtChange, fmtPrice } from "@/lib/pulse.mjs";
 import { ShareButton } from "./Share";
 
-const shareStory = (st) => <ShareButton q={`story=${encodeURIComponent(st.key)}`} link={`/?story=${encodeURIComponent(st.key)}#WIRE`} name="ledge-desk-story" />;
-const shareHead = (x) => <ShareButton q={`h=${encodeURIComponent(x.u)}`} link="/#WIRE" name="ledge-desk-headline" />;
+const shareStory = (st) => <ShareButton q={`story=${encodeURIComponent(st.key)}`} title={st.title} name="ledge-desk-story" />;
+const shareHead = (x) => <ShareButton q={`h=${encodeURIComponent(x.u)}`} title={x.t} name="ledge-desk-headline" />;
 
 const ago = (w) => {
   const m = Math.max(0, Math.round((Date.now() - w) / 60000));
