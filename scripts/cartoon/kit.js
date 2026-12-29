@@ -291,10 +291,20 @@
     }
     return s + `</g>`;
   }
-  const SCENES = { room, bank, calendar, receipt, subs, card, stat, crypto, vote, end, desk, couple: room, maya: room, dev: room };
+  // Film style (29 Dec): the end card, as in the reference reels: black, a small line, the next part in glowing capitals.
+  function part(b) {
+    const last = b.card === "THE END";
+    return `<rect width="${W}" height="${H}" fill="#050507"/>
+      <defs><filter id="glow" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="16" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      <linearGradient id="ember" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd37a"/><stop offset="1" stop-color="#ff6a2b"/></linearGradient></defs>
+      ${last ? "" : T(540, 860, 64, "FOLLOW + SUB", { f: "#f2efe8", ff: "Poppins", w: 800, ls: 6 })}
+      <g class="pop" filter="url(#glow)">${T(540, last ? 1000 : 1010, last ? 150 : 128, last ? "THE END" : "FOR " + b.card, { f: "url(#ember)", ff: "Poppins", w: 800, ls: 4 })}</g>`;
+  }
+  const SCENES = { room, bank, calendar, receipt, subs, card, stat, crypto, vote, end, desk, part, couple: room, maya: room, dev: room };
 
   /* ---------- HUD, stamp, caption ---------- */
   function hud(ep) {
+    if (ep.style === "film") return `<g class="parttag">${T(70, 150, 34, `PART ${ep.part}`, { a: "start", f: "rgba(255,255,255,.82)", ff: "Poppins", w: 600, ls: 10 })}</g>`;
     return `<g><rect x="36" y="96" width="180" height="120" rx="20" fill="#1c2033" stroke="#3b4266" stroke-width="5"/>
       ${T(126, 136, 26, ep.season >= 2 ? `S${ep.season} · DAY` : "DAY", { f: "#aab1d6", ff: "Nunito", w: 900, ls: 3 })}${T(126, 198, 60, ep.season === 3 ? `${ep.day}` : `${ep.day}/${ep.of}`, {})}
       <rect x="232" y="96" width="250" height="120" rx="20" fill="#1c2033" stroke="#3b4266" stroke-width="5"/>
@@ -308,6 +318,7 @@
       ${T(540, y + 40, 100, txt, { f: C.red })}</g></g>`;
 
   function capHTML(chunk, tone) {
+    if (document.body.classList.contains("film")) return esc(chunk).replace(/\*([^*]+)\*/g, `<span class="fig">$1</span>`).replace(/\^([^^]+)\^/g, `<span class="emo">$1</span>`);
     const hi = tone === "red" ? C.red : C.gold;
     return document.body.classList.contains("sketch") ? esc(chunk).replace(/\*([^*]+)\*/g, `<span class="hi">$1</span>`) : esc(chunk).replace(/\*([^*]+)\*/g, `<span style="color:${hi}">$1</span>`);
   }
@@ -315,7 +326,7 @@
   /* ---------- timeline ---------- */
   let EP = null, TL = null, cur = -1, els = {};
   window.setup = (ep, tl) => {
-    EP = ep; TL = tl;
+    EP = ep; TL = tl; window.EPISODE = ep;
     // Cover (4 Dec): the first second shows the episode's own headline on its own colour, fully
     // drawn at t=0, so the profile grid stops looking like the same video over and over.
     if (ep.cover) {
@@ -355,7 +366,7 @@
       </div>
       ${b.scene === "end" ? "" : `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="position:absolute;inset:0">${hud(EP)}</svg>`}
       ${EP.format === "coach" ? `<div id="flash" style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(255,40,40,0) 35%,rgba(255,30,30,.75));opacity:0;pointer-events:none"></div>` : ""}
-      <div id="cap" style="position:absolute;left:40px;right:40px;top:${b.scene === "end" ? 1580 : td ? 1330 : cast.length === 2 ? 1560 : withTheo ? 980 : 1440}px;text-align:center">
+      <div id="cap" style="position:absolute;left:40px;right:40px;top:${EP.style === "film" ? 1180 : b.scene === "end" ? 1580 : td ? 1330 : cast.length === 2 ? 1560 : withTheo ? 980 : 1440}px;text-align:center">
         ${b.sticker ? `<div class="stk">${esc(b.sticker)}</div>` : ""}
         ${EP.format === "coach" && b.who && b.who !== "narr" ? `<div class="who who-${b.who}">${{ coach: "COACH", theo: "THEO", dev: "DEV", maya: "MAYA" }[b.who] || ""}</div>` : ""}<div id="capline"></div></div>`;
     els = {
@@ -409,6 +420,14 @@
     if (els.line) els.line.setAttribute("stroke-dashoffset", String(1 - ease((lt - 0.3) / Math.max(0.8, D * 0.6))));
     if (els.newLine) { const a = (lt - 0.2) / 0.3; els.newLine.style.opacity = Math.min(1, Math.max(0, a)); els.newLine.setAttribute("transform", `translate(${60 * (1 - ease(a))} 0)`); }
     els.opts.forEach((o, k) => { const a = (lt - 0.6 - k * 1.1) / 0.3; o.style.opacity = Math.min(1, Math.max(0, a * 1.5)); o.style.transform = `scale(${0.7 + 0.3 * back(a)})`; });
+    // Film: the arc's title fades in over the opening and out again, under the PART tag.
+    if (EP.style === "film") {
+      let ti = document.getElementById("ftitle");
+      if (!ti) { ti = document.createElement("div"); ti.id = "ftitle"; ti.textContent = EP.arc || ""; document.body.appendChild(ti); }
+      const o = t < 0.4 ? t / 0.4 : t < 3.2 ? 1 : Math.max(0, 1 - (t - 3.2) / 0.6);
+      ti.style.opacity = b.scene === "part" ? 0 : o;
+      const pt = document.querySelector(".parttag"); if (pt) pt.style.opacity = t < 6 ? 1 : 0.55;
+    }
     const cv = document.getElementById("cover");
     if (cv) { const o = t < 1.1 ? 1 : Math.max(0, 1 - (t - 1.1) / 0.3); cv.style.opacity = o; cv.style.display = o > 0 ? "" : "none"; document.getElementById("cap").style.visibility = o > 0.4 ? "hidden" : ""; }
     // caption: one chunk at a time, popping in
@@ -423,6 +442,7 @@
     if (sketch) {
       const sp = els.cap.firstChild;
       if (sp) sp.style.transform = B.loud ? `rotate(${[-3, 2.5, -2, 3.5].at(c % 4) + Math.sin(t * 61) * 1.2}deg) scale(${1.25 - 0.13 * ease((t - (B.chunks[c]?.t || 0)) / 0.12)})` : `rotate(${[-1.6, 1.2, -0.8, 1.8].at(c % 4)}deg)`;
-    } else if (c >= 0) { const a = (t - B.chunks[c].t) / 0.13; const sp = els.cap.firstChild; if (sp) sp.style.transform = `scale(${1.32 - 0.32 * ease(a)})`; }
+    } else if (c >= 0 && document.body.classList.contains("film")) { const a = (t - B.chunks[c].t) / 0.16; const sp = els.cap.firstChild; if (sp) { sp.style.transform = `scale(${1.1 - 0.1 * ease(a)})`; sp.style.opacity = Math.min(1, 0.2 + a); } }
+    else if (c >= 0) { const a = (t - B.chunks[c].t) / 0.13; const sp = els.cap.firstChild; if (sp) sp.style.transform = `scale(${1.32 - 0.32 * ease(a)})`; }
   };
 })();

@@ -7,6 +7,13 @@
  */
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+// Film style (29 Dec): set by kit.js before this module runs.
+const FILM = window.EPISODE?.style === "film";
 
 const W = 1080, H = 1920;
 const canvas = document.getElementById("gl");
@@ -495,6 +502,7 @@ const LOOK = {
 };
 // Faces painted on the head, one texture per expression, plus a talking (open-mouth) version.
 function faceTex(face, talk, who) {
+  if (FILM) return filmFace(face, talk, who);
   return tex(256, 256, (x) => {
     x.clearRect(0, 0, 256, 256);
     const L = LOOK[who];
@@ -523,6 +531,51 @@ function faceTex(face, talk, who) {
   });
 }
 const FACES = ["neutral", "happy", "shock", "sad", "smug", "worried"];
+// Film faces (29 Dec, owner's reference: the drama is in the faces): larger eyes with a coloured iris and two
+// catch-lights, lashes, a blush when happy or embarrassed, tears when sad, glossy eyes when worried.
+function filmFace(face, talk, who) {
+  return tex(256, 256, (x) => {
+    x.clearRect(0, 0, 256, 256);
+    const L = LOOK[who], iris = { theo: "#5a3a22", dev: "#3b5a3a", maya: "#3a2418" }[who] || "#4a3020";
+    x.lineCap = "round"; x.lineJoin = "round";
+    const closed = face === "happy" && !talk;
+    const eye = (cx, side) => {
+      const ry = face === "shock" ? 34 : face === "sad" ? 26 : 30, rx = face === "shock" ? 22 : 20, cy = 116;
+      if (closed) { x.strokeStyle = "#16151c"; x.lineWidth = 8; x.beginPath(); x.arc(cx, cy + 6, 20, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); return; }
+      x.fillStyle = "#fff"; x.beginPath(); x.ellipse(cx, cy, rx + 4, ry + 4, 0, 0, 7); x.fill();
+      const g = x.createLinearGradient(0, cy - ry, 0, cy + ry); g.addColorStop(0, "#16151c"); g.addColorStop(0.45, iris); g.addColorStop(1, "#c88a52");
+      x.fillStyle = g; x.beginPath(); x.ellipse(cx + (face === "smug" ? 4 : 0), cy + (face === "sad" ? 4 : 2), rx * 0.82, ry * 0.9, 0, 0, 7); x.fill();
+      x.fillStyle = "#0c0b10"; x.beginPath(); x.ellipse(cx + (face === "smug" ? 4 : 0), cy + 2, rx * 0.36, ry * 0.42, 0, 0, 7); x.fill();
+      x.fillStyle = "#fff"; x.beginPath(); x.ellipse(cx - 7, cy - 11, 7, 9, -0.4, 0, 7); x.fill();
+      x.beginPath(); x.arc(cx + 7, cy + 12, 3.5, 0, 7); x.fill();
+      if (face === "sad" || face === "worried") { x.fillStyle = "rgba(170,215,255,.55)"; x.beginPath(); x.ellipse(cx, cy + ry * 0.55, rx * 0.8, 6, 0, 0, 7); x.fill(); }
+      // upper lid and lashes
+      x.strokeStyle = "#16151c"; x.lineWidth = 7; x.beginPath(); x.ellipse(cx, cy, rx + 5, ry + 5, 0, Math.PI * 1.08, Math.PI * 1.92); x.stroke();
+      x.lineWidth = 4; x.beginPath(); x.moveTo(cx + side * (rx + 2), cy - ry + 2); x.lineTo(cx + side * (rx + 12), cy - ry - 6); x.stroke();
+      if (face === "smug" || face === "sad" || face === "worried") { x.fillStyle = L.skin; x.fillRect(cx - 28, cy - ry - 10, 56, face === "smug" ? 26 : 14); }
+    };
+    eye(90, -1); eye(166, 1);
+    if (face === "happy" || face === "worried" || face === "smug") {
+      x.fillStyle = face === "happy" ? "rgba(255,110,130,.42)" : "rgba(255,120,130,.28)";
+      [[62, 160], [194, 160]].forEach(([bx, by]) => { x.beginPath(); x.ellipse(bx, by, 24, 11, 0, 0, 7); x.fill(); });
+    }
+    if (face === "sad") {
+      x.strokeStyle = "rgba(160,210,255,.9)"; x.lineWidth = 7;
+      [[78, 146], [178, 146]].forEach(([tx, ty]) => { x.beginPath(); x.moveTo(tx, ty); x.quadraticCurveTo(tx - 4, ty + 34, tx + 2, ty + 62); x.stroke(); });
+    }
+    x.lineWidth = 8; x.strokeStyle = L.hair;
+    const br = { happy: [[66, 70, 110, 62], [146, 62, 190, 70]], shock: [[66, 56, 110, 48], [146, 48, 190, 56]], sad: [[70, 70, 110, 80], [146, 80, 186, 70]],
+      smug: [[70, 80, 110, 80], [146, 70, 186, 60]], worried: [[70, 80, 110, 64], [146, 64, 186, 80]] }[face] || [[68, 72, 110, 68], [146, 68, 188, 72]];
+    br.forEach(([a, b, c, d]) => { x.beginPath(); x.moveTo(a, b); x.lineTo(c, d); x.stroke(); });
+    x.lineWidth = 6; x.strokeStyle = "#2a1418"; x.fillStyle = "#5b1f2a";
+    if (talk || face === "shock") { x.beginPath(); x.ellipse(128, 192, talk ? 16 : 11, talk ? 13 : 16, 0, 0, 7); x.fill(); x.stroke(); }
+    else if (face === "happy") { x.beginPath(); x.moveTo(108, 186); x.quadraticCurveTo(128, 206, 148, 186); x.stroke(); }
+    else if (face === "sad") { x.beginPath(); x.moveTo(112, 200); x.quadraticCurveTo(128, 188, 144, 200); x.stroke(); }
+    else if (face === "smug") { x.beginPath(); x.moveTo(110, 194); x.quadraticCurveTo(136, 200, 150, 184); x.stroke(); }
+    else if (face === "worried") { x.beginPath(); x.moveTo(110, 198); x.quadraticCurveTo(120, 190, 128, 196); x.quadraticCurveTo(136, 202, 146, 194); x.stroke(); }
+    else { x.beginPath(); x.moveTo(114, 194); x.lineTo(142, 194); x.stroke(); }
+  });
+}
 
 function makePerson(who) {
   const L = LOOK[who], root = new THREE.Group(), body = new THREE.Group(); root.add(body);
@@ -586,6 +639,7 @@ function useSet(name) {
   key.color.set(S.key); key.intensity = S.keyI || (w ? 1.5 : 2.2); rim.visible = S.rim; lamp.visible = name === "room" || !!S.warm;
   wLights.forEach((l) => (l.visible = w || !!S.wl)); dress(w || name === "palace");
   scene.fog.near = S.city ? 70 : name === "palace" ? 40 : 18; scene.fog.far = S.city ? 260 : name === "palace" ? 90 : 34;
+  filmLights();
 }
 
 
@@ -705,6 +759,109 @@ function roomCamera(sh, S, mid, duo, t) {
   return [V(mid.x, 3.4, mid.z + 7), V(mid.x, 3, mid.z)];
 }
 
+/* ---------- Film look (29 Dec) ----------
+ * The owner's reference reels: every part has one colour (fire orange, moonlit teal), glowing lights, floating
+ * embers, snow or leaves, faces in close-up, slow push-ins and quick cuts. Here: a mood per episode (the
+ * writer picks it) that tints the grade, the fog and the key light; bloom on bright things; particles that
+ * are a function of the clock (so any frame renders alone); a vignette and fine grain. */
+const MOOD = {
+  ember: { lift: [0.06, 0.01, 0.0], gain: [1.18, 0.86, 0.62], sat: 1.15, fog: "#3a1406", key: "#ffb070", hemi: "#ff9a5c", parts: "ember" },
+  moon: { lift: [0.0, 0.03, 0.06], gain: [0.72, 0.98, 1.12], sat: 0.95, fog: "#0b2230", key: "#9fd8ff", hemi: "#6fb6d6", parts: "dust" },
+  dusk: { lift: [0.05, 0.0, 0.06], gain: [1.12, 0.86, 0.98], sat: 1.1, fog: "#2c1630", key: "#ffa47a", hemi: "#b27ad6", parts: "leaf" },
+  dawn: { lift: [0.05, 0.04, 0.02], gain: [1.1, 1.02, 0.86], sat: 1.0, fog: "#d9c39a", key: "#ffe0a8", hemi: "#ffe6c2", parts: "dust" },
+  gold: { lift: [0.05, 0.03, 0.0], gain: [1.14, 0.98, 0.72], sat: 1.08, fog: "#2a1a08", key: "#ffc46b", hemi: "#ffd08a", parts: "dust" },
+  rain: { lift: [0.0, 0.02, 0.04], gain: [0.82, 0.92, 1.04], sat: 0.75, fog: "#1c252d", key: "#bcd4ea", hemi: "#8aa4b8", parts: "rain" },
+  snow: { lift: [0.03, 0.04, 0.07], gain: [0.9, 0.98, 1.1], sat: 0.82, fog: "#c9d6e6", key: "#dfeaff", hemi: "#cfe0ff", parts: "snow" }
+};
+const M = FILM ? MOOD[window.EPISODE?.mood] || MOOD.moon : null;
+let composer = null, grade = null, PARTS = null;
+if (FILM) {
+  composer = new EffectComposer(renderer);
+  composer.setPixelRatio(1); composer.setSize(W, H);
+  composer.addPass(new RenderPass(scene, camera));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.55, 0.55, 0.72));
+  composer.addPass(new OutputPass());
+  grade = new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, lift: { value: new THREE.Vector3(...M.lift) }, gain: { value: new THREE.Vector3(...M.gain) }, sat: { value: M.sat }, time: { value: 0 }, vig: { value: 0.42 } },
+    vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+    fragmentShader: `uniform sampler2D tDiffuse; uniform vec3 lift; uniform vec3 gain; uniform float sat; uniform float time; uniform float vig; varying vec2 vUv;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + time*7.0) * 43758.5453); }
+      void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb;
+        float l = dot(c, vec3(0.299,0.587,0.114)); c = mix(vec3(l), c, sat);
+        c = c * gain + lift * (1.0 - c);
+        c = (c - 0.5) * 1.08 + 0.5;
+        vec2 d = vUv - 0.5; d.x *= 0.62; c *= 1.0 - vig * smoothstep(0.18, 0.72, length(d));
+        c += (h(vUv * 900.0) - 0.5) * 0.035;
+        gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }`
+  });
+  composer.addPass(grade);
+  // Particles around the camera's subject.
+  const N = M.parts === "rain" ? 900 : 420;
+  const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+  const seeds = Array.from({ length: N }, (_, i) => [Math.sin(i * 12.9898) * 43758.5453 % 1, Math.sin(i * 78.233) * 12543.123 % 1, Math.sin(i * 39.425) * 9875.31 % 1, Math.sin(i * 4.1) * 3141.59 % 1].map((v) => Math.abs(v)));
+  const dot = tex(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.35, "rgba(255,255,255,.6)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64); });
+  const col = { ember: "#ffb35c", dust: "#fff1d0", leaf: "#e08a3c", snow: "#ffffff", rain: "#b8d0e8" }[M.parts];
+  const pm = new THREE.PointsMaterial({ map: dot, color: col, size: M.parts === "ember" ? 0.13 : M.parts === "snow" ? 0.11 : M.parts === "leaf" ? 0.16 : M.parts === "rain" ? 0.05 : 0.06,
+    transparent: true, depthWrite: false, blending: M.parts === "leaf" || M.parts === "snow" ? THREE.NormalBlending : THREE.AdditiveBlending, opacity: M.parts === "dust" ? 0.7 : 0.95, fog: false });
+  PARTS = new THREE.Points(geo, pm); PARTS.frustumCulled = false; PARTS.userData.seeds = seeds; scene.add(PARTS);
+}
+function filmParticles(t, at) {
+  if (!PARTS) return;
+  const a = PARTS.geometry.attributes.position, sd = PARTS.userData.seeds, kind = M.parts, R = 9, Hh = 7;
+  for (let i = 0; i < sd.length; i++) {
+    const [u, v, w, q] = sd[i];
+    let x = (u - 0.5) * 2 * R, z = (w - 0.5) * 2 * R, y;
+    if (kind === "ember") { y = ((v * Hh + t * (0.5 + q * 0.7)) % Hh); x += Math.sin(t * 0.9 + q * 6) * 0.6; }
+    else if (kind === "rain") { y = Hh - ((v * Hh + t * 14) % Hh); }
+    else if (kind === "snow") { y = Hh - ((v * Hh + t * (0.35 + q * 0.3)) % Hh); x += Math.sin(t * 0.7 + q * 9) * 0.5; }
+    else if (kind === "leaf") { y = Hh - ((v * Hh + t * (0.6 + q * 0.4)) % Hh); x += Math.sin(t * 1.3 + q * 7) * 0.9; z += Math.cos(t * 1.1 + q * 5) * 0.4; }
+    else { y = (v * Hh + Math.sin(t * 0.3 + q * 8) * 0.4); x += Math.sin(t * 0.2 + q * 3) * 0.6; }
+    a.setXYZ(i, at.x + x, y, at.z + z);
+  }
+  a.needsUpdate = true;
+}
+function filmLights() {
+  if (!FILM) return;
+  const blend = (c, to, k) => c.lerp(new THREE.Color(to), k);
+  blend(key.color, M.key, 0.55); blend(hemi.color, M.hemi, 0.5);
+  const fc = scene.fog.color.clone().lerp(new THREE.Color(M.fog), 0.6); scene.fog.color.copy(fc);
+  if (scene.background?.isColor) scene.background.lerp(new THREE.Color(M.fog), 0.5);
+}
+if (FILM) filmLights();
+// Film camera: quicker cuts (the reference's median shot was 1.25 s), more close-ups and slow push-ins.
+function filmShot(b, lt, first) {
+  const h = hashS(b.say || b.scene), len = b.silent ? 1.7 + (h % 3) * 0.3 : 1.05 + (h % 5) * 0.12;
+  const k = Math.floor(lt / len), local = lt - k * len;
+  const narr = !b.who || b.who === "narr";
+  const A = narr ? ["push", "wide", "close", "low", "ots", "push", "aerial", "track"] : ["close", "ots", "push", "close", "two"];
+  let type = A[((h >>> 3) + k * 3) % A.length];
+  if (b.silent) type = ["orbit", "push", "low", "aerial"][((h >>> 2) + k) % 4];
+  if (first && k === 0) type = "push";
+  if (b.loud && k === 0) type = "close";
+  return { type, local, len };
+}
+function filmCamera(sh, P, S, Q, inCity, duo) {
+  const u = sh.local / sh.len, e = 1 - Math.pow(1 - u, 2);
+  const mid = V((P.x + Q.x) / 2, 0, (P.z + Q.z) / 2);
+  // In the city the people face along +X; indoors they face +Z.
+  const fwd = inCity ? V(1, 0, 0) : V(0, 0, 1), side = inCity ? V(0, 0, 1) : V(1, 0, 0);
+  // On the avenue the lamp posts and trees stand at the kerb, so the camera stays in line with the walkers.
+  const at = (o, f, s, y) => { if (inCity) s = Math.max(-0.4, Math.min(0.4, s)); return V(o.x + fwd.x * f + side.x * s, y, o.z + fwd.z * f + side.z * s); };
+  switch (sh.type) {
+    case "push": return [at(S, 7.0 - 2.2 * e, 0.8, 3.5), V(S.x, 3.0, S.z), 36 - 3 * e];
+    case "close": return [at(S, 4.3 - 0.3 * e, 0.7, 3.4), V(S.x, 3.05, S.z), 32];
+    case "ots": { const O = S === P ? Q : P; if (O === S) return [at(S, 5.0, 1.6, 3.6), V(S.x, 3.0, S.z), 34]; const dx = S.x - O.x, dz = S.z - O.z, L = Math.hypot(dx, dz) || 1;
+      return [V(O.x - dx / L * 2.4 + dz / L * 1.3, 3.9, O.z - dz / L * 2.4 - dx / L * 1.3), V(S.x, 3.0, S.z), 34]; }
+    case "low": return [at(S, 2.6, 1.2, 0.9 + 0.3 * e), V(S.x, 3.4, S.z), 40];
+    case "wide": return [at(mid, 9.5 - 1.2 * e, 1.5, 3.0), V(mid.x, 2.8, mid.z), 38];
+    case "two": return [at(mid, 5.8, 2.2, 3.2), V(mid.x, 3.0, mid.z), 36];
+    case "track": return [at(mid, 6.5, -2.5 + 2.0 * u, 3.3), V(mid.x, 3.0, mid.z), 38];
+    case "aerial": return [at(mid, 7 - 2 * u, 4, inCity ? 26 - 4 * u : 9), V(mid.x, 1.5, mid.z), 46];
+    case "orbit": { const ang = -0.9 + 1.0 * u, r = 7.5; return [V(mid.x + Math.sin(ang) * r * (inCity ? 1 : 1), 3.1, mid.z + Math.cos(ang) * r), V(mid.x, 2.9, mid.z), 36]; }
+  }
+  return [at(mid, 7, 0, 3.4), V(mid.x, 3, mid.z), 40];
+}
+
 /* ---------- per-frame ---------- */
 let current = null, firstSay = null;
 window.World = {
@@ -752,6 +909,25 @@ window.World = {
       cu.head.rotation.set(narrTalk ? Math.sin(t * 7) * 0.05 : 0, Math.sin(t * 0.8) * 0.15, Math.sin(t * 1.1) * 0.05);
       cu.tail.forEach((sg, k) => { sg.rotation.x = k ? -0.35 : -0.9; sg.rotation.z = Math.sin(t * 2.2 - k * 0.5) * 0.25; });
       const blink = t % 3.7 < 0.12; cu.eyes.forEach((e) => (e.scale.y = blink ? 0.1 : 1)); }
+    if (FILM) {
+      const P = cast.length ? PEOPLE[cast[0]].position : V(0, 0, 0);
+      const Q = cast.length > 1 ? PEOPLE[cast[1]].position : P;
+      const S = cast.includes(b.who) ? PEOPLE[b.who].position : P;
+      const sh = filmShot(b, lt, b.say === firstSay);
+      const [pos, target, fov] = filmCamera(sh, P, S, Q, inCity, cast.length === 2);
+      // Boss stays in the world but does not narrate: his jaw is still.
+      CAT.userData.jaw.rotation.x = 0;
+      camera.fov = fov; camera.updateProjectionMatrix();
+      camera.position.copy(pos); camera.lookAt(target);
+      // Close shots: the fog closes in, so the background falls away like a shallow depth of field.
+      const close = ["close", "push", "ots"].includes(sh.type);
+      const baseNear = inCity ? 70 : activeSet === "palace" ? 40 : 18, baseFar = inCity ? 260 : activeSet === "palace" ? 90 : 34;
+      scene.fog.near = close ? Math.min(baseNear, 6) : baseNear; scene.fog.far = close ? Math.min(baseFar, inCity ? 40 : 22) : baseFar;
+      filmParticles(t, target);
+      grade.uniforms.time.value = t;
+      composer.render();
+      return;
+    }
     const sh = shotFor(b, lt, D, b.say === firstSay);
     const P = cast.length ? PEOPLE[cast[0]].position : V(0, 0, 0);
     const Q = cast.length > 1 ? PEOPLE[cast[1]].position : P;

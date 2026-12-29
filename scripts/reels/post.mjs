@@ -406,7 +406,7 @@ async function theoPrepare(tok) {
   execFileSync("node", [path.join(CARTOON, "render.mjs"), epFile, WORK], { stdio: "inherit" });
   const file = path.join(WORK, `fix-theo-day-${String(ep.day).padStart(2, "0")}.mp4`);
   // 4 Dec: four hashtags, not twelve; the question in the caption stays the last thing read before them.
-  const full = ep.cover ? `${caption.trim()}\n\nEducational, not financial advice.\n\n#fixtheo #personalfinance #budgeting #moneytips`.slice(0, 2150)
+  const full = ep.cover || ep.style === "film" ? `${caption.trim()}\n\nEducational, not financial advice.\n\n#fixtheo #personalfinance #budgeting #moneytips`.slice(0, 2150)
     : finishCaption(caption, ["fixtheo", "budgeting", "debtfree", "creditcard", "brokeLife", "moneytips", ...tags]);
   fs.writeFileSync(path.join(WORK, "caption.txt"), full);
   if (pinned) fs.writeFileSync(path.join(WORK, "pinned.txt"), pinned);

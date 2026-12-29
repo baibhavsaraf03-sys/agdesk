@@ -25,14 +25,19 @@ GAP, LEAD, TAIL = (0.35, 0.04, 0.7) if COACH else (0.22, 0.25, 0.6)
 # Narrator style (24 Dec, owner's reference reel): one hyped narrator at about 250 words a minute,
 # characters cutting in, almost no gap between lines, one word on screen at a time, music that
 # cuts out on punchlines, mixed louder (about -16 LUFS; the reference was -17, ours were -21).
-NARR = ep.get("style") == "narr"
+NARR = ep.get("style") in ("narr", "film")
 if NARR: GAP, LEAD, TAIL = (float(os.environ.get("NARR_GAP", "0.1")), 0.03, 0.8)
+# Film style (29 Dec, owner's knight-and-princess reference): Theo tells his own story, calm and close,
+# at a speaking pace (the reference ran about 3.3 words a second), a breath between lines, silent
+# stretches of picture and music, a slow cinematic score instead of the beat, mixed to -14 LUFS.
+FILM = ep.get("style") == "film"
+if FILM: GAP, LEAD, TAIL = (float(os.environ.get("FILM_GAP", "0.28")), 0.25, 0.2)
 # One voice per character (25 Nov). Kokoro voice names; variables override.
 # Voices (27 Nov, owner: the accented voices were "hard to watch", go back to smooth normal ones):
 # plain Kokoro voices, no pitch shifting, no accent rewriting. ACCENTS=1 brings back the 25 Nov
 # set (Indian coach on hm_psi raised 1.2 with indianise(), French Dev on ff_siwis lowered 0.8).
 ACCENTS = os.environ.get("ACCENTS") == "1"
-CAST = {"narr": os.environ.get("NARR_VOICE", "am_michael"), "coach": os.environ.get("COACH_VOICE", "hm_psi" if ACCENTS else "am_michael"), "theo": os.environ.get("THEO_VOICE_LINE", "am_puck"),
+CAST = {"narr": os.environ.get("FILM_NARR_VOICE", "am_puck") if ep.get("style") == "film" else os.environ.get("NARR_VOICE", "am_michael"), "coach": os.environ.get("COACH_VOICE", "hm_psi" if ACCENTS else "am_michael"), "theo": os.environ.get("THEO_VOICE_LINE", "am_puck"),
         "dev": os.environ.get("DEV_VOICE", "ff_siwis" if ACCENTS else "bm_fable"), "maya": os.environ.get("MAYA_VOICE", "af_bella")}
 # Dev (owner, 27 Nov: "Fable is good but a bit deeper"): bm_fable lowered by DEV_PITCH, pace kept.
 PITCH = {"dev": float(os.environ.get("DEV_PITCH", "0.8")), "coach": float(os.environ.get("COACH_PITCH", "1.2"))} if ACCENTS else {"dev": float(os.environ.get("DEV_PITCH", "0.85"))}
@@ -122,6 +127,8 @@ if model.startswith("kokoro:"):
         v = shift(v, 1.05)
         return v / (np.max(np.abs(v)) or 1) * 0.98
     for b in ep["beats"]:
+        if b.get("silent") or not b.get("say", "").strip():
+            voices.append(np.zeros(int(float(b.get("hold", 3)) * SR))); continue
         vname = CAST.get(b.get("who"), kvoice) if COACH else kvoice
         # English words in every voice; the accent comes from the voice. The coach is British Indian
         # (owner, 25 Nov: "British Hindi, not American"), so his English is always the British form.
@@ -130,6 +137,7 @@ if model.startswith("kokoro:"):
         loud = COACH and b.get("loud")
         base = float(os.environ.get("SPEED", "0.98" if COACH else "1.08"))
         if NARR: base = float(os.environ.get("NARR_SPEED", "1.25")) if b.get("who") == "narr" else float(os.environ.get("CHAR_SPEED", "1.1"))
+        if FILM: base = float(os.environ.get("FILM_SPEED", "1.0")) if b.get("who") == "narr" else float(os.environ.get("FILM_CHAR_SPEED", "1.02"))
         sp = min(2.0, base * (PACE.get(b.get("who"), 1.0) if COACH else 1.0) / pf)
         line = spoken(b["say"])
         if ACCENTS and COACH and b.get("who") == "dev":
@@ -170,7 +178,7 @@ elif model != "none" and os.path.exists(model):
 else:
     for b in ep["beats"]:
         words = len(b["say"].split())
-        voices.append(np.zeros(int((0.35 + words * 0.31) * SR)))
+        voices.append(np.zeros(int(((float(b.get("hold", 3)) if b.get("silent") else 0.35 + words * 0.31)) * SR)))
 
 
 # Captions follow the words actually spoken (20 Nov: captions written separately
@@ -219,21 +227,25 @@ def speech_chunks(b):
 
 def narr_chunks(b):
     # One word at a time, as in the reference; figures highlighted, and a figure's unit kept with it.
+    if b.get("silent"): return []
     out = []
+    hl = {w.lower() for w in b.get("hl", [])}
     for w in b["say"].split():
         bare = re.sub(r"[.,!?:;]+$", "", w).upper()
         if not re.sub(r"[^A-Z0-9$%£]", "", bare): continue
         # Swearing is said in full but starred on screen (F*CK), as in the reference reel.
         if re.match(r"(MOTHER)?(FUCK|SHIT|BITCH|DAMN|ASSHOLE|BULLSHIT)", bare): bare = re.sub(r"[AEIOU]", "\u2731", bare, count=1) if not bare.startswith("MOTHER") else "MOTHERF\u2731CKER"
-        out.append(f"*{bare}*" if re.search(r"[$£%]|\d", bare) else bare)
-    return out or [b.get("cap", "") or "..."]
+        if re.search(r"[$£%]|\d", bare): out.append(f"*{bare}*")
+        elif FILM and re.sub(r"[^a-z']", "", bare.lower()) in hl: out.append(f"^{bare}^")
+        else: out.append(bare)
+    return out or ([] if FILM else [b.get("cap", "") or "..."])
 
 # Timeline: beats end to end; caption chunks spread over the spoken line by length.
 beats, t = [], LEAD
 for b, vo in zip(ep["beats"], voices):
     dur = len(vo) / SR
     chunks = speech_chunks(b)
-    weights = [max(3, len(re.sub(r"[^A-Za-z0-9£%]", "", c))) for c in chunks]
+    weights = [max(3, len(re.sub(r"[^A-Za-z0-9£%]", "", c))) for c in chunks] or [1]
     acc, ch = 0, []
     for c, wgt in zip(chunks, weights):
         ch.append({"t": round(t + dur * acc / sum(weights) * 0.92, 3), "text": c})
@@ -241,7 +253,7 @@ for b, vo in zip(ep["beats"], voices):
     end = t + dur + GAP + (0.9 if b.get("scene") in ("vote",) else 0)
     beats.append({"start": round(t - (LEAD if not beats else 0), 3), "voice": round(t, 3), "vend": round(t + dur, 3), "end": round(end, 3), "chunks": ch,
                   "stamp": bool(b.get("stamp")), "who": b.get("who"), "loud": bool(COACH and b.get("loud")),
-                  "drop": bool(NARR and b.get("drop")), "rewind": bool(NARR and b.get("rewind"))})
+                  "drop": bool(NARR and b.get("drop")), "rewind": bool(NARR and b.get("rewind")), "silent": bool(b.get("silent"))})
     t = end
 total = t + TAIL
 beats[-1]["end"] = round(total, 3)
@@ -279,8 +291,22 @@ def rewind_fx(dur=0.55):
     w = 0.12 * np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * (0.6 + 0.4 * np.sin(2 * np.pi * 38 * x))
     w = np.convolve(w, np.ones(6) / 6, mode="same") + 0.025 * rng.standard_normal(nn)
     return w * np.minimum(1, x / 0.03) * np.minimum(1, (dur - x) / 0.08)
+def braam(dur=1.4, amp=0.32):
+    # A film-trailer low hit: two detuned low tones with a soft attack and a long tail.
+    tt = np.arange(int(dur * SR)) / SR
+    env = np.minimum(1, tt / 0.04) * np.exp(-tt * 2.2)
+    x = sum(np.sin(2 * np.pi * f * tt + np.sin(2 * np.pi * f * 2.01 * tt) * 0.6) for f in (55, 55.4, 82.5))
+    return amp * env * x / 3
 prev_who = None
 for b in beats:
+    if FILM:
+        # Few effects in a film: a low hit under a shouted line and on the end card, a soft swish when a character cuts in.
+        if b["who"] != "narr" and b["who"] != prev_who and not b["silent"]:
+            w = whoosh(0.22, 0.03); s = max(0, int((b["voice"] - 0.16) * SR)); mix[s:s + len(w)] += w[: len(mix) - s]
+        if b["loud"] or b is beats[-1]:
+            bm = braam(); s = max(0, int((b["voice"] - 0.05) * SR)); mix[s:s + len(bm)] += bm[: len(mix) - s]
+        prev_who = b["who"]
+        continue
     if NARR:
         # No pop per word (one word at a time would be a pop a word); a swish when a character cuts in,
         # the thump on shouted lines, the rewind sound before "Okay. Rewind."
@@ -344,6 +370,50 @@ if NARR:
                 st = np.arange(ln) / SR
                 hh = rng.standard_normal(ln); hh = hh - np.convolve(hh, np.ones(4) / 4, mode="same")
                 bed[hs:hs + ln] += 0.02 * hh * np.exp(-st * 90)
+if FILM:
+    # The score: slow minor chords on soft strings (detuned saws, low-passed), a low piano note on every
+    # bar, a heartbeat that comes in as the story builds, and a swell under the silent stretch.
+    bed = np.zeros(n)
+    fb, prog = 70, [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]
+    bar = 60 / fb * 4
+    def lp(x, k):
+        return np.convolve(x, np.ones(k) / k, mode="same")
+    for k in range(int(total / bar) + 2):
+        ch = prog[k % 4]
+        s0, e0 = int(k * bar * SR), min(n, int((k + 1) * bar * SR) + int(0.6 * SR))
+        if s0 >= n: break
+        seg = tt[s0:e0] - k * bar
+        env = np.minimum(1, seg / 0.9) * np.minimum(1, np.maximum(0, bar + 0.6 - seg) / 0.8)
+        pad = np.zeros(len(seg))
+        for m in ch:
+            for det in (-0.12, 0.0, 0.13):
+                ph = 2 * np.pi * hz(m - 12 + det) * seg
+                pad += (2 * ((ph / (2 * np.pi)) % 1) - 1) * 0.5 + np.sin(ph) * 0.5
+        bed[s0:e0] += 0.010 * env * lp(pad, 24)
+        ln = min(e0 - s0, int(2.6 * SR)); st = np.arange(ln) / SR
+        bed[s0:s0 + ln] += 0.05 * np.exp(-st * 1.6) * (np.sin(2 * np.pi * hz(ch[0] - 24) * st) + 0.3 * np.sin(2 * np.pi * hz(ch[0] - 12) * st))
+        # a high piano line on the off-beats, sparse
+        for j, m in enumerate([ch[2] + 12, ch[1] + 12, ch[0] + 12]):
+            ps = int((k * bar + (j + 1) * bar / 4) * SR); ln2 = int(1.2 * SR)
+            if ps + ln2 > n: continue
+            st = np.arange(ln2) / SR
+            bed[ps:ps + ln2] += 0.012 * np.sin(2 * np.pi * hz(m) * st) * np.exp(-st * 3.2)
+    # Intensity: quiet under the hook, building to the peak (the silent beat), held, then down for the cliffhanger.
+    sil = [b for b in beats if b["silent"]]
+    peak = sil[0]["voice"] if sil and sil[0] is not beats[-1] else total * 0.7
+    inten = np.clip(0.45 + 0.55 * (tt / max(1, peak)), 0.45, 1.0)
+    for b in sil:
+        a0, a1 = int(b["voice"] * SR), int(b["vend"] * SR); inten[a0:a1] = 1.6
+    beat_s = 60 / fb
+    for k in range(int(total / beat_s) + 2):
+        tk = k * beat_s
+        if tk < peak * 0.45 or tk > total - 1: continue
+        for off, a in ((0, 0.10), (0.28, 0.06)):
+            ps = int((tk + off) * SR); ln = int(0.22 * SR)
+            if ps + ln > n: continue
+            st = np.arange(ln) / SR
+            bed[ps:ps + ln] += a * np.sin(2 * np.pi * (48 + 30 * np.exp(-st * 25)) * st) * np.exp(-st * 18)
+    bed = bed * inten
 fade = np.minimum(1, tt / (0.15 if COACH else 1.0)) * np.minimum(1, np.maximum(0, (total - tt)) / 1.2)
 if COACH:
     duck = np.ones(n)
@@ -356,8 +426,8 @@ if COACH:
             if b["drop"] or b["rewind"]:
                 s0, e0 = int(max(0, b["voice"] - 0.05) * SR), int((b["end"] if b["drop"] else b["vend"] + 0.6) * SR); duck[s0:e0] = 0.0
     fade = fade * np.convolve(duck, np.ones(2400 if not NARR else 480) / (2400 if not NARR else 480), mode="same")
-mix += bed * fade * float(os.environ.get("MUSIC", "1.9" if NARR else "1"))
-if NARR:
+mix += bed * fade * float(os.environ.get("FILM_MUSIC", "1.5") if FILM else os.environ.get("MUSIC", "1.9" if NARR else "1"))
+if NARR and not FILM:
     # Louder, denser mix: lift to a target level, then a soft limiter instead of plain peak scaling.
     voiced = mix[np.abs(mix) > 0.01]
     rms = np.sqrt(np.mean(voiced ** 2)) if len(voiced) else 0.1
