@@ -779,7 +779,8 @@ if (FILM) {
   composer = new EffectComposer(renderer);
   composer.setPixelRatio(1); composer.setSize(W, H);
   composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.55, 0.55, 0.72));
+  // Bloom works on a quarter-size image: it is a soft glow, and full size doubled the render time on SwiftShader.
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 4, H / 4), 0.55, 0.55, 0.72));
   composer.addPass(new OutputPass());
   grade = new ShaderPass({
     uniforms: { tDiffuse: { value: null }, lift: { value: new THREE.Vector3(...M.lift) }, gain: { value: new THREE.Vector3(...M.gain) }, sat: { value: M.sat }, time: { value: 0 }, vig: { value: 0.42 } },
