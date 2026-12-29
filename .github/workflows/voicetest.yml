@@ -1,0 +1,45 @@
+name: Voice samples
+# 29 Dec: the same narration four ways (Kokoro now, Kokoro whole passage, Chatterbox calm, Chatterbox emotional),
+# pushed to the orphan branch "voicetest" for Claude to fetch and pass on.
+on:
+  workflow_dispatch:
+    inputs:
+      voice:
+        description: "Kokoro voice for Theo"
+        default: "am_puck"
+permissions:
+  contents: write
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/cache@v4
+        with:
+          path: /tmp/kokoro
+          key: kokoro-v1.0
+      - name: Tools
+        run: |
+          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          pip install -q --extra-index-url https://download.pytorch.org/whl/cpu torch torchaudio
+          pip install -q --extra-index-url https://download.pytorch.org/whl/cpu chatterbox-tts kokoro-onnx soundfile numpy scipy
+          mkdir -p /tmp/kokoro && cd /tmp/kokoro
+          for f in kokoro-v1.0.onnx voices-v1.0.bin; do
+            [ -s "$f" ] || curl -sSfL -o "$f" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f"
+          done
+      - name: Make the samples
+        env:
+          VT_VOICE: ${{ github.event.inputs.voice || 'am_puck' }}
+        run: python scripts/voicetest/samples.py
+      - name: Put them on the voicetest branch
+        if: always()
+        run: |
+          ls /tmp/vt/*.mp3 >/dev/null 2>&1 || exit 0
+          D=$(mktemp -d); cd $D; git init -q; git checkout -q --orphan voicetest
+          cp /tmp/vt/*.mp3 .; echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          git add -A; git -c user.name=github-actions -c user.email=actions@github.com commit -qm "voice samples"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" voicetest
