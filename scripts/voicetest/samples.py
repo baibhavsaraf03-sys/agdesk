@@ -19,6 +19,19 @@ LINES = [
     "And for the first time, I didn't have a joke ready.",
 ]
 OUT = "/tmp/vt"; os.makedirs(OUT, exist_ok=True)
+if os.environ.get("VT_PART") == "chatterbox":
+    from chatterbox.tts import ChatterboxTTS
+    m = ChatterboxTTS.from_pretrained(device="cpu")
+    def mp3(name, wav, sr):
+        p = f"{OUT}/{name}.wav"; sf.write(p, wav, sr)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", p, "-af", "loudnorm=I=-16", "-b:a", "160k", f"{OUT}/{name}.mp3"], check=True)
+    for name, ex, cfg in (("C", 0.45, 0.5), ("D", 0.75, 0.35)):
+        out = []
+        for l in LINES:
+            w = m.generate(l, audio_prompt_path=f"{OUT}/ref.wav", exaggeration=ex, cfg_weight=cfg)
+            out += [w.squeeze(0).numpy(), np.zeros(int(0.3 * m.sr), dtype=np.float32)]
+        mp3(name, np.concatenate(out), m.sr)
+    print("chatterbox done"); raise SystemExit
 from kokoro_onnx import Kokoro
 k = Kokoro("/tmp/kokoro/kokoro-v1.0.onnx", "/tmp/kokoro/voices-v1.0.bin")
 V = os.environ.get("VT_VOICE", "am_puck")
@@ -43,13 +56,4 @@ mp3("B", resample_poly(np.asarray(a, dtype=np.float32), 2, 1), r * 2)
 ref, rr = k.create("Hey. I'm Theo. I sell phones in Nova York, and I have always been sure I was broke. Turns out I was just bad at counting.", voice=V, speed=1.0, lang="en-us")
 sf.write(f"{OUT}/ref.wav", np.asarray(ref, dtype=np.float32), rr)
 
-import torch, torchaudio as ta
-from chatterbox.tts import ChatterboxTTS
-m = ChatterboxTTS.from_pretrained(device="cpu")
-for name, ex, cfg in (("C", 0.45, 0.5), ("D", 0.75, 0.35)):
-    out = []
-    for l in LINES:
-        w = m.generate(l, audio_prompt_path=f"{OUT}/ref.wav", exaggeration=ex, cfg_weight=cfg)
-        out += [w.squeeze(0).numpy(), np.zeros(int(0.3 * m.sr), dtype=np.float32)]
-    mp3(name, np.concatenate(out), m.sr)
-print("done")
+print("kokoro done")

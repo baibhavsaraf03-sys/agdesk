@@ -25,8 +25,8 @@ jobs:
       - name: Tools
         run: |
           which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
-          pip install -q --extra-index-url https://download.pytorch.org/whl/cpu torch torchaudio
-          pip install -q --extra-index-url https://download.pytorch.org/whl/cpu chatterbox-tts kokoro-onnx soundfile numpy scipy
+          python -m venv /tmp/kv && /tmp/kv/bin/pip install -q kokoro-onnx soundfile numpy scipy
+          python -m venv /tmp/cv && /tmp/cv/bin/pip install -q --extra-index-url https://download.pytorch.org/whl/cpu chatterbox-tts soundfile scipy
           mkdir -p /tmp/kokoro && cd /tmp/kokoro
           for f in kokoro-v1.0.onnx voices-v1.0.bin; do
             [ -s "$f" ] || curl -sSfL -o "$f" "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/$f"
@@ -34,7 +34,9 @@ jobs:
       - name: Make the samples
         env:
           VT_VOICE: ${{ github.event.inputs.voice || 'am_puck' }}
-        run: python scripts/voicetest/samples.py
+        run: |
+          VT_PART=kokoro /tmp/kv/bin/python scripts/voicetest/samples.py
+          VT_PART=chatterbox /tmp/cv/bin/python scripts/voicetest/samples.py
       - name: Put them on the voicetest branch
         if: always()
         run: |
