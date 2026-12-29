@@ -118,6 +118,19 @@ jobs:
           FORCE: ${{ github.event.inputs.force == 'true' && '--force' || '' }}
         run: node scripts/reels/post.mjs /tmp/footage /tmp/reel --series=theo $FORCE $([ "$WHAT" = dry ] && echo --dry) $([ "$WHAT" = redo ] && echo --redo)
 
+      # 29 Dec: Claude's sandbox cannot download run attachments, so a dry run's video also goes to the
+      # orphan branch "dryrun" (one commit, replaced each time; vercel.json there turns deploys off).
+      - name: Put the dry-run video on the dryrun branch
+        if: env.WHAT == 'dry'
+        run: |
+          set -e
+          ls /tmp/reel/*.mp4 >/dev/null 2>&1 || exit 0
+          D=$(mktemp -d); cd $D; git init -q; git checkout -q --orphan dryrun
+          cp /tmp/reel/*.mp4 /tmp/reel/theo-*.json /tmp/reel/caption.txt . 2>/dev/null || true
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          git add -A; git -c user.name=github-actions -c user.email=actions@github.com commit -qm "dry run $(date -u +%F-%H%M)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" dryrun
+
       - name: Keep the episode with the run
         if: always() && (env.WHAT == 'post' || env.WHAT == 'dry' || env.WHAT == 'redo')
         uses: actions/upload-artifact@v4

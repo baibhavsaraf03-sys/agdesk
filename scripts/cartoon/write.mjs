@@ -548,11 +548,16 @@ async function aiFilm(f, arc, last) {
     `The ONLY figures you may write: ${[...allowedNumbers(f)].filter((n) => Number(n) > 12 || n.includes(".")).join(", ")} (and counts up to 12).` +
     (last ? `\n\nYour last attempt was rejected: ${last.join("; ")}. Fix exactly those problems.` : "");
   const tries = [
-    ...GEMINI_FEED_MODEL.split(",").map((m) => m.trim()).filter(Boolean).map((model) => () => geminiJson({ model, system, prompt, schema: FSCHEMA, maxTokens: 6000 })),
-    ...(process.env.GROQ_API_KEY ? GROQ_FEED_MODELS.map(({ model, tpm }) => () => groqJson({ model, tpm, system, prompt, schema: FSCHEMA, maxTokens: 6000 })) : [])
+    ...GEMINI_FEED_MODEL.split(",").map((m) => m.trim()).filter(Boolean).map((model) => () => geminiJson({ model, system, prompt, schema: FSCHEMA, maxTokens: 3200 })),
+    // 3,200 output tokens keeps the request under Groq's 8,000 tokens a minute (6,000 did not, 29 Dec).
+    ...(process.env.GROQ_API_KEY ? GROQ_FEED_MODELS.map(({ model, tpm }) => () => groqJson({ model, tpm, system, prompt, schema: FSCHEMA, maxTokens: 3200 })) : [])
   ];
-  for (const t of tries) {
-    try { const o = await t(); if (o?.story) return o; } catch (e) { console.warn("  writer:", String(e.message).slice(0, 100)); }
+  // Gemini answers 503 when busy (29 Dec dry run); a second round after a pause usually gets through.
+  for (let round = 0; round < 3; round++) {
+    for (const t of tries) {
+      try { const o = await t(); if (o?.story) return o; } catch (e) { console.warn("  writer:", String(e.message).slice(0, 100)); }
+    }
+    if (round < 2) { console.warn("  every writer refused; trying again in 40 s"); await new Promise((r) => setTimeout(r, 40000)); }
   }
   return null;
 }
@@ -597,7 +602,7 @@ function checkFilm(o, f, arc) {
 }
 
 /** Hand-written fallback in the film style, built from the facts. */
-const fp = (x) => x.replace(/^(They|Theo and Maya)\b/, "We").replace(/^Theo\b/, "I").replace(/\bTheo's\b/g, "my").replace(/\bTheo\b/g, "I").replace(/\bhis\b/g, "my").replace(/\bthey\b/g, "we").replace(/\btheir\b/g, "our");
+const fp = (x) => x.replace(/^(They|Theo and Maya)\b/, "We").replace(/^Theo (\w+?)(e?s)\b/, (m, v, e) => `I ${v}${e === "es" && /(ch|sh|ss|x)$/.test(v) ? "" : e === "es" ? "e" : ""}`).replace(/^Theo\b/, "I").replace(/\bTheo's\b/g, "my").replace(/\bTheo\b/g, "I").replace(/\bhis\b/g, "my").replace(/\bthey\b/g, "we").replace(/\btheir\b/g, "our");
 function plainFilm(f, arc) {
   const r = f.result, c = f.choice, duo = (f.season || 1) >= 2, sc = duo ? "couple" : "room";
   const bigNums = nums(r.big), k = r.facts.findIndex((x) => nums(x).some((n) => bigNums.includes(n)));
