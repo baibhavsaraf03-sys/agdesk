@@ -692,6 +692,9 @@ async function filmEpisode(f, next) {
   const okPlaces = placesFor(f);
   const beats = [...o.hook, ...o.story, ...o.cliff].map(cleanFilm);
   beats.forEach((b, i, a) => { if (!okPlaces.includes(b.place)) b.place = a[i - 1]?.place || okPlaces[0]; });
+  // Tears mean more when they are rare: at most three crying lines, the rest worried.
+  let sadLeft = 3;
+  beats.forEach((b) => { if (b.face === "sad" && sadLeft-- <= 0) b.face = "worried"; });
   let loudLeft = 2, dropLeft = 3, silentSeen = false;
   beats.forEach((b) => {
     if (b.loud && loudLeft-- <= 0) b.loud = false;
