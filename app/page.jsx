@@ -1008,6 +1008,8 @@ export default function Terminal() {
   // Home instruments and the menu dial (delayed prices and the VIX mood word).
   const { pulse, failed: pulseFailed } = usePulse();
   const [wireFocus, setWireFocus] = useState(null);
+  const [sharedPass, setSharedPass] = useState(null);
+  useEffect(() => { if (sharedPass && screen && screen !== sharedPass) setSharedPass(null); }, [screen, sharedPass]);
   const [podEp, setPodEp] = useState(null);
   // A symbol for the Charts screen to load, from CHT <name> or a chart link. `n` makes a repeat request count.
   const [chartReq, setChartReq] = useState(null);
@@ -1067,8 +1069,12 @@ export default function Terminal() {
       const seen = localStorage.getItem("agdesk.seen") === "1";
       if (CODES.includes(h)) { setScreen(h); setShowLanding(false); }
       // A shared story link: ledgedesk.com/?story=KEY#WIRE opens that story.
-      const sk = new URLSearchParams(location.search).get("story");
+      const sq = new URLSearchParams(location.search);
+      const sk = sq.get("story");
       if (sk) setWireFocus(sk);
+      // Arriving from a shared link (/s → ?shared=1): that one screen opens without the terms gate;
+      // the gate appears as soon as they go anywhere else on the desk (owner, 29 Dec).
+      if ((sq.has("shared") || sk) && CODES.includes(h)) setSharedPass(h);
       else if (seen && CODES.includes(saved)) { setScreen(saved); setShowLanding(false); }
 
       setDone(JSON.parse(localStorage.getItem("agdesk.done") || "{}"));
@@ -1479,7 +1485,7 @@ export default function Terminal() {
   }
 
   if (termsOk === null) return <div className="gate-wait" />;
-  if (termsOk === false && screen !== "TERMS" && screen !== "HOME") {
+  if (termsOk === false && screen !== "TERMS" && screen !== "HOME" && screen !== sharedPass) {
     return <TermsGate onAccept={() => smoothly(() => flushSync(acceptTerms))} onReadAll={() => go("TERMS")} onBack={toDoor} />;
   }
 
