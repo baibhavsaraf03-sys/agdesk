@@ -28,8 +28,8 @@ export default function About() {
           people who already trade.
         </p>
         <p>
-          Some screens come straight out of my own reading. The <Link href="/#SOV">sovereign debt</Link> screen tracks
-          the restructurings and court cases I write about. <Link href="/#DOOM">Doomsday</Link> is an argument I wanted
+          Some screens come straight out of my own reading. The <Link href="/desk#SOV">sovereign debt</Link> screen tracks
+          the restructurings and court cases I write about. <Link href="/desk#DOOM">Doomsday</Link> is an argument I wanted
           to test in public: that the AI boom looks like a bubble, set against the best case that it isn't.
         </p>
 
@@ -38,7 +38,9 @@ export default function About() {
           I build the site with the help of AI coding tools, and AI writes the hourly market notes. It drafts them from
           public figures and named publishers' headlines, it is told never to invent a number, and the notes say they
           are AI-written. It never touches the lessons, the glossary or the reference pages, which stay as they were
-          checked. If you find a mistake anywhere, I want to know.
+          checked. The
+          weekly <Link href="/stories">true stories</Link> are also researched and written by AI, from the court records,
+          archives and news reports listed under each one. If you find a mistake anywhere, I want to know.
         </p>
 
         <h2>What it isn't</h2>

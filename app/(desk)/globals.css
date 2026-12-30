@@ -2089,3 +2089,5 @@ body:has(.mini) .wrap{padding-bottom:96px}
 .shr-plat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 :root:is([data-theme="dark"],[data-theme="light"]) .shr-plat .btn{justify-content:center;text-align:center;padding:8px 4px;text-decoration:none}
 .shr-land{max-width:640px;margin:20vh auto;padding:0 20px}
+/* 30 Dec: the reading pages' menu gained "Stories"; let it wrap on phones instead of widening the page. */
+@media(max-width:620px){.doc-top{flex-wrap:wrap}.doc-nav{flex-wrap:wrap;row-gap:4px}}

@@ -28,7 +28,7 @@ export default function Info() {
             {a.items.map((f) => (
               <li key={f.c}>
                 <div className="info-head">
-                  <Link href={`/#${f.c}`}>{f.t}</Link>
+                  <Link href={`/desk#${f.c}`}>{f.t}</Link>
                   <code className="info-code">{f.c}</code>
                   {f.account && <em className="info-tag">{f.account === true ? "free account" : `free account ${f.account}`}</em>}
                 </div>
@@ -60,7 +60,7 @@ export default function Info() {
         </ul>
         <p className="doc-p">
           An account is free and only needed for the features marked above. Read <Link href="/privacy">what is kept</Link> and
-          the <Link href="/#TERMS">terms</Link>.
+          the <Link href="/desk#TERMS">terms</Link>.
         </p>
       </section>
     </DocShell>

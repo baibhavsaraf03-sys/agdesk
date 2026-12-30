@@ -36,7 +36,7 @@ async function item(sp) {
       const st = (w?.stories || []).find((s) => s.key === story);
       const nC = st ? new Set(st.items.map((x) => src[x.s]?.c)).size : 0;
       return {
-        q: `story=${encodeURIComponent(story)}`, to: `/?story=${encodeURIComponent(story)}&shared=1#WIRE`,
+        q: `story=${encodeURIComponent(story)}`, to: `/desk?story=${encodeURIComponent(story)}&shared=1#WIRE`,
         title: st?.title || "World news on Ledge Desk",
         desc: st ? `Reported by ${st.n} outlets in ${nC} countr${nC > 1 ? "ies" : "y"}. Compare how each one covers it.` : "Today's world news, compared across hundreds of outlets."
       };
@@ -44,15 +44,15 @@ async function item(sp) {
     const x = (w?.latest || []).find((y) => y.u === h) || (w?.stories || []).flatMap((s) => s.items).find((y) => y.u === h);
     const s = x && src[x.s];
     return {
-      q: `h=${encodeURIComponent(h)}`, to: "/?shared=1#WIRE",
+      q: `h=${encodeURIComponent(h)}`, to: "/desk?shared=1#WIRE",
       title: x?.t || "A headline on Ledge Desk",
       desc: s ? `${s.name}, ${COUNTRIES[s.c]?.[0] || ""}. Live headlines from hundreds of outlets on Ledge Desk.` : "Live headlines from hundreds of outlets."
     };
   }
   if (stat && NAMES[stat]) {
-    return { q: `stat=${stat}`, to: "/?shared=1#DIAL", title: `${NAMES[stat]} today`, desc: "Delayed price and the day's move, with the market mood, on Ledge Desk." };
+    return { q: `stat=${stat}`, to: "/desk?shared=1#DIAL", title: `${NAMES[stat]} today`, desc: "Delayed price and the day's move, with the market mood, on Ledge Desk." };
   }
-  return { q: "", to: "/", title: "Ledge Desk", desc: "Markets, world news and the law of sovereign debt." };
+  return { q: "", to: "/desk", title: "Ledge Desk", desc: "Markets, world news and the law of sovereign debt." };
 }
 
 export async function generateMetadata({ searchParams }) {
