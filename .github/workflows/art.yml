@@ -1,0 +1,11 @@
+name: Design preview pictures
+on: { push: { branches: [art] } }
+permissions: { contents: write }
+jobs:
+  get:
+    if: "!contains(github.event.head_commit.message, 'pictures in')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          python3 get.py; git add -A; git -c user.name=github-actions -c user.email=actions@github.com commit -qm "pictures in"; git push -q
