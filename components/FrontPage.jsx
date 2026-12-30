@@ -12,6 +12,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { TYPES, COUNTRIES } from "@/lib/sources.mjs";
 import { fmtChange, fmtPrice } from "@/lib/pulse.mjs";
+import { archiveFor } from "@/lib/archive.mjs";
 import { ShareButton } from "./Share";
 
 const shareStory = (st) => <ShareButton q={`story=${encodeURIComponent(st.key)}`} title={st.title} name="ledge-desk-story" />;
@@ -25,12 +26,20 @@ const hhmm = (w) => new Date(w).toLocaleTimeString("en-GB", { hour: "2-digit", m
 const cname = (c) => COUNTRIES[c]?.[0] || "";
 const STRIP = ["spx", "ndx", "ftse", "dax", "nky", "gold", "brent", "eurusd"];
 
-function Pic({ src, href, alt, className }) {
-  const [bad, setBad] = useState(false);
-  if (!src || bad) return null;
+/**
+ * A story's picture. The publisher's own photograph when there is one big enough for the space (`min` pixels wide),
+ * otherwise a public-domain archive photograph with its credit. Tones are set in CSS; hovering shows the original.
+ */
+function Photo({ st, href, i = 0, min = 0, className = "" }) {
+  const [bad, setBad] = useState(!st.img?.u);
+  useEffect(() => { setBad(!st.img?.u); }, [st.img?.u]);
+  const a = archiveFor(st.key, i);
   return (
-    <a className={`fp-pic ${className || ""}`} href={href} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true">
-      <img src={src} alt={alt || ""} loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBad(true)} />
+    <a className={`fp-pic ${bad ? "is-archive " : ""}${className}`} href={href} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true">
+      {bad
+        ? <><img src={a.src} alt="" loading={i ? "lazy" : "eager"} decoding="async" /><span className="fp-credit">Archive: {a.credit}</span></>
+        : <img src={st.img.u} alt="" loading={i ? "lazy" : "eager"} decoding="async" referrerPolicy="no-referrer"
+            onLoad={(e) => { if (e.currentTarget.naturalWidth < min) setBad(true); }} onError={() => setBad(true)} />}
     </a>
   );
 }
@@ -38,9 +47,9 @@ function Pic({ src, href, alt, className }) {
 /** The outlet whose headline is the story's title, else the first. */
 const lead = (st) => st.items.find((x) => x.t === st.title) || st.items[0];
 
-function Meta({ st, src }) {
+function Meta({ st, src, brief }) {
   const nC = new Set(st.items.map((x) => src[x.s]?.c)).size;
-  return <span className="fp-meta">{st.n} outlets · {nC} {nC > 1 ? "countries" : "country"} · {ago(st.last)}</span>;
+  return <span className="fp-meta">{st.n} outlets, {nC} {nC > 1 ? "countries" : "country"}{brief ? "" : `, ${ago(st.last)}`}</span>;
 }
 
 export default function FrontPage({ pulse, date, onEnter, onStory, signIn, install, partOfDay, inDesk }) {
@@ -58,69 +67,77 @@ export default function FrontPage({ pulse, date, onEnter, onStory, signIn, insta
   const multi = (data?.stories || []).filter((s) => s.n >= 2);
   const top = multi.slice(0, 5).find((s) => s.img) || multi[0];
   const rest = multi.filter((s) => s !== top);
-  const pics = rest.filter((s) => s.img).slice(0, 8);
+  const pics = rest.filter((s) => s.img).slice(0, 9);
   const more = rest.filter((s) => !pics.includes(s)).slice(0, 14);
-  const latest = (data?.latest || []).slice(0, 30);
-  const posts = (data?.posts || []).slice(0, 8);
+  const latest = (data?.latest || []).slice(0, 14);
+  const posts = (data?.posts || []).slice(0, 5);
   const countries = Object.entries(data?.byCountry || {}).filter(([c]) => cname(c)).sort((a, b) => b[1].n - a[1].n).slice(0, 12);
   const working = (data?.sources || []).filter((s) => s.ok);
   const nCountries = new Set(working.map((s) => s.c)).size;
   const byKey = pulse?.instruments ? Object.fromEntries(pulse.instruments.map((i) => [i.k, i])) : {};
 
-  return (
-    <div className={`fp${inDesk ? " fp-desk" : ""}`}>
-      <header className="fp-mast">
-        <div className="fp-brand">
-          <h1>{inDesk ? "Today" : "Ledge Desk"}</h1>
-          <p>{date}{pulse?.mood ? ` · The market is ${pulse.mood.word.toLowerCase()} this ${partOfDay}, VIX ${pulse.mood.level.toFixed(1)}` : ""}</p>
-        </div>
-        {!inDesk && <nav className="fp-acts">
-          <button className="btn pri" onClick={() => onEnter("HOME")}>Enter the desk</button>
-          {signIn && <a className="btn" href="/signin">Sign in</a>}
-          <button className="btn" onClick={() => onEnter("START")}>Lessons</button>
+  // The day in one line, the figures and the ways in. It sits under the lead photograph.
+  const today = (
+    <section className="fp-today">
+      <div className="fp-say">
+        <h1>{pulse?.mood ? `The market is ${pulse.mood.word.toLowerCase()} this ${partOfDay}.` : "Today"}</h1>
+        <p>{date}{pulse?.mood ? `. VIX ${pulse.mood.level.toFixed(1)}` : ""}</p>
+        <nav className="fp-ways">
+          {!inDesk && <button className="btn pri" onClick={() => onEnter("HOME")}>Enter the desk</button>}
+          {!inDesk && signIn && <a className="btn" href="/signin">Sign in</a>}
+          <button className="btn" onClick={() => onEnter("DIAL")}>Market dials</button>
+          <button className="btn" onClick={() => onEnter("TV")}>Live TV</button>
+          <button className="btn" onClick={() => onEnter("POD")}>Podcasts</button>
           {install}
-        </nav>}
-        {inDesk && <nav className="fp-acts"><button className="btn" onClick={() => onEnter("DIAL")}>Market dials</button><button className="btn" onClick={() => onEnter("TV")}>Live TV</button><button className="btn" onClick={() => onEnter("POD")}>Podcasts</button></nav>}
-      </header>
-
+        </nav>
+      </div>
       {pulse?.instruments && (
-        <div className="fp-strip" role="list" aria-label="Markets, delayed">
+        <div className="fp-figs" role="list" aria-label="Markets, delayed">
           {STRIP.map((k) => byKey[k]).filter((i) => i && i.price != null).map((i) => (
             <button key={i.k} role="listitem" className="fp-q" onClick={() => onEnter("DIAL")}>
-              <b>{i.short}</b><span>{fmtPrice(i.price, i.unit)}</span><em className={i.change > 0 ? "up" : i.change < 0 ? "dn" : ""}>{fmtChange(i.change)}</em>
+              <b>{i.name}</b><span>{fmtPrice(i.price, i.unit)}</span><em className={i.change > 0 ? "up" : i.change < 0 ? "dn" : ""}>{fmtChange(i.change)}</em>
             </button>
           ))}
           <span className="fp-src">Delayed, Yahoo Finance</span>
         </div>
       )}
+    </section>
+  );
 
-      {!data ? <p className="fp-wait">Loading the news…</p> : data.empty || !top ? (
-        <p className="fp-wait">The first world read hasn't landed yet. It runs every hour. <button className="btn" onClick={() => onEnter("HOME")}>Enter the desk</button></p>
+  return (
+    <div className={`fp${inDesk ? " fp-desk" : ""}`}>
+      {!data ? <><div className="fp-hero fp-blank" aria-busy="true"><p className="fp-wait">Loading the news…</p></div>{today}</> : data.empty || !top ? (
+        <><p className="fp-wait">The first world read hasn't landed yet. It runs every hour.</p>{today}</>
       ) : (
+        <>
+        <article className="fp-hero">
+          <Photo st={top} href={lead(top).u} min={560} />
+          <div className="fp-over">
+            <h2><a href={lead(top).u} target="_blank" rel="noopener noreferrer">{top.title}</a></h2>
+            <Meta st={top} src={src} />
+          </div>
+        </article>
+        {today}
         <div className="fp-grid">
           <main className="fp-main">
-            <article className="fp-lead">
-              <Pic src={top.img?.u} href={lead(top).u} className="fp-pic-lead" />
-              <div className="fp-lead-txt">
-                <h2><a href={lead(top).u} target="_blank" rel="noopener noreferrer">{top.title}</a></h2>
-                <Meta st={top} src={src} />
-                {top.sum && <p className="fp-sum">{top.sum.s} <small>Summarised by AI from the headlines.</small></p>}
-                <ul className="fp-outlets">
-                  {top.items.filter((x) => x !== lead(top)).slice(0, 4).map((x) => (
-                    <li key={x.s + x.w}><b>{src[x.s]?.name}</b> <i>{cname(src[x.s]?.c)}</i> <a href={x.u} target="_blank" rel="noopener noreferrer">{x.t}</a></li>
-                  ))}
-                </ul>
-                <div className="fp-acts"><button className="fp-more" onClick={() => onStory(top.key)}>Compare all {top.n} outlets</button>{shareStory(top)}</div>
-              </div>
-            </article>
+            <section className="fp-lead">
+              {top.sum && <p className="fp-sum">{top.sum.s} <small>Summarised by AI from the headlines.</small></p>}
+              <ul className="fp-outlets">
+                {top.items.filter((x) => x !== lead(top)).slice(0, 4).map((x) => (
+                  <li key={x.s + x.w}><a href={x.u} target="_blank" rel="noopener noreferrer">{x.t}</a><b>{src[x.s]?.name}, {cname(src[x.s]?.c)}</b></li>
+                ))}
+              </ul>
+              <div className="fp-acts"><button className="fp-more" onClick={() => onStory(top.key)}>Compare all {top.n} outlets</button>{shareStory(top)}</div>
+            </section>
 
             <div className="fp-cards">
-              {pics.map((st) => (
+              {pics.map((st, i) => (
                 <article key={st.key} className="fp-card">
-                  <Pic src={st.img.u} href={lead(st).u} />
-                  <h3><a href={lead(st).u} target="_blank" rel="noopener noreferrer">{st.title}</a></h3>
-                  <p className="fp-by">{src[lead(st).s]?.name}</p>
-                  <div className="fp-acts"><button className="fp-more" onClick={() => onStory(st.key)}><Meta st={st} src={src} /></button>{shareStory(st)}</div>
+                  <Photo st={st} href={lead(st).u} i={i + 1} min={200} />
+                  <div className="fp-over">
+                    <h3><a href={lead(st).u} target="_blank" rel="noopener noreferrer">{st.title}</a></h3>
+                    <div className="fp-acts"><button className="fp-more" onClick={() => onStory(st.key)}><Meta st={st} src={src} brief /></button>{shareStory(st)}</div>
+                  </div>
                 </article>
               ))}
             </div>
@@ -172,10 +189,11 @@ export default function FrontPage({ pulse, date, onEnter, onStory, signIn, insta
             )}
           </aside>
         </div>
+        </>
       )}
 
       <footer className="fp-foot">
-        <p>Headlines and pictures belong to their publishers and link to them. Source labels say who runs an outlet and where; they are not political ratings. Story summaries and the hourly market notes are drafted by AI and marked as such; lessons and reference pages are fixed and checked.</p>
+        <p>Headlines and news pictures belong to their publishers and link to them; they are shown here in muted tones. Archive photographs are in the public domain. Source labels say who runs an outlet and where; they are not political ratings. Story summaries and the hourly market notes are drafted by AI and marked as such; lessons and reference pages are fixed and checked.</p>
         <p><a href="/about">About</a> · <a href="/info">What is on the desk</a> · <a href="/privacy">Privacy</a> · For learning, not investment advice</p>
       </footer>
     </div>

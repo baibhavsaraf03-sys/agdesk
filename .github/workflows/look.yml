@@ -1,0 +1,22 @@
+name: Look at the design branch
+# Temporary, on this branch only: films the build with the live news and returns the pictures encrypted.
+on: { push: { branches: [dark-americana] } }
+permissions: { contents: write }
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env: { NEXT_PUBLIC_SUPABASE_URL: "http://127.0.0.1:9", NEXT_PUBLIC_SUPABASE_ANON_KEY: "local-dummy" }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: "22", cache: npm }
+      - run: npm ci && npx next build
+      - run: mkdir -p /tmp/pw && cd /tmp/pw && npm init -y >/dev/null && npm i --no-audit --no-fund playwright >/dev/null && npx playwright install --with-deps chromium >/dev/null
+      - run: |
+          (npx next start -p 3131 &) ; sleep 6
+          node .github/look.mjs
+          curl -s -o /tmp/look/card.png "http://localhost:3131/card"; curl -s -o /tmp/look/og.png "http://localhost:3131/card?format=og"
+          cd /tmp && tar cf look.tar look && openssl rand -hex 32 > k && openssl enc -aes-256-cbc -pbkdf2 -in look.tar -out look.enc -pass file:k && openssl pkeyutl -encrypt -pubin -inkey $GITHUB_WORKSPACE/.github/look.pub -in k -out k.enc
+          D=$(mktemp -d); cd $D; git init -q; git checkout -q --orphan look; cp /tmp/look.enc /tmp/k.enc .; echo '{"git":{"deploymentEnabled":false}}' > vercel.json; echo "${{ github.sha }}" > sha
+          git add -A; git -c user.name=github-actions -c user.email=actions@github.com commit -qm look; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" look

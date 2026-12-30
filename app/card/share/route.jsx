@@ -19,7 +19,7 @@ export const runtime = "nodejs";
  * No publisher photographs: those belong to the publishers.
  */
 
-const C = { bg: "#0b1424", panel: "#0f1a2d", fg: "#efe8d8", dim: "#a39d8e", line: "#223049", gilt: "#c2a66b", up: "#8fbf9c" };
+const C = { bg: "#12100e", panel: "#191613", fg: "#efe6d2", dim: "#b3a690", line: "#38302a", gilt: "#f2df9f", up: "#b8bd86" };
 
 async function font(family, weight) {
   const url = `https://fonts.googleapis.com/css2?family=${family.replace(/ /g, "+")}:wght@${weight}`;
@@ -56,15 +56,15 @@ function Frame({ post, kicker, children, foot }) {
   return (
     <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: C.bg, color: C.fg, padding: post === "og" ? "44px 60px 38px" : post ? "80px 84px 72px" : "190px 90px 200px", fontFamily: "Source Serif 4" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", paddingBottom: post === "og" ? 12 : 22 }}>
-        <div style={{ fontFamily: "Cormorant Garamond", fontWeight: 600, fontSize: post === "og" ? 38 : 50 }}>Ledge Desk</div>
-        <div style={{ fontFamily: "Cormorant SC", fontSize: 28, color: C.gilt }}>{kicker}</div>
+        <div style={{ fontFamily: "Libre Caslon Display", fontWeight: 400, fontSize: post === "og" ? 38 : 50 }}>Ledge Desk</div>
+        <div style={{ fontFamily: "Libre Caslon Text", fontSize: 28, color: C.gilt }}>{kicker}</div>
       </div>
       <div style={{ display: "flex", height: 5, borderTop: `1px solid ${C.gilt}`, borderBottom: `1px solid ${C.gilt}` }} />
       <div style={{ display: "flex", flexDirection: "column", flex: 1, marginTop: post === "og" ? 26 : post ? 48 : 70 }}>{children}</div>
       <div style={{ display: "flex", flexDirection: "column", paddingTop: post === "og" ? 12 : 22, borderTop: `1px solid ${C.line}`, fontSize: post === "og" ? 20 : 24, color: C.dim }}>
         {post !== "og" && <span>{foot}</span>}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginTop: post === "og" ? 0 : 8 }}>
-          <span style={{ color: C.fg, fontFamily: "Cormorant Garamond", fontWeight: 600, fontSize: post === "og" ? 30 : 36 }}>ledgedesk.com</span>
+          <span style={{ color: C.fg, fontFamily: "Libre Caslon Display", fontWeight: 400, fontSize: post === "og" ? 30 : 36 }}>ledgedesk.com</span>
           <span>For learning, not investment advice</span>
         </div>
       </div>
@@ -78,8 +78,8 @@ function storyCard(st, src, post) {
   const names = [...new Map(outlets.map((s) => [s.id, s])).values()].slice(0, post === "og" ? 0 : post ? 4 : 6);
   return (
     <Frame post={post} kicker="world news" foot={`${st.n} outlets in ${nC} countr${nC > 1 ? "ies" : "y"} · updated ${london(st.last)} London`}>
-      <div style={{ fontFamily: "Cormorant SC", fontSize: post === "og" ? 26 : 30, color: C.gilt }}>{`reported by ${st.n} outlets in ${nC} countr${nC > 1 ? "ies" : "y"}`.toLowerCase()}</div>
-      <div style={{ fontFamily: "Cormorant Garamond", fontWeight: 600, fontSize: titleSize(st.title, post), lineHeight: 1.08, marginTop: post === "og" ? 12 : 24 }}>{clip(st.title, 170)}</div>
+      <div style={{ fontFamily: "Libre Caslon Text", fontSize: post === "og" ? 26 : 30, color: C.gilt }}>{`reported by ${st.n} outlets in ${nC} countr${nC > 1 ? "ies" : "y"}`.toLowerCase()}</div>
+      <div style={{ fontFamily: "Libre Caslon Display", fontWeight: 400, fontSize: titleSize(st.title, post), lineHeight: 1.08, marginTop: post === "og" ? 12 : 24 }}>{clip(st.title, 170)}</div>
       {st.sum?.s && (
         <div style={{ display: "flex", flexDirection: "column", marginTop: post === "og" ? 22 : post ? 34 : 54, paddingLeft: 28, borderLeft: `2px solid ${C.gilt}` }}>
           <div style={{ fontSize: post === "og" ? 26 : post ? 32 : 36, lineHeight: 1.4 }}>{clip(st.sum.s, post === "og" ? 150 : post ? 200 : 260)}</div>
@@ -102,10 +102,10 @@ function storyCard(st, src, post) {
 function headlineCard(x, s, post) {
   return (
     <Frame post={post} kicker="headline" foot={`${london(x.w)} London`}>
-      <div style={{ fontFamily: "Cormorant SC", fontSize: post === "og" ? 28 : 32, color: C.gilt }}>{(s?.name || "").toLowerCase()}</div>
+      <div style={{ fontFamily: "Libre Caslon Text", fontSize: post === "og" ? 28 : 32, color: C.gilt }}>{(s?.name || "").toLowerCase()}</div>
       <div style={{ fontSize: 26, color: C.dim, marginTop: 8 }}>{[TYPES[s?.type], cname(s?.c)].filter(Boolean).join(", ")}</div>
       <div style={{ flex: 1 }} />
-      <div style={{ fontFamily: "Cormorant Garamond", fontWeight: 600, fontSize: Math.round(titleSize(x.t, post) * 1.12), lineHeight: 1.06 }}>{`“${clip(x.t, 200)}”`}</div>
+      <div style={{ fontFamily: "Libre Caslon Display", fontWeight: 400, fontSize: Math.round(titleSize(x.t, post) * 1.12), lineHeight: 1.06 }}>{`“${clip(x.t, 200)}”`}</div>
       <div style={{ flex: 1.4 }} />
     </Frame>
   );
@@ -130,10 +130,10 @@ function statCard(i, pulse, post) {
   const pts = i.k === "spx" && pulse.session?.points?.length > 4 ? pulse.session.points : null;
   return (
     <Frame post={post} kicker="markets" foot={`Delayed prices, Yahoo Finance · ${london(i.at || pulse.at)} London`}>
-      <div style={{ fontFamily: "Cormorant SC", fontSize: 36, color: C.gilt }}>{i.name.toLowerCase()}</div>
+      <div style={{ fontFamily: "Libre Caslon Text", fontSize: 36, color: C.gilt }}>{i.name.toLowerCase()}</div>
       <div style={{ flex: 1 }} />
-      <div style={{ fontFamily: "Cormorant Garamond", fontWeight: 600, fontSize: post === "og" ? 120 : post ? 170 : 200, lineHeight: 1 }}>{i.k === "vix" ? i.price.toFixed(1) : fmtPrice(i.price, i.unit)}</div>
-      <div style={{ fontFamily: "Cormorant Garamond", fontWeight: 600, fontSize: post === "og" ? 54 : post ? 80 : 96, color: up ? C.up : C.dim, marginTop: 10 }}>{i.change == null ? "" : `${fmtChange(i.change)} on the day`}</div>
+      <div style={{ fontFamily: "Libre Caslon Display", fontWeight: 400, fontSize: post === "og" ? 120 : post ? 170 : 200, lineHeight: 1 }}>{i.k === "vix" ? i.price.toFixed(1) : fmtPrice(i.price, i.unit)}</div>
+      <div style={{ fontFamily: "Libre Caslon Display", fontWeight: 400, fontSize: post === "og" ? 54 : post ? 80 : 96, color: up ? C.up : C.dim, marginTop: 10 }}>{i.change == null ? "" : `${fmtChange(i.change)} on the day`}</div>
       {pts && post !== "og" && <div style={{ display: "flex", marginTop: 50 }}><Spark pts={pts} prev={pulse.session.prev} w={900} h={post ? 200 : 300} /></div>}
       <div style={{ flex: 1 }} />
       {mood && (
@@ -149,7 +149,7 @@ function notFound(post) {
   return (
     <Frame post={post} kicker="ledge desk" foot="Markets, world news and the law of sovereign debt">
       <div style={{ flex: 1 }} />
-      <div style={{ fontFamily: "Cormorant Garamond", fontWeight: 600, fontSize: post === "og" ? 60 : 84, lineHeight: 1.1 }}>That item has moved on. Today's news is on the desk.</div>
+      <div style={{ fontFamily: "Libre Caslon Display", fontWeight: 400, fontSize: post === "og" ? 60 : 84, lineHeight: 1.1 }}>That item has moved on. Today's news is on the desk.</div>
       <div style={{ flex: 1 }} />
     </Frame>
   );
@@ -185,7 +185,7 @@ export async function GET(req) {
 
   let fonts;
   try {
-    fonts = await Promise.all([font("Cormorant Garamond", 600), font("Cormorant SC", 500), font("Source Serif 4", 400)]);
+    fonts = await Promise.all([font("Libre Caslon Display", 400), font("Libre Caslon Text", 400), font("Source Serif 4", 400)]);
   } catch {
     fonts = undefined;
   }

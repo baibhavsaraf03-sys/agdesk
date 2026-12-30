@@ -155,7 +155,7 @@ export function MoodDial({ pulse, size = 260 }) {
       size={size}
       t={m ? m.needle : null}
       value={m ? m.word : null}
-      sub={m ? `VIX ${m.level.toFixed(1)}` : "MARKET MOOD"}
+      sub={m ? `VIX ${m.level.toFixed(1)}` : "market mood"}
       aria={m ? `Market mood: ${m.word}, VIX ${m.level.toFixed(1)}` : "Market mood unavailable"}
       danger={0.8}
     />
@@ -228,14 +228,14 @@ export function Instruments({ pulse, failed, reads, onAsk, onShare, onChart, onC
   const top = heads[0];
   const next = useMemo(() => upcomingEvents(now, 20).find((e) => e.tier === 1 && Date.parse(e.at) > now - 60000), [Math.floor(now / 60000)]); // eslint-disable-line react-hooks/exhaustive-deps
   const chg = (k) => inst[k]?.change;
-  const day = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" }).format(now).toUpperCase();
+  const day = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" }).format(now);
   const asOf = pulse?.instruments?.find((i) => i.at)?.at;
 
   const dial = (k, label) => (
     <Dial
       t={needleForChange(chg(k))}
       value={chg(k) != null ? fmtChange(chg(k)).replace("%", "") : null}
-      sub={chg(k) != null ? "PCT ON DAY" : "NO PRICE"}
+      sub={chg(k) != null ? "per cent today" : "no price"}
       label={label}
       aria={chg(k) != null ? `${label} ${fmtChange(chg(k))} on the day` : `${label}: no price yet`}
     />
@@ -252,7 +252,7 @@ export function Instruments({ pulse, failed, reads, onAsk, onShare, onChart, onC
           </div>
           <span className="inst-meta">
             {day}
-            {asOf ? ` · PRICES ${new Date(asOf).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}, DELAYED` : failed ? " · PRICES UNAVAILABLE" : " · LOADING PRICES"}
+            {asOf ? `, prices ${new Date(asOf).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}, delayed` : failed ? ", prices unavailable" : ", loading prices"}
           </span>
         </div>
         <div className="inst-dials">
@@ -265,14 +265,14 @@ export function Instruments({ pulse, failed, reads, onAsk, onShare, onChart, onC
           <Dial
             t={gold?.change != null ? needleForChange(gold.change) : null}
             value={gold?.price ? Math.round(gold.price).toLocaleString("en-GB") : null}
-            sub={gold?.change != null ? `USD/OZ ${fmtChange(gold.change)}` : "USD/OZ"}
+            sub={gold?.change != null ? `$ an oz ${fmtChange(gold.change)}` : "$ an oz"}
             label="Gold"
             aria={gold?.price ? `Gold ${Math.round(gold.price)} dollars an ounce, ${fmtChange(gold.change)} on the day` : "Gold: no price yet"}
           />
           <Dial
             t={lights ? lights.on / Math.max(1, lights.of) : null}
             value={lights ? `${lights.on}/${lights.of}` : null}
-            sub="WARNING LIGHTS"
+            sub="warning lights"
             label="AI exposure"
             danger={0.75}
             aria={lights ? `AI bubble: ${lights.on} of ${lights.of} warning lights on` : "AI bubble lights: waiting for the first Doomsday read"}

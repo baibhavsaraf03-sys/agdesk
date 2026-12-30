@@ -2089,3 +2089,145 @@ body:has(.mini) .wrap{padding-bottom:96px}
 .shr-plat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 :root:is([data-theme="dark"],[data-theme="light"]) .shr-plat .btn{justify-content:center;text-align:center;padding:8px 4px;text-decoration:none}
 .shr-land{max-width:640px;margin:20vh auto;padding:0 20px}
+
+/* ===== Dark Americana (30 Dec, owner picked it from four: "sophisticated but not like it's trying to sell you anything").
+   Faded black, cream ink, butter yellow; Libre Caslon; full-width photographs graded like old film. No gold double
+   rules, no small capitals, no frames: hairlines and pictures do the work. Yellow marks what is live or tappable.
+   Built entirely on the tokens, so every screen follows; new work goes in this block. ===== */
+:root{font-synthesis:none}
+:root:root[data-theme="dark"]{
+  --bg:#12100e; --surface:#191613; --surface-2:#221e1a; --line:#38302a;
+  --fg:#efe6d2; --fg-dim:#b3a690; --accent:#f2df9f; --accent-2:#b8bd86;
+  --warn:#dba869; --up:#b8bd86; --down:#d19a8c;
+  --gold:#f2df9f; --gold-dim:#4d4338; --racing:#1c1e16; --racing-line:#4d5236;
+  --chrome:#12100e; --chrome-line:#2a241f; --line-strong:#4d4338; --dot:#221e1a; --dial:#191613; --tick:#5a4f42;
+  --sheet:#181512; --scrim:rgba(8,7,6,.8); --on-gold:#12100e; --gilt:#cbb77d; --gilt-soft:#4d4338;
+}
+/* The light twin: a sun-faded print. Burgundy takes the place of yellow. */
+:root:root[data-theme="light"]{
+  --bg:#efe6d2; --surface:#f6efe0; --surface-2:#e4d9c2; --line:#d2c5aa;
+  --fg:#231c17; --fg-dim:#665949; --accent:#6e2430; --accent-2:#565d2a;
+  --warn:#85530f; --up:#565d2a; --down:#8f4536;
+  --gold:#6e2430; --gold-dim:#c3b496; --racing:#e3e0c8; --racing-line:#8f9560;
+  --chrome:#efe6d2; --chrome-line:#d2c5aa; --line-strong:#bba98a; --dot:#e4d9c2; --dial:#f6efe0; --tick:#bba98a;
+  --sheet:#f6efe0; --scrim:rgba(35,28,23,.5); --on-gold:#f6efe0; --gilt:#8d6b3a; --gilt-soft:#cdbd9d;
+}
+:root:root:is([data-theme="dark"],[data-theme="light"]){
+  --serif:"Libre Caslon Display","Libre Caslon Text",Georgia,serif; --dots:var(--serif);
+  --read:"Libre Caslon Text",Georgia,serif; --sans:"Libre Caslon Text",Georgia,serif; --caps:"Libre Caslon Text",Georgia,serif;
+  --mono:"Source Serif 4",Georgia,serif;
+}
+/* Caslon's tabular setting spaces out its commas and stops, so only the figure face uses it. */
+:root:is([data-theme="dark"],[data-theme="light"]) body{font-variant-numeric:lining-nums;font-feature-settings:normal}
+/* One weight for display type, larger and closer set. */
+:root:is([data-theme="dark"],[data-theme="light"]) :is(.ptitle,.inst-h,.nav-title,.gate-h,.inst-sheet-h,.side .nav-area,.door-h,.leadtitle,.secondary a,.pod-h,.lp-t,.landing-title,.landing-now h2,.doc-article h1,.doc-main h1,.doc-main h2,h2){font-family:var(--serif);font-weight:400;letter-spacing:0;color:var(--fg)}
+:root:is([data-theme="dark"],[data-theme="light"]) .ptitle{font-size:clamp(34px,4.4vw,46px);line-height:1.06}
+:root:is([data-theme="dark"],[data-theme="light"]) .inst-h{font-size:clamp(32px,4vw,42px)}
+:root:is([data-theme="dark"],[data-theme="light"]) .inst-h.small{font-size:28px}
+:root:is([data-theme="dark"],[data-theme="light"]) :is(.dial-val,.dial-val.big,.inst-count,.gate-n){font-family:var(--serif);font-weight:400;font-style:normal}
+:root:is([data-theme="dark"],[data-theme="light"]) :is(.topbar .sysname,.doc-mark){font-family:var(--serif);font-weight:400;font-size:27px;color:var(--fg)}
+/* Labels are quiet italics, not small capitals. */
+:root:is([data-theme="dark"],[data-theme="light"]) :is(h3,.pcode,.pmeta,.inst-k,.inst-meta,.nav-asidemeta,.nav-jumplabel,.dial figcaption,.inst-moodcap,.door-top,.door-foot,.doc-crumbs,.inst-heads-z,.info-code,.door-motto,.sl){font-family:var(--read);font-style:italic;font-weight:400;text-transform:none;letter-spacing:0;font-size:14.5px;color:var(--fg-dim)}
+:root:is([data-theme="dark"],[data-theme="light"]) h3{font-size:17px;color:var(--accent)}
+:root:is([data-theme="dark"],[data-theme="light"]) .dial-sub{font-family:var(--read);letter-spacing:0;font-size:11.5px}
+/* Controls: plain, square, sentence case. */
+:root:is([data-theme="dark"],[data-theme="light"]) :is(.btn,.tbtn,.chip,.tab,.ch-seg,.side .nav-mode .ch-seg,.doc-nav .doc-cta,.door-new,.gate-back,.side .nav-door){font-family:var(--read);font-weight:400;text-transform:none;letter-spacing:0;font-size:14px}
+:root:is([data-theme="dark"],[data-theme="light"]) :is(.btn.pri,.doc-nav .doc-cta){background:var(--accent);border-color:var(--accent);color:var(--on-gold)}
+:root:is([data-theme="dark"],[data-theme="light"]) :is(.btn.pri,.doc-nav .doc-cta):hover{color:var(--on-gold)}
+:root:is([data-theme="dark"],[data-theme="light"]) .tbtn{border-color:transparent;color:var(--accent);padding:8px 10px}
+:root:is([data-theme="dark"],[data-theme="light"]) .tbtn:hover{border-color:var(--line-strong)}
+:root:is([data-theme="dark"],[data-theme="light"]) .tbtn[aria-pressed="true"]{border-color:var(--accent)}
+:root:is([data-theme="dark"],[data-theme="light"]) .navtoggle{border-color:transparent;padding:0 10px}
+/* Hairlines in place of the double gold rules; no certificate frames. */
+:root:is([data-theme="dark"],[data-theme="light"]) :is(.phead,.topbar,.doc-article h1,.shr-head){border-bottom:1px solid var(--line)}
+:root:is([data-theme="dark"],[data-theme="light"]) :is(.pod-h,.fp-side h4){border-bottom:0;padding-bottom:0}
+:root:is([data-theme="dark"],[data-theme="light"]) :is(.door-rule,.nav-rule,.mini,.pe-card){border-top:1px solid var(--line)}
+:root:is([data-theme="dark"],[data-theme="light"]) .topbar{border-bottom-color:transparent}
+:root:is([data-theme="dark"],[data-theme="light"]) .cut > .cut-in{box-shadow:none}
+:root:is([data-theme="dark"],[data-theme="light"]) .shr-panel{outline:0}
+:root:is([data-theme="dark"],[data-theme="light"]) :is(.doc-article,.doc-sec) > h2::before{content:none}
+:root:is([data-theme="dark"],[data-theme="light"]) :is(.side .navitem,.side .nav-jump){font-weight:400}
+
+/* Photographs: old film. Hovering brings the publisher's own colours back. */
+:root:is([data-theme="dark"],[data-theme="light"]) :is(.fp-pic:not(.is-archive) img,.wire-pic img){filter:saturate(.66) sepia(.2) contrast(.98) brightness(.9);transition:filter .6s ease,transform .9s ease}
+:root:is([data-theme="dark"],[data-theme="light"]) :is(.fp-pic:hover img,.fp-hero:hover .fp-pic img,.fp-card:hover .fp-pic img,.wire-pic:hover img){filter:none}
+.fp-pic img[src*="/train."]{object-position:50% 34%}.fp-pic img[src*="/chicago."]{object-position:42% 42%}.fp-pic img[src*="/yard."]{object-position:35% 50%}.fp-pic img[src*="/noon."]{object-position:50% 22%}.fp-pic img[src*="/engine."]{object-position:58% 45%}.fp-pic img[src*="/dome."]{object-position:58% 40%}.fp-pic img[src*="/tower."]{object-position:50% 30%}
+.fp-credit{position:absolute;right:10px;top:10px;max-width:70%;font-family:"Libre Caslon Text",Georgia,serif;font-style:italic;font-size:12px;line-height:1.35;text-align:right;color:#efe6d2;opacity:.9;text-shadow:0 1px 6px #000}
+
+/* The front page: one photograph the width of the screen, then the day in a line, then the rest. */
+.wrap.wide:has(> .fp-desk){max-width:none}
+:root:is([data-theme="dark"],[data-theme="light"]) .fp{max-width:none;margin:-18px calc(-1 * max(16px,env(safe-area-inset-left,0px))) 0;padding:0 0 40px}
+.fp-hero{position:relative;height:min(76vh,760px);min-height:480px;overflow:hidden;background:#12100e}
+:root:is([data-theme="dark"],[data-theme="light"]) .fp-hero > .fp-pic,:root:is([data-theme="dark"],[data-theme="light"]) .fp-card > .fp-pic{position:absolute;inset:0;border:0;margin:0;aspect-ratio:auto;background:#191613}
+/* The scrim fades into the page below; text over photographs is always cream, in either theme. */
+.fp-hero > .fp-pic::after,.fp-card > .fp-pic::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,16,14,.34) 0%,rgba(18,16,14,0) 26%,rgba(18,16,14,.1) 46%,rgba(18,16,14,.9) 92%,#12100e 100%)}
+.fp-over{position:absolute;left:0;right:0;bottom:0;padding:0 clamp(18px,4.4vw,56px) clamp(20px,3vw,36px);pointer-events:none}
+.fp-over :is(a,button){pointer-events:auto}
+:root:is([data-theme="dark"],[data-theme="light"]) .fp-hero h2{margin:0 0 12px;max-width:17em;font-family:var(--serif);font-weight:400;font-size:clamp(40px,7vw,92px);line-height:1.02;letter-spacing:-.005em;text-wrap:balance}
+:root:is([data-theme="dark"],[data-theme="light"]) .fp-over :is(h2 a,h3 a){color:#efe6d2;text-decoration:none}
+:root:is([data-theme="dark"],[data-theme="light"]) .fp-over :is(h2 a,h3 a):hover{text-decoration:underline;text-decoration-color:#f2df9f;text-decoration-thickness:1px}
+:root:is([data-theme="dark"],[data-theme="light"]) .fp-over :is(.fp-meta,.fp-more,.shr-btn){color:#f2df9f;text-decoration-color:rgba(242,223,159,.45);font-family:var(--read);font-size:14px}
+.fp-blank{display:flex;align-items:flex-end;padding:0 clamp(18px,4.4vw,56px)}
+.fp-blank .fp-wait{color:#b3a690}
+.fp-today{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1.7fr);gap:30px 56px;padding:44px clamp(18px,4.4vw,56px) 50px}
+:root:is([data-theme="dark"],[data-theme="light"]) .fp-say h1{margin:0;font-family:var(--serif);font-weight:400;font-size:clamp(32px,3.4vw,44px);line-height:1.08;text-wrap:balance}
+.fp-say p{margin:12px 0 20px;font-family:var(--read);font-style:italic;font-size:15.5px;color:var(--fg-dim)}
+.fp-ways{display:flex;flex-wrap:wrap;gap:8px}
+.fp-figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 18px;align-content:start}
+.fp-figs .fp-q{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin:0;padding:0;border:0;font-family:var(--read);text-align:left}
+.fp-figs .fp-q b{font-weight:400;font-style:italic;font-size:14.5px;color:var(--fg-dim)}
+.fp-figs .fp-q span{font-family:var(--serif);font-size:clamp(25px,2.2vw,30px);line-height:1.15;color:var(--fg);font-variant-numeric:lining-nums}
+.fp-figs .fp-q em{font-size:14.5px;color:var(--fg-dim)}.fp-figs .fp-q em.up{color:var(--up)}.fp-figs .fp-q em.dn{color:var(--down)}
+.fp-figs .fp-q:hover span{color:var(--accent)}
+.fp-figs .fp-src{grid-column:1/-1;align-self:start;padding:0;font-style:italic;font-family:var(--read);font-size:13px}
+.fp-grid{grid-template-columns:minmax(0,1fr) 340px;gap:48px;margin:0;padding:0 clamp(18px,4.4vw,56px)}
+:root:is([data-theme="dark"],[data-theme="light"]) .fp-lead{display:block;border:0;padding:0 0 34px}
+.fp-lead .fp-sum{margin:0 0 18px;font-family:var(--read);font-size:19px;line-height:1.55;max-width:44em}
+.fp-sum small{font-size:13px;font-style:italic;margin-top:6px}
+.fp-outlets li{padding:13px 0;font-size:16.5px;line-height:1.45}
+.fp-outlets a,.fp-outlets b{display:block}
+.fp-outlets b{margin-top:4px;font-weight:400;font-style:italic;font-size:14px;color:var(--fg-dim)}
+.fp-cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 0 34px;border:0}
+:root:is([data-theme="dark"],[data-theme="light"]) .fp-card{position:relative;height:clamp(330px,31vw,440px);overflow:hidden;background:#12100e}
+.fp-card .fp-over{padding:0 20px 18px}
+:root:is([data-theme="dark"],[data-theme="light"]) .fp-card h3{margin:0 0 8px;font-family:var(--serif);font-style:normal;font-weight:400;font-size:clamp(23px,1.9vw,28px);line-height:1.12;text-wrap:balance}
+.fp-list{column-gap:44px;padding:0}
+.fp-list li{padding:15px 0;border-bottom:0;border-top:1px solid var(--line)}
+:root:is([data-theme="dark"],[data-theme="light"]) .fp-list a{font-family:var(--read);font-weight:400;font-size:17px;line-height:1.42}
+:root:is([data-theme="dark"],[data-theme="light"]) .fp-side h4{font-weight:400;font-size:27px;margin-bottom:10px;color:var(--fg)}
+.fp-live span b{font-weight:400;color:var(--fg-dim)}
+.fp-live li{padding:12px 0;border-bottom:0;border-top:1px solid var(--line)}
+.fp-live a{font-size:15.5px;line-height:1.42}
+.fp-foot{margin:34px clamp(18px,4.4vw,56px) 0;padding-top:16px;border-top:1px solid var(--line)}
+@media(max-width:1100px){.fp-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.fp-today{grid-template-columns:1fr}}
+@media(max-width:900px){.fp-grid{grid-template-columns:1fr}}
+@media(max-width:620px){
+  :root:is([data-theme="dark"],[data-theme="light"]) .topbar .sysname{font-size:25px}
+  .fp-hero{height:min(74svh,640px)}
+  .fp-hero h2{font-size:42px}
+  .fp-today{padding-top:30px;padding-bottom:36px}
+  .fp-figs{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 16px}
+  /* Pictures run edge to edge; after the third, stories become a compact list with a small picture. */
+  .fp-cards{display:block;margin:0 calc(-1 * clamp(18px,4.4vw,56px));padding-bottom:20px}
+  :root:is([data-theme="dark"],[data-theme="light"]) .fp-card{height:400px;margin-bottom:6px}
+  :root:is([data-theme="dark"],[data-theme="light"]) .fp-card h3{font-size:31px}
+  :root:is([data-theme="dark"],[data-theme="light"]) .fp-card:nth-child(n+4){height:auto;min-height:104px;margin:0 18px;padding:16px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;background:none}
+  :root:is([data-theme="dark"],[data-theme="light"]) .fp-card:nth-child(4){border-top:0;margin-top:14px}
+  :root:is([data-theme="dark"],[data-theme="light"]) .fp-card:nth-child(n+4) > .fp-pic{position:relative;inset:auto;height:104px}
+  .fp-card:nth-child(n+4) > .fp-pic::after,.fp-card:nth-child(n+4) .fp-credit{display:none}
+  .fp-card:nth-child(n+4) .fp-over{position:static;padding:0}
+  :root:is([data-theme="dark"],[data-theme="light"]) .fp-card:nth-child(n+4) h3{font-size:21px;line-height:1.18}
+  :root:is([data-theme="dark"],[data-theme="light"]) .fp-card:nth-child(n+4) :is(h3 a){color:var(--fg)}
+  :root:is([data-theme="dark"],[data-theme="light"]) .fp-card:nth-child(n+4) :is(.fp-meta,.fp-more,.shr-btn){color:var(--fg-dim);text-decoration-color:var(--gilt-soft);font-size:13px}
+  .fp-list li{padding:16px 0}
+}
+@media(prefers-reduced-motion:reduce){.fp-pic img{transition:none !important}}
+/* No capitals for effect anywhere: labels read as words. */
+:root:is([data-theme="dark"],[data-theme="light"]) :is(.stage,.doc-main,.side,.topbar,.tgate) *{text-transform:none;letter-spacing:0}
+:root:is([data-theme="dark"],[data-theme="light"]) :is(.pmeta,.pcode){font-style:normal;font-size:12.5px}
+:root:is([data-theme="dark"],[data-theme="light"]) .ch-seg{white-space:nowrap}
+:root:is([data-theme="dark"],[data-theme="light"]) :is(.wire-story h3,.wire-top h3,.wire h3,[class^="wire"] h3){font-family:var(--serif);font-style:normal;font-size:25px;line-height:1.15;color:var(--fg)}
+:root:is([data-theme="dark"],[data-theme="light"]) .doc-main h1{font-size:clamp(40px,6vw,60px);line-height:1.04}
+:root:is([data-theme="dark"],[data-theme="light"]) .doc-main h2{font-size:30px}
+:root:is([data-theme="dark"],[data-theme="light"]) :is(.doc-gloss dt,.doc-list a,.doc-arts strong,.doc-pager a){font-family:var(--serif);font-weight:400;font-size:24px;line-height:1.2}
+@media(max-width:620px){.doc-nav{flex-wrap:wrap;gap:4px 16px !important}}

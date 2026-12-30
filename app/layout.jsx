@@ -18,7 +18,7 @@ export const metadata = {
 };
 
 export const viewport = {
-  themeColor: "#0b1424",
+  themeColor: "#12100e",
   viewportFit: "cover",
   width: "device-width",
   initialScale: 1
@@ -40,7 +40,7 @@ try {
     document.documentElement.dataset.theme = "light";
     var paint = function () {
       var m = document.querySelector('meta[name="theme-color"]');
-      if (m) m.setAttribute("content", "#f4efe4");
+      if (m) m.setAttribute("content", "#efe6d2");
     };
     paint();
     document.addEventListener("DOMContentLoaded", paint);
@@ -54,12 +54,10 @@ export default function RootLayout({ children }) {
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {/* Noir (the default): Doto for instruments and clocks, Geist for the
-            interface, Cormorant Garamond for headings, Source Serif for
-            reading. Inter and Plex Mono serve the light theme. */}
+        {/* Dark Americana (30 Dec): Libre Caslon for display and text, Source Serif for figures and tables. */}
         <link
           rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Doto:wght@700;900&family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,300;1,400;1,500&family=Cormorant+SC:wght@500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&display=swap"
         />
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
       </head>
