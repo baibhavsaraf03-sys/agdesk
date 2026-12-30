@@ -3,7 +3,7 @@
   "name": "Ledge Desk",
   "short_name": "Ledge Desk",
   "description": "A markets desk: live instruments, the world's sessions, currencies, the calendar, alerts and an analyst, rewritten every hour.",
-  "start_url": "/desk",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui"],
@@ -21,9 +21,9 @@
     { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "The desk", "short_name": "Desk", "url": "/desk#HOME", "icons": [{ "src": "/shortcut-96.png", "sizes": "96x96", "type": "image/png" }] },
-    { "name": "Economic calendar", "short_name": "Calendar", "url": "/desk#CAL", "icons": [{ "src": "/shortcut-96.png", "sizes": "96x96", "type": "image/png" }] },
-    { "name": "Watchlist", "short_name": "Watchlist", "url": "/desk#WL", "icons": [{ "src": "/shortcut-96.png", "sizes": "96x96", "type": "image/png" }] },
-    { "name": "Alerts", "short_name": "Alerts", "url": "/desk#ALR", "icons": [{ "src": "/shortcut-96.png", "sizes": "96x96", "type": "image/png" }] }
+    { "name": "The desk", "short_name": "Desk", "url": "/#HOME", "icons": [{ "src": "/shortcut-96.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Economic calendar", "short_name": "Calendar", "url": "/#CAL", "icons": [{ "src": "/shortcut-96.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Watchlist", "short_name": "Watchlist", "url": "/#WL", "icons": [{ "src": "/shortcut-96.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Alerts", "short_name": "Alerts", "url": "/#ALR", "icons": [{ "src": "/shortcut-96.png", "sizes": "96x96", "type": "image/png" }] }
   ]
 }

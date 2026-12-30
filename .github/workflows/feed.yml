@@ -132,10 +132,3 @@ jobs:
     if: always()
     uses: ./.github/workflows/scorecard.yml
     secrets: inherit
-
-  # The week's true story, filmed and posted once it is out (about 5:30pm on Wednesdays).
-  story:
-    permissions:
-      contents: write
-    uses: ./.github/workflows/story.yml
-    secrets: inherit

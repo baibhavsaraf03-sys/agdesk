@@ -82,7 +82,7 @@ export default async function Article({ params }) {
 
       <nav className="doc-pager" aria-label="Articles">
         <Link href="/articles"><span>More</span>All articles</Link>
-        <Link href="/desk" className="r"><span>Live</span>Open the desk</Link>
+        <Link href="/" className="r"><span>Live</span>Open the desk</Link>
       </nav>
     </DocShell>
   );

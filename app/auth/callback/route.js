@@ -49,7 +49,7 @@ export async function GET(req) {
     next = safeNext(decodeURIComponent(store.get(NEXT_COOKIE)?.value || ""));
   } catch {}
 
-  const response = NextResponse.redirect(`${origin}${next || "/desk#JRN"}`, { status: 303 });
+  const response = NextResponse.redirect(`${origin}${next || "/#JRN"}`, { status: 303 });
   response.cookies.set(NEXT_COOKIE, "", { path: "/", maxAge: 0 });
 
   const supabase = createServerClient(URL_, ANON, {

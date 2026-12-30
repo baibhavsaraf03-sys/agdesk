@@ -46,8 +46,8 @@ import NewsNote from "@/components/NewsNote";
 import { noteId } from "@/lib/notes";
 import { Markdown, safeHref } from "@/lib/markdown";
 import { cluster, digestPick } from "@/lib/alerts";
-import FrontPage from "@/components/FrontPage";
-import PlainEnglish from "@/components/PlainEnglish";
+import FrontPage from "../components/FrontPage";
+import PlainEnglish from "../components/PlainEnglish";
 
 /* ========================================================================== */
 /* screens                                                                    */

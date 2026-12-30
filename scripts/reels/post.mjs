@@ -59,9 +59,8 @@ async function toMake(body) {
 // --series=theo posts the daily "Fix Theo" cartoon instead of the rotation (scripts/cartoon/).
 // --series=updown posts the daily "Up or Down" price game (scripts/updown/).
 const SERIES = opt("series") || "";
-// --series=story films the newest true story that is out and not yet posted (scripts/stories/, lib/stories.mjs).
-const THEO = SERIES === "theo", UPDOWN = SERIES === "updown", STORY = SERIES === "story";
-const mine = (q) => (SERIES ? q.eq("kind", SERIES) : q.not("kind", "in", "(theo,updown,story)"));
+const THEO = SERIES === "theo", UPDOWN = SERIES === "updown";
+const mine = (q) => (SERIES ? q.eq("kind", SERIES) : q.not("kind", "in", "(theo,updown)"));
 const SITE = (process.env.SITE || "https://ledgedesk.com").replace(/\/+$/, "");
 const GRAPH = "https://graph.instagram.com/" + (process.env.IG_API_VERSION || "v24.0");
 const ROTATION = ["word", "habit", "mood", "market"];
@@ -255,7 +254,7 @@ async function prepare(kind, n) {
 }
 
 /* ---------- manual mode: a GitHub release page per day ---------- */
-const KIND_NAMES = { mood: "The mood", tour: "The tour", themes: "Noir or Blanc", market: "Markets today", word: "One money word", habit: "Money habit", theo: "Fix Theo", updown: "Up or Down", story: "True story" };
+const KIND_NAMES = { mood: "The mood", tour: "The tour", themes: "Noir or Blanc", market: "Markets today", word: "One money word", habit: "Money habit", theo: "Fix Theo", updown: "Up or Down" };
 function manualPage(kind, n, file, caption, videoUrl, title = null) {
   const tag = `${SERIES || "post"}-${today}`;
   const repo = process.env.GITHUB_REPOSITORY || "baibhavsaraf03-sys/agdesk";
@@ -442,24 +441,6 @@ async function updownPrepare() {
   return { file: path.join(WORK, "updown.mp4"), caption, title: `Up or Down: ${lead}, ${nyDate(w.start)}` };
 }
 
-/* ---------- true stories (30 Dec) ---------- */
-/** The oldest story that is out and has no post yet, or null. One film per story, whatever day it goes up. */
-async function dueStory() {
-  const { outStories } = await import("../../lib/stories.mjs");
-  const { data, error } = await db.from("social_posts").select("slot").eq("kind", "story").in("status", ["posted", "partial"]);
-  if (error) throw new Error("could not read social_posts: " + error.message);
-  const done = new Set(data.map((x) => x.slot));
-  return outStories().reverse().find((x) => !done.has(x.n)) || null;
-}
-async function storyPrepare() {
-  const { STORIES } = await import("../../lib/stories.mjs");
-  const st = opt("n") ? STORIES.find((x) => x.n === Number(opt("n"))) : await dueStory();
-  if (!st) throw new Stop("Every story that is out has been posted. Nothing to do.");
-  execFileSync("node", [path.join(path.dirname(new URL(import.meta.url).pathname), "..", "stories", "film.mjs"), String(st.n), WORK], { stdio: "inherit" });
-  const left = STORIES.filter((x) => x.n > st.n).length;
-  return { st, file: path.join(WORK, `story-${st.n}.mp4`), caption: fs.readFileSync(path.join(WORK, "caption.txt"), "utf8"), note: left <= 1 ? (left ? "One planned story is left. Ask Claude whether to carry on.\n\n" : "That was the last planned story. Ask Claude how the six did and whether to carry on.\n\n") : "" };
-}
-
 /* ---------- main ---------- */
 let kind = null, stage = "starting", record = null;
 try {
@@ -473,14 +454,6 @@ try {
     const { error } = await db.from("social_tokens").upsert({ name: "theo_votes", token: JSON.stringify({ day, a, b }), refreshed_at: new Date().toISOString() });
     if (error) throw new Error("could not save the votes: " + error.message);
     throw new Stop(`Saved: Day ${day} votes A ${a}, B ${b}. Day ${day + 1} will follow ${b > a ? "B" : "A"}.`);
-  }
-
-  if (STORY && flag("due")) {
-    // Hourly question from the workflow: is there a story to film? From 5pm London, so it lands in the evening.
-    const h = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", hour12: false }).format(new Date()));
-    const st = h >= 17 && h < 23 ? await dueStory() : null;
-    if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `due=${st ? "yes" : "no"}\n`);
-    throw new Stop(st ? `Story ${st.n} is due: ${st.title}` : "No story to film right now.");
   }
 
   if (RESEND) {
@@ -510,7 +483,7 @@ try {
   }
   // 2 Dec: GitHub's backup schedule fired a day late at 04:59 UTC and posted at 5am. A scheduled
   // (backup) start never posts before 13:15 London time (the post moved to 13:30 on 4 Dec); the Supabase job and manual runs are unaffected.
-  if (process.env.GITHUB_EVENT_NAME === "schedule" && !STORY) {
+  if (process.env.GITHUB_EVENT_NAME === "schedule") {
     const [hh, mm] = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date()).split(":").map(Number);
     if (hh * 60 + mm < 13 * 60 + 15) throw new Stop(`Backup schedule started at ${hh}:${String(mm).padStart(2, "0")} London time, before 13:15. Not posting early.`);
   }
@@ -519,7 +492,7 @@ try {
   if (MANUAL) {
     const { data: done, error: dErr } = await mine(db.from("social_posts").select("id,kind").eq("day", today).in("status", ["posted", "partial"]));
     if (dErr) throw new Error("could not read social_posts: " + dErr.message);
-    if (done.length && !FORCE && !STORY) throw new Stop(`Today's video was already made (${done[0].kind}). Nothing to do.`);
+    if (done.length && !FORCE) throw new Stop(`Today's video was already made (${done[0].kind}). Nothing to do.`);
   }
   if (!DRY && tok) {
     stage = "checking the Instagram account";
@@ -530,20 +503,15 @@ try {
 
     const { data: done, error: dErr } = await mine(db.from("social_posts").select("id,kind").eq("day", today).in("status", ["posted", "partial"]));
     if (dErr) throw new Error("could not read social_posts: " + dErr.message);
-    if (done.length && !FORCE && !STORY) throw new Stop(`Already posted today (${done[0].kind}). Nothing to do.`);
+    if (done.length && !FORCE) throw new Stop(`Already posted today (${done[0].kind}). Nothing to do.`);
   }
 
-  let n, caption, file, theoRun = null, udRun = null, stRun = null;
+  let n, caption, file, theoRun = null, udRun = null;
   if (UPDOWN) {
     kind = "updown"; n = 0;
     stage = "picking today's window and drawing it";
     udRun = await updownPrepare();
     caption = udRun.caption; file = udRun.file;
-  } else if (STORY) {
-    kind = "story";
-    stage = "filming the story";
-    stRun = await storyPrepare();
-    n = stRun.st.n; caption = stRun.caption; file = stRun.file;
   } else if (THEO) {
     kind = "theo";
     stage = "writing and drawing the Fix Theo episode";
@@ -588,7 +556,7 @@ try {
 
   if (MANUAL) {
     stage = "publishing the video page for posting by hand";
-    const title = THEO ? `Fix Theo, Day ${theoRun.ep.day} of ${theoRun.ep.of}` : UPDOWN ? udRun.title : STORY ? stRun.st.title : null;
+    const title = THEO ? `Fix Theo, Day ${theoRun.ep.day} of ${theoRun.ep.of}` : UPDOWN ? udRun.title : null;
     const page = manualPage(kind, n, file, caption, videoUrl, title);
     // Make posts it when it can; if Make fails (or there is no public video link) the owner posts by hand as before.
     let viaMake = null;
@@ -597,11 +565,11 @@ try {
       try { viaMake = await toMake({ video_url: videoUrl, caption, day: THEO ? theoRun.ep.day : n, kind, page }); log(`  Make accepted it ("${viaMake}"); it posts the Reel within a minute or two.`); }
       catch (e) { console.warn("  Make did not take it, so the owner posts by hand: " + e.message); }
     }
-    await db.from("social_posts").insert({ day: today, slot: THEO ? theoRun.ep.day : STORY ? stRun.st.n : SERIES ? 0 : n % ROTATION.length, kind, status: "posted", video_url: videoUrl, caption, permalink: page, error: viaMake !== null ? "Posted through Make.com." : "Manual mode: sent to the owner's phone to post by hand." });
+    await db.from("social_posts").insert({ day: today, slot: THEO ? theoRun.ep.day : SERIES ? 0 : n % ROTATION.length, kind, status: "posted", video_url: videoUrl, caption, permalink: page, error: viaMake !== null ? "Posted through Make.com." : "Manual mode: sent to the owner's phone to post by hand." });
     if (THEO) await theoSave(theoRun.next);
     // 4 Dec: a ready-to-paste first comment for the owner to post and pin.
-    const pin = (THEO && theoRun.planNote ? theoRun.planNote : "") + (THEO && theoRun.pinned ? `Comment this on the Reel and pin it:\n${theoRun.pinned}\n\n` : "") + (STORY ? stRun.note : "");
-    const head = THEO ? `Fix Theo, Day ${theoRun.ep.day}` : UPDOWN ? "Today's Up or Down" : STORY ? `True story: ${stRun.st.short}` : "Today's Instagram video";
+    const pin = (THEO && theoRun.planNote ? theoRun.planNote : "") + (THEO && theoRun.pinned ? `Comment this on the Reel and pin it:\n${theoRun.pinned}\n\n` : "");
+    const head = THEO ? `Fix Theo, Day ${theoRun.ep.day}` : UPDOWN ? "Today's Up or Down" : "Today's Instagram video";
     const sent = viaMake !== null
       ? await tellOwner(`${head} is going up on Instagram`, `${pin}Make.com is posting it now. If it isn't on your profile in 10 minutes, tap to get the video and post it by hand. Caption:\n\n${caption}`.slice(0, 3800), videoUrl || page, videoUrl || page)
       : await tellOwner(`${head} is ready`, `${pin}Tap to open the video, then save it. Caption to copy:\n\n${caption}`.slice(0, 3800), videoUrl || page, videoUrl || page);
@@ -612,7 +580,7 @@ try {
     process.exit(0);
   }
 
-  record = { day: today, slot: THEO ? theoRun.ep.day : STORY ? stRun.st.n : SERIES ? 0 : n % ROTATION.length, kind, status: "failed", video_url: videoUrl, caption };
+  record = { day: today, slot: THEO ? theoRun.ep.day : SERIES ? 0 : n % ROTATION.length, kind, status: "failed", video_url: videoUrl, caption };
 
   stage = "publishing the Reel";
   const reelId = await publish(me.user_id || me.id, tok, { media_type: "REELS", video_url: videoUrl, caption, share_to_feed: "true", thumb_offset: THEO ? "300" : UPDOWN ? "800" : "4000" }, "Reel");

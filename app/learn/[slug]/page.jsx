@@ -79,7 +79,7 @@ export default async function Lesson({ params }) {
         )}
 
         <p className="doc-next">
-          Want this applied to today&apos;s market? <Link href="/desk#TUT">Open the lesson on the desk</Link> and put the
+          Want this applied to today&apos;s market? <Link href="/#TUT">Open the lesson on the desk</Link> and put the
           question to the analyst.
         </p>
       </article>

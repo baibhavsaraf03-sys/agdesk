@@ -42,7 +42,7 @@ function Agree({ checked, setChecked, id }) {
     <label className="gate-agree" htmlFor={id}>
       <input id={id} type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
       <span>
-        I have read and agree to the <a href="/desk#TERMS" onClick={(e) => e.stopPropagation()}>terms of use</a> and the{" "}
+        I have read and agree to the <a href="/#TERMS" onClick={(e) => e.stopPropagation()}>terms of use</a> and the{" "}
         <a href="/privacy" target="_blank" rel="noopener">privacy notice</a>.
       </span>
     </label>

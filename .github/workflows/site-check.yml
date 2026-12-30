@@ -78,17 +78,6 @@ jobs:
               s=v.get("short") or []
               print(f"{z:5} {v.get("_updatedAt","")[:16]}  {v.get("phase",""):9} writer={v.get("writer","?"):9} short={len(s)}  {(s[0] if s else v.get("headline",""))[:90]}")'
 
-      - name: The public site (stories, country pages, old links)
-        if: always()
-        run: |
-          for u in / /stories /stories/the-ship /stories/the-tractors /countries /countries/nepal /countries/argentina /countries/zambia /countries/haiti /countries/honduras /desk /about /stories/feed.xml "/card/story?s=the-ship" /sitemap.xml; do
-            curl -sS -L --max-time 60 -o /tmp/p -w "%{http_code} %{content_type} %{size_download}b %{time_total}s  $u\n" "$SITE$u" || true
-          done
-          echo "(the-tractors is 404 until 13 January 2027)"
-          curl -sS "$SITE/" | grep -oE '<h1>[^<]*|class="big">[^<]*'
-          curl -sS "$SITE/countries" | grep -oE 'href="/countries/[a-z-]+"' | sort -u | wc -l
-          curl -sS "$SITE/countries/nepal" | sed 's/<[^>]*>/ /g' | tr -s ' ' | cut -c1-900 | tail -c 700
-
       - name: Which screens people open (last 30 days, public.screen_visits)
         env:
           SB: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}

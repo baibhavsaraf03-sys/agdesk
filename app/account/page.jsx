@@ -57,7 +57,7 @@ export default async function AccountPage({ searchParams }) {
       </dl>
 
       <div className="doc-actions doc-after">
-        <Link href="/desk" className="doc-btn pri">Open the desk</Link>
+        <Link href="/" className="doc-btn pri">Open the desk</Link>
         <SignOutButton />
       </div>
 
