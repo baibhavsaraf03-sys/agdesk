@@ -14,9 +14,11 @@ const st = STORIES.find((s) => s.n === Number(process.argv[2])), OUT = path.reso
 if (!st) throw new Error("no such story");
 const HERE = path.dirname(new URL(import.meta.url).pathname), FPS = 30;
 fs.mkdirSync(OUT, { recursive: true });
-fs.writeFileSync(path.join(OUT, "in.json"), JSON.stringify({ lines: st.beats.map((b) => b.p) }));
+fs.writeFileSync(path.join(OUT, "in.json"), JSON.stringify({ lines: [st.title + ".", ...st.beats.map((b) => b.p)] }));
 execFileSync("python3", [path.join(HERE, "voice.py"), path.join(OUT, "in.json"), OUT, process.env.KOKORO || "none"], { stdio: "inherit" });
 const tl = JSON.parse(fs.readFileSync(path.join(OUT, "timeline.json"), "utf8"));
+// The first line spoken is the title, over the first picture; it is already on screen, so it gets no caption.
+const hook = tl.beats.shift(); tl.hookEnd = hook.end;
 
 const F = process.env.FONTS;
 const face = (n, f, w) => { const p = F && path.join(F, f); return p && fs.existsSync(p) ? `@font-face{font-family:"${n}";font-weight:${w};src:url(data:font/woff2;base64,${fs.readFileSync(p).toString("base64")})}` : ""; };
@@ -37,7 +39,7 @@ const st=TL.beats.map((b,i)=>i?b.voice-.4:0),last=TL.beats.at(-1).end+.5,E=x=>{x
 window.at=t=>{A.forEach(a=>a.currentTime=t*1000);let i=0;st.forEach((s,k)=>{if(t>=s)i=k});
 B.forEach((e,k)=>{const o=k===i?E((t-st[k])/.35):k===i-1?1:0;e.style.opacity=k===0&&i===0?1:o;e.style.zIndex=k;const d=(st[k+1]??TL.seconds)-st[k];e.querySelector(".pic svg").style.transform="scale("+(1+.09*Math.max(0,Math.min(1,(t-st[k])/d)))+")"});
 const b=TL.beats[i];let c="";b.chunks.forEach(x=>{if(t>=x.t-.04)c=x.text});if(t<b.voice-.05||t>b.end+.35)c="";const q=document.getElementById("cap");q.style.zIndex=90;if(q.textContent!==c)q.textContent=c;
-const T=document.getElementById("title");T.style.zIndex=95;T.style.opacity=1-E((t-3.2)/.5);const Z=document.getElementById("end");Z.style.zIndex=99;Z.style.opacity=E((t-last)/.35)}</script>`;
+const T=document.getElementById("title");T.style.zIndex=95;T.style.opacity=1-E((t-TL.hookEnd-.3)/.4);const Z=document.getElementById("end");Z.style.zIndex=99;Z.style.opacity=E((t-last)/.35)}</script>`;
 fs.writeFileSync(path.join(OUT, "film.html"), html);
 
 const { chromium } = await import(process.env.PW || "playwright");

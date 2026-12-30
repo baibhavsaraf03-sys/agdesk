@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Top, Foot, Art } from "@/components/SiteFrame";
 import { outStories, comingStories, longDate } from "@/lib/stories.mjs";
-import { countryDetail } from "@/lib/sovdata.mjs";
+import debt from "@/lib/data/debt.json";
 import { usd } from "@/lib/country-pages.mjs";
 
 // Rebuilt every ten minutes, so a new story takes the front page on its morning without a deploy.
@@ -13,11 +13,10 @@ export function generateMetadata() {
   return { alternates: { canonical: "/", types: { "application/rss+xml": "/stories/feed.xml" } }, openGraph: { title: "Ledge Desk: who owes who", description: s.title, siteName: "Ledge Desk", type: "website", images }, twitter: { card: "summary_large_image", images: [images[0].url] } };
 }
 
-export default async function Home() {
+export default function Home() {
   const [top, ...older] = outStories();
   const next = comingStories();
-  const np = await countryDetail("NPL").catch(() => null);
-  const last = np?.rows?.at(-1);
+  const last = debt.countries.find((c) => c.iso === "NPL")?.rows.at(-1);
   return (
     <>
       <main>

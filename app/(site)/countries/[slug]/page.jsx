@@ -1,38 +1,31 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Top, Foot } from "@/components/SiteFrame";
-import { countryList, countryDetail } from "@/lib/sovdata.mjs";
+import debt from "@/lib/data/debt.json";
 import { slugOf, plainName, usd, LENDERS } from "@/lib/country-pages.mjs";
 import { CASES, CHECKED } from "@/lib/sovereign";
 import { outStories } from "@/lib/stories.mjs";
 
-// Annual figures: each page is made on its first visit and kept for a day.
-export const revalidate = 86400;
-export const dynamicParams = true;
-export const generateStaticParams = () => [];
-
-async function load(slug) {
-  const list = await countryList();
-  // Never store "not found" because the World Bank was down: an error keeps the last good page.
-  if (!list.length) throw new Error("World Bank country list unavailable");
-  return list.find((c) => slugOf(c.name) === slug || slugOf(plainName(c)) === slug) || null;
-}
+// Annual figures, collected monthly into lib/data/debt.json (scripts/debt-snapshot.mjs): every page is built in advance.
+export const revalidate = 600; // so a link to a new story appears on its day
+export const dynamicParams = false;
+export const generateStaticParams = () => debt.countries.map((c) => ({ slug: slugOf(c.name) }));
+const load = (slug) => debt.countries.find((c) => slugOf(c.name) === slug);
 
 export async function generateMetadata({ params }) {
-  const c = await load((await params).slug);
+  const c = load((await params).slug);
   if (!c) return {};
   const n = plainName(c);
   return { title: `What ${n} owes, and who it owes | Ledge Desk`, description: `${n}'s foreign debt: the total, the lenders, and how much of its export earnings go on repayments.`, alternates: { canonical: `/countries/${slugOf(c.name)}` } };
 }
 
 export default async function Country({ params }) {
-  const c = await load((await params).slug);
+  const c = load((await params).slug);
   if (!c) notFound();
-  const name = plainName(c), d = await countryDetail(c.iso), r = d.rows.at(-1);
-  if (!r) throw new Error("World Bank figures unavailable for " + c.iso);
+  const name = plainName(c), d = c, r = d.rows.at(-1);
   const parts = LENDERS.map(([k, t]) => [t, r[k] || 0]).filter((x) => x[1] >= 5e5).sort((a, b) => b[1] - a[1]);
   const max = parts[0]?.[1] || 1;
-  const svc = [...d.rows].reverse().find((x) => x.service != null);
+  const svc = d.service;
   const old = d.rows[0], cs = CASES.find((x) => x.iso === c.iso), tale = outStories().find((s) => s.iso === c.iso);
   return (
     <>
@@ -41,7 +34,7 @@ export default async function Country({ params }) {
         <section className="band"><div className="in">
           <div className="tot">
             <div><div className="big">{usd(r.total).replace(" billion", "bn").replace(" million", "m").replace(" trillion", "tn")}</div><p>owed to lenders abroad in {r.year}{r.gni != null ? `, equal to ${Math.round(r.gni)}% of the country's yearly income` : ""}.</p></div>
-            {svc && <div><div className="big">{svc.service.toFixed(svc.service < 10 ? 1 : 0)}%</div><p>of what it earned from exports in {svc.year} went on repayments.</p></div>}
+            {svc && <div><div className="big">{svc.v.toFixed(svc.v < 10 ? 1 : 0)}%</div><p>of what it earned from exports in {svc.year} went on repayments.</p></div>}
           </div>
           <h2 style={{ marginBottom: 14 }}>Who it owes</h2>
           {parts.map(([t, v], i) => <div className={`row${i ? "" : " m"}`} key={t}><span>{t}</span><svg aria-hidden="true"><rect width={`${Math.max(0.6, (v / max) * 100)}%`} height="26" /></svg><b>{usd(v)}</b></div>)}
