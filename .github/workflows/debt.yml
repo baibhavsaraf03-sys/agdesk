@@ -1,0 +1,23 @@
+name: Country debt figures
+# Refreshes lib/data/debt.json (the /countries pages) on the 5th of each month and commits it if it changed.
+on:
+  schedule:
+    - cron: "17 3 5 * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - run: node scripts/debt-snapshot.mjs
+      - run: |
+          git add lib/data/debt.json
+          git diff --cached --quiet && exit 0
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "Country debt figures from the World Bank"
+          git pull -q --rebase && git push -q
