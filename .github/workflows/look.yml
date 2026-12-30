@@ -16,6 +16,7 @@ jobs:
       - run: |
           (npx next start -p 3131 &) ; sleep 6
           node .github/look.mjs
+          for h in agdesk-git-dark-americana-bsaraf1.vercel.app agdesk-git-dark-americana-bsaraf1s-projects.vercel.app; do echo "PREVIEW $h $(curl -s -o /tmp/o -w '%{http_code} %{redirect_url}' https://$h/ | cut -c1-90)"; done
           curl -s -o /tmp/look/card.png "http://localhost:3131/card"; curl -s -o /tmp/look/og.png "http://localhost:3131/card?format=og"
           cd /tmp && tar cf look.tar look && openssl rand -hex 32 > k && openssl enc -aes-256-cbc -pbkdf2 -in look.tar -out look.enc -pass file:k && openssl pkeyutl -encrypt -pubin -inkey $GITHUB_WORKSPACE/.github/look.pub -in k -out k.enc
           D=$(mktemp -d); cd $D; git init -q; git checkout -q --orphan look; cp /tmp/look.enc /tmp/k.enc .; echo '{"git":{"deploymentEnabled":false}}' > vercel.json; echo "${{ github.sha }}" > sha

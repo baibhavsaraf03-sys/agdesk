@@ -335,7 +335,7 @@ function TVWidget({ widget, config, label, theme }) {
   // The widget paints its own background, so it has to be told which theme
   // the page is in or it sits as a dark slab on a light page.
   const dark = theme === "dark";
-  config = { ...config, colorTheme: dark ? "dark" : "light", backgroundColor: dark ? "#0f1a2d" : "#faf7f0" };
+  config = { ...config, colorTheme: dark ? "dark" : "light", backgroundColor: dark ? "#191613" : "#f6efe0" };
 
   // The embed script's only job is to build this iframe, reading its config
   // from its own text content. Injecting a script tag from React turned out to
