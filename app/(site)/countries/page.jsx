@@ -6,7 +6,7 @@ import { slugOf, plainName } from "@/lib/country-pages.mjs";
 export const metadata = { title: "Who owes who | Ledge Desk", description: "What each country owes the rest of the world, who lent it, and how much of its export earnings go on repayments.", alternates: { canonical: "/countries" } };
 
 export default function Countries() {
-  const list = debt.countries.map((c) => ({ name: plainName(c), slug: slugOf(c.name) })).sort((a, b) => a.name.localeCompare(b.name));
+  const list = debt.countries.map((c) => ({ name: plainName(c), slug: slugOf(plainName(c)) })).sort((a, b) => a.name.localeCompare(b.name));
   return (
     <>
       <main>

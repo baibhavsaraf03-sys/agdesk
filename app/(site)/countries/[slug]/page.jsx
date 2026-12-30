@@ -9,14 +9,14 @@ import { outStories } from "@/lib/stories.mjs";
 // Annual figures, collected monthly into lib/data/debt.json (scripts/debt-snapshot.mjs): every page is built in advance.
 export const revalidate = 600; // so a link to a new story appears on its day
 export const dynamicParams = false;
-export const generateStaticParams = () => debt.countries.map((c) => ({ slug: slugOf(c.name) }));
-const load = (slug) => debt.countries.find((c) => slugOf(c.name) === slug);
+export const generateStaticParams = () => debt.countries.map((c) => ({ slug: slugOf(plainName(c)) }));
+const load = (slug) => debt.countries.find((c) => slugOf(plainName(c)) === slug);
 
 export async function generateMetadata({ params }) {
   const c = load((await params).slug);
   if (!c) return {};
   const n = plainName(c);
-  return { title: `What ${n} owes, and who it owes | Ledge Desk`, description: `${n}'s foreign debt: the total, the lenders, and how much of its export earnings go on repayments.`, alternates: { canonical: `/countries/${slugOf(c.name)}` } };
+  return { title: `What ${n} owes, and who it owes | Ledge Desk`, description: `${n}'s foreign debt: the total, the lenders, and how much of its export earnings go on repayments.`, alternates: { canonical: `/countries/${slugOf(plainName(c))}` } };
 }
 
 export default async function Country({ params }) {

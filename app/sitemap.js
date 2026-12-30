@@ -2,7 +2,7 @@ import { LESSONS, TERMS, SITE_URL } from "@/lib/pages";
 import { listPublished } from "@/lib/articles";
 import { outStories } from "@/lib/stories.mjs";
 import debt from "@/lib/data/debt.json";
-import { slugOf } from "@/lib/country-pages.mjs";
+import { slugOf, plainName } from "@/lib/country-pages.mjs";
 
 // Rebuilt hourly, so a newly approved article reaches the sitemap without a deploy.
 export const revalidate = 3600;
@@ -17,7 +17,7 @@ export default async function sitemap() {
     { url: `${SITE_URL}/countries`, lastModified: now, changeFrequency: "monthly", priority: 0.9 },
     { url: `${SITE_URL}/desk`, lastModified: now, changeFrequency: "daily", priority: 0.7 },
     ...outStories().map((s) => ({ url: `${SITE_URL}/stories/${s.slug}`, lastModified: new Date(s.out + "T12:00:00Z"), changeFrequency: "yearly", priority: 0.9 })),
-    ...debt.countries.map((c) => ({ url: `${SITE_URL}/countries/${slugOf(c.name)}`, lastModified: now, changeFrequency: "yearly", priority: 0.7 })),
+    ...debt.countries.map((c) => ({ url: `${SITE_URL}/countries/${slugOf(plainName(c))}`, lastModified: now, changeFrequency: "yearly", priority: 0.7 })),
     { url: `${SITE_URL}/`, lastModified: now, changeFrequency: "daily", priority: 1 },
     { url: `${SITE_URL}/learn`, lastModified: now, changeFrequency: "monthly", priority: 0.9 },
     { url: `${SITE_URL}/glossary`, lastModified: now, changeFrequency: "monthly", priority: 0.8 },
