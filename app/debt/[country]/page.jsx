@@ -49,8 +49,8 @@ export default async function Page({ params, searchParams }) {
           <header className="dp-col">
             <div className="dp-colt"><h1>{title}</h1><p>{lede}</p></div>
             <div className="dp-stack" role="img" aria-label={mix.map((x) => `${x.t} ${bn(x.v)}`).join(", ")}>
-              {mix.map((x, i) => (
-                <div key={x.k} className={`s${i}`} style={{ flexGrow: Math.max(x.share, 0.055) }}><b>{x.t}</b><span>{bn(x.v)}</span></div>
+              {mix.map((x) => (
+                <div key={x.k} className={`k-${x.k}`} style={{ flexGrow: Math.max(x.share, 0.055) }}><b>{x.t}</b><span>{bn(x.v)}</span></div>
               ))}
             </div>
           </header>
@@ -86,7 +86,7 @@ export default async function Page({ params, searchParams }) {
           <h2>{first.year} to {last.year}</h2>
           <p className="dp-p">{trend}</p>
           <div className="dp-years" role="img" aria-label={d.rows.map((r) => `${r.year}: ${bn(r.total)}`).join(", ")}>
-            {d.rows.map((r, i) => <div key={r.year}><i style={{ height: `${(100 * r.total) / maxY}%` }} className={r === last ? "on" : ""}>{(r === last || i === 0) && <b>{bn(r.total)}</b>}</i><span>{i % 2 === (d.rows.length - 1) % 2 ? r.year : ""}</span></div>)}
+            {d.rows.map((r, i) => <div key={r.year}><p><i style={{ height: `${(100 * r.total) / maxY}%` }} className={r === last ? "on" : ""}>{(r === last || i === 0) && <b>{bn(r.total)}</b>}</i></p><span>{i % 2 === (d.rows.length - 1) % 2 ? r.year : ""}</span></div>)}
           </div>
         </section>
 

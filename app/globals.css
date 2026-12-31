@@ -2253,7 +2253,7 @@ svg.dp-map{position:absolute;inset:0;width:100%;height:100%}svg.dp-map.t{display
 .dp-stack{display:flex;flex-direction:column;height:600px;gap:2px}
 .dp-stack div{flex-basis:0;min-height:34px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 14px;font-family:var(--read);font-size:15px;line-height:1.1}
 .dp-stack b{font-weight:400}
-.dp-stack .s0{background:#efe6d2;color:#12100e}.dp-stack .s1{background:#cbb77d;color:#12100e}.dp-stack .s2{background:#6e2430;color:#efe6d2}.dp-stack .s3{background:#565d2a;color:#efe6d2}.dp-stack .s4{background:#4d4338;color:#efe6d2}.dp-stack .s5{background:#28231d;color:#efe6d2}
+.dp-stack .k-bilateral{background:#6e2430;color:#efe6d2}.dp-stack .k-bonds{background:#efe6d2;color:#12100e}.dp-stack .k-multilateral{background:#cbb77d;color:#12100e}.dp-stack .k-imf{background:#565d2a;color:#efe6d2}.dp-stack .k-banks{background:#6b5c4a;color:#efe6d2}.dp-stack .k-other{background:#342d25;color:#efe6d2}
 .dp-figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin:44px 0 0}
 .dp-figs>div{display:flex;flex-direction:column;justify-content:space-between;gap:6px}
 .dp-figs dt{font-family:var(--read);font-style:italic;font-size:14.5px;line-height:1.35;color:var(--fg-dim)}
@@ -2267,9 +2267,9 @@ svg.dp-map{position:absolute;inset:0;width:100%;height:100%}svg.dp-map.t{display
 .dp-note{margin:14px 0 0;font-family:var(--read);font-style:italic;font-size:14px;color:var(--fg-dim)}
 .dp-p{margin:0 0 20px;font-family:var(--read);font-size:17px;line-height:1.6;max-width:38em}.dp-p b{font-weight:400;color:var(--accent)}
 .dp-years{display:flex;gap:6px;height:240px;padding-top:26px}
-.dp-years div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;min-width:0}
-.dp-years div i{display:block;position:relative;background:var(--line-strong)}.dp-years div i.on{background:var(--gilt)}
-.dp-years b{position:absolute;top:-24px;left:0;font:400 14px var(--mono);white-space:nowrap}.dp-years i.on b{left:auto;right:0}
+.dp-years div{flex:1;display:flex;flex-direction:column;min-width:0}.dp-years p{flex:1;display:flex;flex-direction:column;justify-content:flex-end;margin:0;min-height:0}
+.dp-years div i{display:block;position:relative;flex:none;background:var(--line-strong)}.dp-years div i.on{background:var(--gilt)}
+.dp-years b{z-index:1;position:absolute;top:-24px;left:0;font:400 14px var(--mono);white-space:nowrap}.dp-years i.on b{left:auto;right:0}
 .dp-years span{height:24px;padding-top:7px;font:400 13px var(--mono);color:var(--fg-dim);text-align:center}
 .dp-case{margin:0}.dp-case>div{display:grid;grid-template-columns:170px 1fr;gap:4px 20px;padding:12px 0;border-top:1px solid var(--line);font-family:var(--read);font-size:15.5px;line-height:1.55}
 .dp-case dt{font-style:italic;color:var(--fg-dim)}.dp-case dd{margin:0}
@@ -2284,7 +2284,7 @@ svg.dp-map{position:absolute;inset:0;width:100%;height:100%}svg.dp-map.t{display
 .ml{max-width:600px;margin:0 auto;padding:30px 22px 50px;background:#f6efe0;color:#231c17;font-family:"Libre Caslon Text",Georgia,serif;font-size:16.5px;line-height:1.6}
 body:has(.ml){background:#e4d9c2}
 .ml header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid #6e2430}.ml header b{font:400 25px "Libre Caslon Display",serif}.ml header span,.ml .s{font-style:italic;font-size:13.5px;color:#665949}
-:root:is([data-theme="dark"],[data-theme="light"]) .ml :is(h1,h2){color:#231c17;font-family:"Libre Caslon Display",serif;font-weight:400}.ml h1{margin:26px 0 8px;font-size:42px;line-height:1.05}.ml h2{margin:0 0 8px;font-size:26px;line-height:1.15}
+:root:is([data-theme="dark"],[data-theme="light"]) .ml :is(h1,h2):is(h1,h2){color:#231c17 !important;font-family:"Libre Caslon Display",serif;font-weight:400}.ml h1{margin:26px 0 8px;font-size:42px;line-height:1.05}.ml h2{margin:0 0 8px;font-size:26px;line-height:1.15}
 .ml section{padding:22px 0;border-bottom:1px solid #d2c5aa}.ml p{margin:0 0 10px}.ml .big{font:400 58px/1 "Libre Caslon Display",serif;color:#6e2430}.ml a{color:#6e2430}
 .ml ol{list-style:none;margin:0 0 14px;padding:0}.ml li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid #d2c5aa}.ml em{font-style:normal}.ml .ad p{margin:0;padding:18px;border:1px dashed #bba98a;text-align:center;font-style:italic;color:#665949}.ml footer{padding-top:18px;font-size:13px;color:#665949}
 @media(max-width:700px){
