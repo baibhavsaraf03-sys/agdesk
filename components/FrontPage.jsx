@@ -14,6 +14,7 @@ import { TYPES, COUNTRIES } from "@/lib/sources.mjs";
 import { fmtMove, fmtPrice, fmtStress, fmtDay, fmtWhen, moveDir } from "@/lib/pulse.mjs";
 import { archiveFor } from "@/lib/archive.mjs";
 import { ShareButton } from "./Share";
+import EmailBox from "./EmailBox";
 
 const shareStory = (st) => <ShareButton q={`story=${encodeURIComponent(st.key)}`} title={st.title} name="ledge-desk-story" />;
 const shareHead = (x) => <ShareButton q={`h=${encodeURIComponent(x.u)}`} title={x.t} name="ledge-desk-headline" />;
@@ -119,6 +120,7 @@ export default function FrontPage({ pulse, date, onEnter, onStory, signIn, insta
           </div>
         </article>
         {today}
+        <EmailBox line />
         <div className="fp-grid">
           <main className="fp-main">
             <section className="fp-lead">
