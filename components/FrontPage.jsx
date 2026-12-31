@@ -11,7 +11,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { TYPES, COUNTRIES } from "@/lib/sources.mjs";
-import { fmtMove, fmtPrice, fmtStress, fmtDay, moveDir } from "@/lib/pulse.mjs";
+import { fmtMove, fmtPrice, fmtStress, fmtDay, fmtWhen, moveDir } from "@/lib/pulse.mjs";
 import { archiveFor } from "@/lib/archive.mjs";
 import { ShareButton } from "./Share";
 
@@ -80,8 +80,8 @@ export default function FrontPage({ pulse, date, onEnter, onStory, signIn, insta
   const today = (
     <section className="fp-today">
       <div className="fp-say">
-        <h1>{pulse?.mood ? `Markets are ${pulse.mood.word.toLowerCase()}.` : "Today"}</h1>
-        <p>{date}{pulse?.mood ? `. US Treasury stress index ${fmtStress(pulse.mood.level)} on ${fmtDay(pulse.mood.at)}, where 0 is average` : ""}</p>
+        <h1>{pulse?.mood ? `Markets were ${pulse.mood.word.toLowerCase()} on ${fmtWhen(pulse.mood.at)}.` : "Today"}</h1>
+        <p>{date}{pulse?.mood ? `. US Treasury stress index ${fmtStress(pulse.mood.level)}, where 0 is average` : ""}</p>
         <nav className="fp-ways">
           {!inDesk && <button className="btn pri" onClick={() => onEnter("HOME")}>Enter the desk</button>}
           {!inDesk && signIn && <a className="btn" href="/signin">Sign in</a>}
