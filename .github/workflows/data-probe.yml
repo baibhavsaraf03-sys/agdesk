@@ -1,0 +1,25 @@
+name: Data probe
+on: { push: { branches: [data-probe] } }
+permissions: { contents: read }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for u in https://www.financialresearch.gov/financial-stress-index/data/fsi.csv https://www.financialresearch.gov/financial-stress-index/files/fsi.csv; do
+            curl -sSL --max-time 40 -A "LedgeDesk/1.0 (+https://ledgedesk.com)" -o f.csv -w "%{http_code} %{content_type} %{size_download} $u\n" "$u"; head -c 400 f.csv; echo; tail -n 4 f.csv | cut -c1-300; cp f.csv $(basename $(dirname $u)).csv; done
+          python3 - <<'PY'
+          import csv
+          for f in ("data.csv","files.csv"):
+              try: rows=list(csv.reader(open(f)))
+              except Exception as e: print(f,e); continue
+              v=[(r[0],float(r[1])) for r in rows[1:] if len(r)>1 and r[1].replace('-','').replace('.','').isdigit()]
+              if not v: continue
+              s=sorted(x for _,x in v); n=len(s)
+              print(f,n,"pct",{p:round(s[int(n*p/100)],2) for p in (5,10,25,40,50,60,75,85,90,95,98)}, "min",s[0],"max",s[-1])
+              t=[x for d,x in v if d>="2021"]; t.sort(); m=len(t); print("since 2021",{p:round(t[int(m*p/100)],2) for p in (5,10,25,50,75,85,90,95)} if m else "")
+              import collections; print([ (d,x) for d,x in v if d in ("2008-10-10","2020-03-20","2023-03-13","2022-06-13","2025-04-08")])
+          PY
+          curl -sS --max-time 40 https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml | head -c 900; echo
+          for y in 2026 2027; do curl -sS --max-time 40 -w "\n%{http_code}\n" "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/$y/all?type=daily_treasury_yield_curve&field_tdr_date_value=$y&page&_format=csv" | (head -n 3; tail -n 2); done
+          curl -sSL --max-time 40 https://www.financialresearch.gov/ | grep -io 'href="[^"]*\(polic\|privacy\|terms\)[^"]*"' | sort -u | head
