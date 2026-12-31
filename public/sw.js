@@ -8,7 +8,7 @@
  * Bump OFFLINE_CACHE when offline.html or the icon changes.
  */
 
-const OFFLINE_CACHE = "ledge-offline-v1";
+const OFFLINE_CACHE = "ledge-offline-v2";
 const OFFLINE_URLS = ["/offline.html", "/icon.svg"];
 
 self.addEventListener("install", (event) => {

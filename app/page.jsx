@@ -335,7 +335,7 @@ function TVWidget({ widget, config, label, theme }) {
   // The widget paints its own background, so it has to be told which theme
   // the page is in or it sits as a dark slab on a light page.
   const dark = theme === "dark";
-  config = { ...config, colorTheme: dark ? "dark" : "light", backgroundColor: dark ? "#0f1a2d" : "#faf7f0" };
+  config = { ...config, colorTheme: dark ? "dark" : "light", backgroundColor: dark ? "#191613" : "#f6efe0" };
 
   // The embed script's only job is to build this iframe, reading its config
   // from its own text content. Injecting a script tag from React turned out to
@@ -1179,7 +1179,7 @@ export default function Terminal() {
       document.documentElement.dataset.theme = next;
     }, "theme");
     // The browser's own bar (and an installed app's title bar) follows: black for Noir, white for Blanc.
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#0b1424" : "#f4efe4");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", next === "dark" ? "#12100e" : "#efe6d2");
     try {
       localStorage.setItem("agdesk-theme", next);
     } catch {
@@ -1625,7 +1625,7 @@ export default function Terminal() {
           onClick={flipTheme}
           title={theme === "dark" ? "Switch to light" : "Switch to dark"}
         >
-          {theme === "dark" ? "Ivory" : "Midnight"}
+          {theme === "dark" ? "Light" : "Dark"}
         </button>
         <button
           className="tbtn tbtn-cmd"
@@ -1696,7 +1696,7 @@ export default function Terminal() {
               <InstallButton className="nav-door nav-install" />
               <div className="nav-phone">
                 <button className="tbtn" aria-pressed={peOn} onClick={() => { const v = !peOn; setPe(v); setPEGlobal(v); }}>Plain English</button>
-                <button className="tbtn" onClick={flipTheme}>{theme === "dark" ? "Ivory" : "Midnight"}</button>
+                <button className="tbtn" onClick={flipTheme}>{theme === "dark" ? "Light" : "Dark"}</button>
               </div>
               </>
             }
