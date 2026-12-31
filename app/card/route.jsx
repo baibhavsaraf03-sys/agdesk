@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import { createClient } from "@supabase/supabase-js";
-import { fetchPulse, fmtChange } from "@/lib/pulse.mjs";
+import { fetchPulse, fmtMove, fmtPrice, fmtStress, fmtDay, moveDir } from "@/lib/pulse.mjs";
 
 export const runtime = "nodejs";
 
@@ -79,15 +79,14 @@ export async function GET(req) {
   const inst = Object.fromEntries((pulse?.instruments || []).map((i) => [i.k, i]));
   const mood = pulse?.mood;
   const word = mood ? mood.word : "Open";
-  const sub = mood ? `Market mood, VIX ${mood.level.toFixed(1)}` : "Market mood";
+  const sub = mood ? `Stress index ${fmtStress(mood.level)}, ${fmtDay(mood.at)}` : "Market mood";
   const line = brief(reads);
   const tabs = reads.doom?.tabs;
   const lights = Array.isArray(tabs) && tabs.length ? `${tabs.filter((t) => t.verdict === "supports").length} / ${tabs.length}` : null;
-  const figs = [["S&P 500", inst.spx?.change], ["FTSE 100", inst.ftse?.change], ["Gold", inst.gold?.change]];
+  const figs = [inst.us10y, inst.us2y, inst.eurusd].filter((i) => i?.price != null);
   const now = new Date();
   const date = now.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/London" });
   const time = now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/London" });
-  const allText = `${word}${sub}${figs.map((f) => f[0] + fmtChange(f[1])).join("")}${lights || ""}0123456789+−-./:— `;
 
   let fonts;
   try {
@@ -102,10 +101,11 @@ export async function GET(req) {
 
   const figRow = (scale) => (
     <div style={{ display: "flex", borderTop: `1px solid ${FG}` }}>
-      {figs.map(([n, c], i) => (
-        <div key={n} style={{ display: "flex", flexDirection: "column", flex: 1, padding: `${28 * scale}px 0 ${28 * scale}px ${i ? 30 * scale : 0}px`, borderLeft: i ? `1px solid ${LINE}` : "none", borderBottom: `1px solid ${LINE}` }}>
-          <div style={{ fontFamily: "Libre Caslon Text", fontSize: 22 * scale, color: DIM }}>{n}</div>
-          <div style={{ fontFamily: "Libre Caslon Display", fontSize: 64 * scale, color: c > 0 ? GREEN : FG, marginTop: 10 * scale }}>{c == null ? "—" : fmtChange(c).replace("%", "")}</div>
+      {figs.map((f, i) => (
+        <div key={f.k} style={{ display: "flex", flexDirection: "column", flex: 1, padding: `${28 * scale}px 0 ${28 * scale}px ${i ? 30 * scale : 0}px`, borderLeft: i ? `1px solid ${LINE}` : "none", borderBottom: `1px solid ${LINE}` }}>
+          <div style={{ fontFamily: "Libre Caslon Text", fontSize: 22 * scale, color: DIM }}>{f.short}</div>
+          <div style={{ fontFamily: "Libre Caslon Display", fontSize: 64 * scale, color: FG, marginTop: 10 * scale }}>{fmtPrice(f.price, f.unit)}</div>
+          <div style={{ fontFamily: "Libre Caslon Text", fontSize: 22 * scale, color: moveDir(f) > 0 ? GREEN : DIM, marginTop: 6 * scale }}>{fmtMove(f)}</div>
         </div>
       ))}
     </div>
@@ -152,12 +152,12 @@ export async function GET(req) {
         <div style={{ flex: 1 }} />
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", fontFamily: "Libre Caslon Text", fontSize: 22, color: DIM }}>
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <span>ISSUED {time} LONDON · PRICES DELAYED</span>
-            <span style={{ color: FG, marginTop: 8 }}>THE DESK · LINK IN BIO</span>
+            <span>{`Issued ${time} London. Rates: US Treasury, ECB, daily`}</span>
+            <span style={{ color: FG, marginTop: 8 }}>ledgedesk.com</span>
           </div>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end" }}>
-            <span>NOT INVESTMENT</span>
-            <span>ADVICE</span>
+            <span>Not investment</span>
+            <span>advice</span>
           </div>
         </div>
       </div>

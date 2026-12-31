@@ -2231,3 +2231,7 @@ body:has(.mini) .wrap{padding-bottom:96px}
 :root:is([data-theme="dark"],[data-theme="light"]) .doc-main h2{font-size:30px}
 :root:is([data-theme="dark"],[data-theme="light"]) :is(.doc-gloss dt,.doc-list a,.doc-arts strong,.doc-pager a){font-family:var(--serif);font-weight:400;font-size:24px;line-height:1.2}
 @media(max-width:620px){.doc-nav{flex-wrap:wrap;gap:4px 16px !important}}
+
+/* 31 Dec: TradingView carries share, gold and oil prices; our own figures are official daily ones. */
+.fp-tape{grid-column:1/-1;min-width:0}.fp-tape .tvwrap{margin:0}
+.inst-session .tvwrap,.inst-pos .tvwrap{margin:14px 0 0}

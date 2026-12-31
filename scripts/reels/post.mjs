@@ -32,6 +32,7 @@
  * Free writers only (Gemini, then Groq) for the captions; if both are busy a
  * plain caption built from the item is used, so posting never waits on them.
  */
+import { fmtMove, fmtPrice, moveDir } from "../../lib/pulse.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -57,9 +58,8 @@ async function toMake(body) {
   return text;
 }
 // --series=theo posts the daily "Fix Theo" cartoon instead of the rotation (scripts/cartoon/).
-// --series=updown posts the daily "Up or Down" price game (scripts/updown/).
 const SERIES = opt("series") || "";
-const THEO = SERIES === "theo", UPDOWN = SERIES === "updown";
+const THEO = SERIES === "theo";
 const mine = (q) => (SERIES ? q.eq("kind", SERIES) : q.not("kind", "in", "(theo,updown)"));
 const SITE = (process.env.SITE || "https://ledgedesk.com").replace(/\/+$/, "");
 const GRAPH = "https://graph.instagram.com/" + (process.env.IG_API_VERSION || "v24.0");
@@ -231,20 +231,19 @@ async function prepare(kind, n) {
     facts = `${item.kicker}: ${item.hook}\n${item.beats.map((b) => `- ${b.big} ${b.small}`).join("\n")}\nClosing line: ${item.close}`;
     fallback = `${item.hook}. ${item.beats.map((b) => `${b.big} ${b.small}`).join(" ")}\n\n${item.close} Save this for later, and follow for one a day.\n\nMore at ledgedesk.com`;
   } else if (kind === "market") {
-    const ins = (pulse.instruments || []).filter((i) => i.change != null);
-    const pct = (c) => (c > 0 ? "+" : "") + c.toFixed(2) + "%";
-    facts = `Delayed figures today: ${ins.map((i) => `${i.name} ${pct(i.change)}`).join(", ")}. ` +
-      (mood ? `The mood dial (read off the VIX at ${mood.level.toFixed(1)}) says ${mood.word}. ` : "") +
+    const ins = (pulse.instruments || []).filter((i) => i.price != null);
+    facts = `Official daily figures: ${ins.map((i) => `${i.name} ${fmtPrice(i.price, i.unit)} (${fmtMove(i)})`).join(", ")}. ` +
+      (mood ? `The mood dial (read off the US Treasury's stress index at ${mood.level.toFixed(1)}) says ${mood.word}. ` : "") +
       `Latest brief: ${(() => { const r = readJson("feed.json"); const rd = r?.reads || r || {}; const z = ["ams", "eur", "eas"].map((k) => rd[k]).find((x) => x?.short?.length); return z ? z.short.slice(0, 2).join(" ") : "none"; })()}`;
-    const ups = ins.filter((i) => i.change > 0).length;
-    fallback = `${ups} of ${ins.length} markets on the board are up so far today. ${mood ? `The mood dial reads ${mood.word.toLowerCase()} (VIX ${mood.level.toFixed(1)}). ` : ""}The full board, rewritten every hour, is free on the desk. Follow for the day's markets in twenty seconds.\n\nMore at ledgedesk.com`;
+    const ups = ins.filter((i) => moveDir(i) > 0).length;
+    fallback = `${ups} of ${ins.length} rates and currencies on the board rose on the day. ${mood ? `The mood dial reads ${mood.word.toLowerCase()} (US Treasury stress index ${mood.level.toFixed(1)}). ` : ""}The full board, rewritten every hour, is free on the desk. Follow for the day's markets in twenty seconds.\n\nMore at ledgedesk.com`;
     item = { kicker: "Markets today", hook: "Where the money moved." };
   } else {
     const what = { mood: "The front door clock, then the mood dial finding today's market mood, then the hour's brief and three figures.", tour: "A tour of the desk: instruments, the menu, charts, the economic calendar, meme stocks, the AI-bubble tracker and the analyst.", themes: "The desk switching between its two looks, Noir (black and gold) and Blanc (ivory and gold), asking viewers which they prefer." }[kind];
-    facts = `${what} ${mood ? `Today's mood: ${mood.word} (VIX ${mood.level.toFixed(1)}).` : ""} Ledge Desk is free, rewritten every hour, with live instruments, the world's sessions, the calendar, alerts and an analyst.`;
+    facts = `${what} ${mood ? `Today's mood: ${mood.word} (US Treasury stress index ${mood.level.toFixed(1)}).` : ""} Ledge Desk is free, rewritten every hour, with live instruments, the world's sessions, the calendar, alerts and an analyst.`;
     fallback = kind === "themes"
       ? "Two desks, one market. Noir for the night shift, Blanc for the morning coffee. Which one is yours? Tell us in the comments.\n\nFree at ledgedesk.com"
-      : `${mood ? `The market is ${mood.word.toLowerCase()} today (VIX ${mood.level.toFixed(1)}). ` : ""}Ledge Desk is a free markets desk, rewritten every hour: live instruments, the world's sessions, the calendar, alerts and an analyst.\n\nFree at ledgedesk.com`;
+      : `${mood ? `The market is ${mood.word.toLowerCase()} today (US Treasury stress index ${mood.level.toFixed(1)}). ` : ""}Ledge Desk is a free markets desk, rewritten every hour: live instruments, the world's sessions, the calendar, alerts and an analyst.\n\nFree at ledgedesk.com`;
   }
   const w = await writeCaption(kind, item, facts);
   if (kind === "market" && w?.hook) item = { ...item, hook: w.hook.replace(/[.!]*$/, ".") };
@@ -375,31 +374,6 @@ async function theoPrepare(tok) {
     if (DRY) log("EPISODE_JSON " + JSON.stringify(ep));
     ep.beats.forEach((b) => log(`    [${b.scene}${b.who ? " " + b.who : ""}${b.loud ? " LOUD" : ""}] ${b.say}  |  ${b.cap}${b.stamp ? "  |  stamp " + b.stamp : ""}`));
   }
-  // The daily market game, folded into Theo (24 Nov: Theo reels get about ten
-  // times the views of the stand-alone Up or Down videos). The question is the
-  // hook in the first seconds; the answer comes just before the vote.
-  // 4 Dec: off by default (episodes are 25-35 s now); THEO_GAME=1 brings it back.
-  if (process.env.THEO_GAME === "1") try {
-    const { today: pickToday } = await import("../updown/data.mjs");
-    const w = await pickToday();
-    const name = w.market.name.replace(/^The /, "the "), Name = w.market.name;
-    const pct = Math.abs(w.pct).toFixed(2);
-    const guess = (ep.day * 7 + 3) % 2 ? "up" : "down", right = guess === w.dir;
-    const coach = ep.format === "coach";
-    const hook = { who: coach ? "dev" : undefined, scene: "stat", game: true, say: coach ? `Right, mate. ${Name}. Up or down in fifteen minutes?` : `${Name}: up or down in fifteen minutes?`, cap: `UP OR *DOWN*?`,
-      big: "UP/DOWN?", small: `${Name.replace(/^The /, "").toUpperCase()} · 15 MIN`, bg: "navy" };
-    const reveal = { who: coach ? "dev" : undefined, loud: false, scene: "stat", game: true,
-      say: coach ? `${w.dir === "up" ? "Up" : "Down"}, ${pct} percent! You said ${guess}. ${right ? "One right. Don't get used to it." : "Wrong again, mate."}` : `${w.dir === "up" ? "Up" : "Down"}, ${pct} percent. Theo said ${guess}. ${right ? "He got one right." : "Wrong again."}`,
-      cap: `${name.toUpperCase()} WENT / *${w.dir.toUpperCase()}*`, big: w.dir.toUpperCase(), small: `${w.pct >= 0 ? "+" : "-"}${pct}% IN 15 MIN`, bg: w.dir === "up" ? "green" : "red" };
-    const v = ep.beats.findIndex((b) => b.scene === "vote" || b.scene === "end");
-    if (v >= 0 && ep.beats[v].scene === "vote") ep.beats[v].cap = "COMMENT / *A* OR *B*";
-    ep.beats.splice(v < 0 ? ep.beats.length : v, 0, reveal);
-    // Coach mode: the coach's yell is the first thing heard; Dev's question comes after Theo's reply.
-    if (coach) ep.beats.splice(Math.min(2, ep.beats.length), 0, hook); else ep.beats.unshift(hook);
-    ep.game = { market: Name, start: w.start, dir: w.dir, pct: w.pct, guess };
-    caption = caption.replace(/\s*$/, "") + `\n\n${Name} at ${new Date(w.start).toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })} New York time: did you call it? Real prices, replayed (delayed Yahoo data). A game, not a bet.`;
-    log(`  game: ${Name}, ${w.dir} ${pct}%, Theo said ${guess}`);
-  } catch (e) { console.warn("  market game skipped:", e.message); }
   fs.mkdirSync(WORK, { recursive: true });
   const epFile = path.join(WORK, `theo-${String(ep.day).padStart(3, "0")}.json`);
   fs.writeFileSync(epFile, JSON.stringify(ep, null, 2));
@@ -423,23 +397,6 @@ async function theoSave(next) {
   if (error) console.warn("  could not save Theo's state:", error.message);
 }
 
-/* ---------- Up or Down ---------- */
-async function updownPrepare() {
-  const { today: pick, fmt, nyTime, nyDate } = await import("../updown/data.mjs");
-  const w = await pick();
-  fs.mkdirSync(WORK, { recursive: true });
-  const wf = path.join(WORK, "window.json");
-  fs.writeFileSync(wf, JSON.stringify(w));
-  log(`  ${w.market.name}: ${nyTime(w.start)} New York, ${fmt(w.market, w.target)} to ${fmt(w.market, w.final)} (${w.dir}, ${w.crossings} crossings)`);
-  execFileSync("node", [path.join(path.dirname(new URL(import.meta.url).pathname), "..", "updown", "render.mjs"), wf, WORK], { stdio: "inherit" });
-  const lead = w.market.name.replace(/^the /, "The ");
-  const text = `${lead} at ${nyTime(w.start)} New York time on ${nyDate(w.start)}: did it go up or down over the next 15 minutes?\n\n` +
-    `Comment your call before the timer hits 00:00. The answer is at the end, so no skipping.\n\n` +
-    `Real prices, replayed (delayed data from Yahoo Finance). A game, not a bet. A new one every day.`;
-  const caption = finishCaption(text, ["upordown", "gold", "bitcoin", "sp500", "markets", "chart"]);
-  fs.writeFileSync(path.join(WORK, "caption.txt"), caption);
-  return { file: path.join(WORK, "updown.mp4"), caption, title: `Up or Down: ${lead}, ${nyDate(w.start)}` };
-}
 
 /* ---------- main ---------- */
 let kind = null, stage = "starting", record = null;
@@ -506,13 +463,8 @@ try {
     if (done.length && !FORCE) throw new Stop(`Already posted today (${done[0].kind}). Nothing to do.`);
   }
 
-  let n, caption, file, theoRun = null, udRun = null;
-  if (UPDOWN) {
-    kind = "updown"; n = 0;
-    stage = "picking today's window and drawing it";
-    udRun = await updownPrepare();
-    caption = udRun.caption; file = udRun.file;
-  } else if (THEO) {
+  let n, caption, file, theoRun = null;
+  if (THEO) {
     kind = "theo";
     stage = "writing and drawing the Fix Theo episode";
     theoRun = await theoPrepare(tok);
@@ -538,7 +490,7 @@ try {
   }
 
   stage = "uploading the video";
-  const key = THEO ? `reels/${today}-${path.basename(file)}` : `reels/${today}-${kind}.mp4`;   // updown -> reels/<day>-updown.mp4
+  const key = THEO ? `reels/${today}-${path.basename(file)}` : `reels/${today}-${kind}.mp4`;
   // 27 Nov: one "fetch failed" from Storage stopped Day 10 reaching the owner. Try four times,
   // and in manual mode carry on without the public link (the release page holds the video).
   let up = null;
@@ -556,7 +508,7 @@ try {
 
   if (MANUAL) {
     stage = "publishing the video page for posting by hand";
-    const title = THEO ? `Fix Theo, Day ${theoRun.ep.day} of ${theoRun.ep.of}` : UPDOWN ? udRun.title : null;
+    const title = THEO ? `Fix Theo, Day ${theoRun.ep.day} of ${theoRun.ep.of}` : null;
     const page = manualPage(kind, n, file, caption, videoUrl, title);
     // Make posts it when it can; if Make fails (or there is no public video link) the owner posts by hand as before.
     let viaMake = null;
@@ -569,7 +521,7 @@ try {
     if (THEO) await theoSave(theoRun.next);
     // 4 Dec: a ready-to-paste first comment for the owner to post and pin.
     const pin = (THEO && theoRun.planNote ? theoRun.planNote : "") + (THEO && theoRun.pinned ? `Comment this on the Reel and pin it:\n${theoRun.pinned}\n\n` : "");
-    const head = THEO ? `Fix Theo, Day ${theoRun.ep.day}` : UPDOWN ? "Today's Up or Down" : "Today's Instagram video";
+    const head = THEO ? `Fix Theo, Day ${theoRun.ep.day}`  : "Today's Instagram video";
     const sent = viaMake !== null
       ? await tellOwner(`${head} is going up on Instagram`, `${pin}Make.com is posting it now. If it isn't on your profile in 10 minutes, tap to get the video and post it by hand. Caption:\n\n${caption}`.slice(0, 3800), videoUrl || page, videoUrl || page)
       : await tellOwner(`${head} is ready`, `${pin}Tap to open the video, then save it. Caption to copy:\n\n${caption}`.slice(0, 3800), videoUrl || page, videoUrl || page);
@@ -583,7 +535,7 @@ try {
   record = { day: today, slot: THEO ? theoRun.ep.day : SERIES ? 0 : n % ROTATION.length, kind, status: "failed", video_url: videoUrl, caption };
 
   stage = "publishing the Reel";
-  const reelId = await publish(me.user_id || me.id, tok, { media_type: "REELS", video_url: videoUrl, caption, share_to_feed: "true", thumb_offset: THEO ? "300" : UPDOWN ? "800" : "4000" }, "Reel");
+  const reelId = await publish(me.user_id || me.id, tok, { media_type: "REELS", video_url: videoUrl, caption, share_to_feed: "true", thumb_offset: THEO ? "300"  : "4000" }, "Reel");
   record.reel_id = reelId;
   try { record.permalink = (await ig("GET", `/${reelId}`, { fields: "permalink" }, tok)).permalink || null; } catch { /* not essential */ }
   record.status = "partial";

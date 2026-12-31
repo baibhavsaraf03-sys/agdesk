@@ -3,13 +3,13 @@ import "./globals.css";
 export const metadata = {
   // Makes the canonical and social-card addresses on the reading pages absolute.
   metadataBase: new URL((process.env.NEXT_PUBLIC_SITE_URL || "https://ledgedesk.com").replace(/\/+$/, "")),
-  title: "Ledge Desk",
+  title: "Ledge Desk: free markets, world news and sovereign debt desk",
   description:
     "Markets, news and the reasoning behind both: 29 world exchanges by session, commodities in depth, sixteen tutorials from zero, and an analyst you can question.",
   manifest: "/manifest.webmanifest",
   // Today's card (drawn by app/card/route.jsx) is the preview wherever a link
   // to the desk is pasted. Reading pages that set their own image keep it.
-  openGraph: { siteName: "Ledge Desk", type: "website", images: [{ url: "/card?format=og", width: 1200, height: 630, alt: "Ledge Desk: today's market mood, brief and figures" }] },
+  openGraph: { siteName: "Ledge Desk", type: "website", images: [{ url: "/card?format=og", width: 1200, height: 630, alt: "Ledge Desk: today's market mood, brief and official rates" }] },
   twitter: { card: "summary_large_image", images: ["/card?format=og"] },
   // iPhones use this icon on the home screen, which is also what lets them
   // receive the site's alert notifications.

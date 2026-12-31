@@ -16,6 +16,7 @@
  *
  * Writes <outdir>/<name>.mp4 and <outdir>/caption.txt (a suggested caption).
  */
+import { fmtMove, fmtPrice, moveDir } from "../../lib/pulse.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -48,7 +49,6 @@ function brief() {
   if (s.length > 130) s = s.slice(0, 127).replace(/\s+\S*$/, "") + "…";
   return s;
 }
-const chg = (c) => (c == null || !isFinite(c) ? "" : (c > 0 ? "+" : c < 0 ? "−" : "") + Math.abs(c).toFixed(2) + "%");
 const at = new Date(meta.at);
 const london = (d, opts) => d.toLocaleString("en-GB", { timeZone: "Europe/London", ...opts });
 const DATA = {
@@ -56,13 +56,13 @@ const DATA = {
   vix: mood ? mood.level.toFixed(1) : "",
   needle: mood ? mood.needle : 0.5,
   brief: brief(),
-  figs: [["S&P 500", inst.spx?.change], ["FTSE 100", inst.ftse?.change], ["GOLD", inst.gold?.change]].map(([n, c]) => ({ n, v: chg(c), up: c > 0 })),
+  figs: [inst.us10y, inst.us2y, inst.eurusd].filter(Boolean).map((i) => ({ n: i.short, v: fmtMove(i), up: moveDir(i) > 0 })),
   date: london(at, { weekday: "long", day: "numeric", month: "long" }).toUpperCase(),
   clock0: Math.floor(at.getTime() / 1000),
   board: (pulse.instruments || []).filter((i) => i.price != null).slice(0, 8).map((i) => ({
     n: i.short || i.name,
-    p: i.unit === "fx" ? i.price.toFixed(4) : i.price >= 1000 ? Math.round(i.price).toLocaleString("en-GB") : i.price.toFixed(2),
-    v: chg(i.change), up: i.change > 0
+    p: fmtPrice(i.price, i.unit),
+    v: fmtMove(i), up: moveDir(i) > 0
   })),
   brief2: briefLines(2),
   script: SCRIPT,
@@ -174,7 +174,7 @@ window.draw=(t)=>{
   const k=ease((t-3.4)/2.6), n=DATA.needle*k;
   dial.querySelector('#dialbox').innerHTML=dialSVG(560,n,n);
   const w=dial.querySelector('#word');w.textContent=DATA.word;w.style.opacity=clamp((t-5.6)/.6);w.style.transform='translateY('+(24*(1-out((t-5.6)/.8)))+'px)';
-  const v=dial.querySelector('#vix');v.textContent=DATA.vix?'VIX '+DATA.vix:'';v.style.opacity=clamp((t-6.2)/.6);
+  const v=dial.querySelector('#vix');v.textContent=DATA.vix?'Stress index '+DATA.vix:'';v.style.opacity=clamp((t-6.2)/.6);
   why.style.opacity=win(t,8,11.4,.5);
   why.querySelector('#figs').style.opacity=clamp((t-9.2)/.6);
   endCard(endEl,t,11.2,14);
@@ -232,7 +232,7 @@ window.draw=(t)=>{
 const S=DATA.script||{};
 const hook=$('<div class="layer"><div class="center" style="top:540px;gap:44px"><div class="mono" style="font-size:30px;color:#C8A96A">'+(S.kicker||'Markets today')+'</div><div class="serif" style="font-size:132px;font-weight:500;line-height:1;max-width:940px">'+(S.hook||'Where the money moved.')+'</div><div class="rule" style="width:90px"></div><div class="mono" style="font-size:28px">'+DATA.date+'</div></div></div>');
 const board=$('<div class="layer"><div class="cap" style="top:150px"><div class="k">The board · delayed prices</div><div class="t">Today, so far.</div></div><div id="rows" style="position:absolute;left:84px;right:84px;top:520px;border-top:2px solid #E6E2DA"></div></div>');
-const md=$('<div class="layer"><div class="center" style="top:300px"><div class="mono" style="font-size:32px;color:#C8A96A">The mood</div></div><div class="center" style="top:420px" id="db"></div><div class="center" style="top:1000px;gap:20px"><div class="dots" style="font-size:140px">'+DATA.word+'</div><div class="mono" style="font-size:30px">'+(DATA.vix?'VIX '+DATA.vix:'')+'</div></div></div>');
+const md=$('<div class="layer"><div class="center" style="top:300px"><div class="mono" style="font-size:32px;color:#C8A96A">The mood</div></div><div class="center" style="top:420px" id="db"></div><div class="center" style="top:1000px;gap:20px"><div class="dots" style="font-size:140px">'+DATA.word+'</div><div class="mono" style="font-size:30px">'+(DATA.vix?'Stress index '+DATA.vix:'')+'</div></div></div>');
 const br=$('<div class="layer"><div class="center" style="top:330px;gap:40px"><div class="mono" style="font-size:28px;color:#C8A96A">The brief</div><div class="rule" style="width:80px"></div><div id="bl" style="display:flex;flex-direction:column;gap:56px;max-width:900px"></div></div></div>');
 stage.append(hook,board,md,br);${END}
 board.querySelector('#rows').innerHTML=DATA.board.map(r=>'<div class="row" style="display:flex;align-items:baseline;justify-content:space-between;padding:30px 0;border-bottom:1px solid #2A2723"><div style="font-size:40px;width:330px">'+r.n+'</div><div class="mono" style="font-size:36px;color:#8F8A80;letter-spacing:.04em;flex:1;text-align:right;padding-right:40px">'+r.p+'</div><div class="dots" style="font-size:54px;width:230px;text-align:right;color:'+(r.up?'#2BD67B':'#E6E2DA')+'">'+(r.v||'—')+'</div></div>').join('');
@@ -318,5 +318,5 @@ async function render(name) {
 const names = which === "all" ? ["mood", "tour", "themes"] : [which];
 for (const n of names) await render(n);
 
-const caption = `${mood ? `The market is ${mood.word.toLowerCase()} today (VIX ${mood.level.toFixed(1)}). ` : ""}Ledge Desk is a free markets desk, rewritten every hour: live instruments, the world's sessions, the calendar, alerts and an analyst. ledgedesk.com\n\nEducational, not investment advice.\n\n#stocks #investing #markets #trading #finance #stockmarket #economy`;
+const caption = `${mood ? `The market is ${mood.word.toLowerCase()} today (US Treasury stress index ${mood.level.toFixed(1)}). ` : ""}Ledge Desk is a free markets desk, rewritten every hour: live instruments, the world's sessions, the calendar, alerts and an analyst. ledgedesk.com\n\nEducational, not investment advice.\n\n#stocks #investing #markets #trading #finance #stockmarket #economy`;
 fs.writeFileSync(path.join(OUT, "caption.txt"), caption);

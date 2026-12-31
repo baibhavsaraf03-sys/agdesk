@@ -17,7 +17,7 @@ import {
   RISK_MODEL, STRESS_TEST, REVISED_STRATEGY, VENDOR_COMMITS,
   SOURCES as DOOM_SOURCES
 } from "@/lib/doomsday";
-import { TV_CONFIGS, TAPE_CONFIG, TV_GROUPS } from "@/lib/tv";
+import { TV_CONFIGS, TAPE_CONFIG, SESSION_CONFIG, DIAL_QUOTES, TV_GROUPS } from "@/lib/tv";
 import { findSymbol, chartName } from "@/lib/charts";
 import ChartsScreen from "@/components/Charts";
 import WatchlistScreen, { useWatchlist } from "@/components/Watchlist";
@@ -74,7 +74,7 @@ const NEWS_TABS = [
 
 const SCREENS = [
   { c: "HOME",  t: "Home",       d: "The news first: the biggest stories with pictures, live headlines and a market strip" },
-  { c: "DIAL",  t: "Market dials", d: "The dials: S&P 500, FTSE 100, the mood dial, gold, AI exposure, the hour's headline and the next release" },
+  { c: "DIAL",  t: "Market dials", d: "The dials: US interest rates, the mood dial, the euro, AI exposure, the hour's headline, the next release, and shares, gold and oil" },
   { c: "NEWS",  t: "News",       d: "Finance, politics, international relations and law" },
   { c: "WIRE",  t: "World news", d: "Every story from 200+ outlets in 60+ countries, compared outlet by outlet, live, and by country" },
   { c: "MAP",   t: "News map", d: "Where the news is: countries shaded by how many headlines name them" },
@@ -933,10 +933,6 @@ function longDate(d) {
   const th = n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th";
   return `${d.toLocaleDateString("en-GB", { weekday: "long" })}, the ${n}${th} of ${d.toLocaleDateString("en-GB", { month: "long" })}`;
 }
-function partOfDay(d) {
-  const h = d.getHours();
-  return h < 12 ? "morning" : h < 18 ? "afternoon" : "evening";
-}
 /* The seal: an engraved oval with the initials, as on a letterhead. */
 /* The door's seal turns over like a coin on hover or tap (20 Dec): the back reads Est. 2026, St Andrews. */
 function SealFlip() {
@@ -1005,7 +1001,7 @@ export default function Terminal() {
       browserClient()?.rpc("count_visit", { p_screen: screen }).then(() => {}, () => {});
     } catch {}
   }, [screen]);
-  // Home instruments and the menu dial (delayed prices and the VIX mood word).
+  // Home instruments and the menu dial (official daily figures and the mood word).
   const { pulse, failed: pulseFailed } = usePulse();
   const [wireFocus, setWireFocus] = useState(null);
   const [sharedPass, setSharedPass] = useState(null);
@@ -1474,7 +1470,6 @@ export default function Terminal() {
         <FrontPage
           pulse={pulse}
           date={clock === "--:--:--" ? "" : longDate(new Date())}
-          partOfDay={partOfDay(new Date())}
           signIn={!!supabase}
           install={<InstallButton className="btn" />}
           onEnter={(code) => enterDesk(code)}
@@ -1727,8 +1722,8 @@ export default function Terminal() {
               inDesk
               pulse={pulse}
               date={clock === "--:--:--" ? "" : longDate(new Date())}
-              partOfDay={partOfDay(new Date())}
               onEnter={(code) => go(code === "HOME" ? "DIAL" : code)}
+              tape={<TVWidget theme={theme} widget="ticker-tape" config={TAPE_CONFIG} />}
               onStory={(key) => { setWireFocus(key); go("WIRE"); }}
             />
           )}
@@ -1740,8 +1735,9 @@ export default function Terminal() {
                 reads={reads}
                 onAsk={() => ask("Explain today's markets in plain terms: what moved, why, and what to watch next.", "What is moving markets today?")}
                 onShare={shareCard}
-                onChart={openChart}
                 onCal={() => go("CAL")}
+                session={<TVWidget theme={theme} widget="mini-symbol-overview" config={SESSION_CONFIG} />}
+                quotes={<TVWidget theme={theme} widget="market-quotes" config={DIAL_QUOTES} />}
               />
             </>
           )}

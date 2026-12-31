@@ -1,17 +1,18 @@
 import { createClient } from "@supabase/supabase-js";
 import { COUNTRIES } from "@/lib/sources.mjs";
+import { PULSE } from "@/lib/pulse.mjs";
 import Go from "./Go";
 
 /**
  * The address a shared item travels under (29 Dec, owner: share to "all platforms like twitter,
- * linkedin, etc"): ledgedesk.com/s?story=KEY, /s?h=<article URL>, /s?stat=spx. X, LinkedIn,
+ * linkedin, etc"): ledgedesk.com/s?story=KEY, /s?h=<article URL>, /s?stat=us10y. X, LinkedIn,
  * Facebook, WhatsApp, Bluesky and the rest read this page's tags and show that item's own card
  * (/card/share?…&fmt=og) as the link preview; a person who opens it is sent on to the desk.
  */
 
 export const dynamic = "force-dynamic";
 
-const NAMES = { spx: "S&P 500", ndx: "Nasdaq 100", ftse: "FTSE 100", dax: "DAX", nky: "Nikkei 225", gold: "Gold", brent: "Brent crude", eurusd: "Euro / dollar", vix: "VIX, the fear gauge" };
+const NAMES = { mood: "The mood of the markets", ...Object.fromEntries(PULSE.map((p) => [p.k, p.name])) };
 
 async function wire() {
   // Local testing only (never set on Vercel).
@@ -50,7 +51,7 @@ async function item(sp) {
     };
   }
   if (stat && NAMES[stat]) {
-    return { q: `stat=${stat}`, to: "/?shared=1#DIAL", title: `${NAMES[stat]} today`, desc: "Delayed price and the day's move, with the market mood, on Ledge Desk." };
+    return { q: `stat=${stat}`, to: "/?shared=1#DIAL", title: NAMES[stat], desc: "The latest official figure and how it moved, with the market mood, on Ledge Desk." };
   }
   return { q: "", to: "/", title: "Ledge Desk", desc: "Markets, world news and the law of sovereign debt." };
 }

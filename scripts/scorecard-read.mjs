@@ -10,7 +10,7 @@
  *            measured from the day after it could first have appeared
  *   meme     Rally / Buzzing / Selling off labels (zone meme), from the next close
  *   debate   each bull vs bear verdict (zone debate), from the next close
- *   mood     the mood dial looked back over five years of VIX and S&P 500 closes
+ *   mood     the mood dial looked back over five years of the Treasury's stress index and S&P 500 closes
  * Entries are kept in zone raw_scorecard (never sent to the page); the
  * summaries go to zone scorecard.
  *
@@ -20,7 +20,7 @@ import { createClient } from "@supabase/supabase-js";
 import { yahooDaily } from "../lib/sec.mjs";
 import { clusters, CLUSTER_DAYS } from "../lib/insider.mjs";
 import { HORIZONS, measure, summarise, moodHistory } from "../lib/scorecard.mjs";
-import { MOOD_BANDS, moodFor } from "../lib/pulse.mjs";
+import { MOOD_BANDS, moodFor, stressHistory } from "../lib/pulse.mjs";
 
 const PROBE = process.argv.includes("--probe");
 const FORCE = process.argv.includes("--force") || PROBE;
@@ -95,10 +95,10 @@ for (const e of entries) {
 // 4. The mood dial over five years.
 let mood = null;
 try {
-  const vix = await yahooDaily("^VIX", "5y");
+  const stress = await stressHistory();
   const spx = await yahooDaily("^GSPC", "5y");
-  const rows = moodHistory(vix, spx, moodFor);
-  const names = ["Buoyant", ...MOOD_BANDS.map(([, m]) => m)];
+  const rows = moodHistory(stress, spx, moodFor);
+  const names = MOOD_BANDS.map(([, m]) => m);
   mood = {
     since: rows[0]?.date,
     base: summarise(rows),

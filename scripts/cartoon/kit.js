@@ -279,7 +279,7 @@
       s += `<path d="M${cx - r},${cy} A${r},${r} 0 0 1 ${cx + r},${cy}" fill="none" stroke="#2a2723" stroke-width="26" stroke-linecap="round"/>
         <path d="M${cx - r},${cy} A${r},${r} 0 0 1 ${cx - r * 0.5},${cy - r * 0.866}" fill="none" stroke="${C.red}" stroke-width="26" stroke-linecap="round"/>
         <g class="needle" style="transform-origin:${cx}px ${cy}px"><path d="M${cx},${cy} L${cx - r * 0.82},${cy - 40}" stroke="${INK}" stroke-width="10" stroke-linecap="round"/></g>
-        <circle cx="${cx}" cy="${cy}" r="18" fill="${G}"/>` + T(540, 1060, 92, b.word || "", { f: C.red, ff: "Nunito", w: 900, ls: 6 }) + T(540, 1130, 30, "READ OFF THE VIX", { f: MUTE, ff: "Nunito", w: 900, ls: 5 });
+        <circle cx="${cx}" cy="${cy}" r="18" fill="${G}"/>` + T(540, 1060, 92, b.word || "", { f: C.red, ff: "Nunito", w: 900, ls: 6 }) + T(540, 1130, 30, "TREASURY STRESS INDEX", { f: MUTE, ff: "Nunito", w: 900, ls: 5 });
     } else if (b.screen === "alert") {
       s += label("ALERTS") + `<rect x="300" y="580" width="480" height="300" rx="20" fill="#0f0e0c" stroke="${G}" stroke-width="3"/>` +
         serif(330, 680, 64, b.title || "", G) + wrapText(b.detail || "", 24).map((l, i) => T(330, 750 + i * 44, 32, l, { a: "start", f: INK, ff: "Nunito", w: 800 })).join("") +

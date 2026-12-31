@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import { createClient } from "@supabase/supabase-js";
-import { fetchPulse, fmtChange, fmtPrice } from "@/lib/pulse.mjs";
+import { fetchPulse, fmtMove, fmtPrice, fmtStress, fmtDay, moveDir } from "@/lib/pulse.mjs";
 import { COUNTRIES, TYPES } from "@/lib/sources.mjs";
 
 export const runtime = "nodejs";
@@ -11,7 +11,7 @@ export const runtime = "nodejs";
  * share sheet.
  *   /card/share?story=KEY        a world-news story: title, outlets, the AI summary (labelled)
  *   /card/share?h=URL            one headline, by its article address
- *   /card/share?stat=spx         one market figure from /api/pulse (spx, ndx, ftse, dax, nky, gold, brent, eurusd, vix)
+ *   /card/share?stat=us10y       one official figure from /api/pulse (its codes, or mood)
  *   &fmt=post                    1080×1350 for a feed post; default 1080×1920 for a Story
  *   &fmt=og                      1200×630, the link preview on X, LinkedIn, Facebook, WhatsApp… (app/s/page.jsx)
  * The card only ever draws items the site itself has (looked up by key, address or code), never text
@@ -125,20 +125,21 @@ function Spark({ pts, prev, w, h }) {
 }
 
 function statCard(i, pulse, post) {
-  const up = i.change > 0;
+  const up = moveDir(i) > 0;
   const mood = pulse.mood;
-  const pts = i.k === "spx" && pulse.session?.points?.length > 4 ? pulse.session.points : null;
+  const pts = i.points?.length > 4 ? i.points : null;
   return (
-    <Frame post={post} kicker="markets" foot={`Delayed prices, Yahoo Finance · ${london(i.at || pulse.at)} London`}>
+    <Frame post={post} kicker="markets" foot={`${i.src}, daily figure for ${fmtDay(i.at)}`}>
       <div style={{ fontFamily: "Libre Caslon Text", fontSize: 36, color: C.gilt }}>{i.name.toLowerCase()}</div>
       <div style={{ flex: 1 }} />
-      <div style={{ fontFamily: "Libre Caslon Display", fontWeight: 400, fontSize: post === "og" ? 120 : post ? 170 : 200, lineHeight: 1 }}>{i.k === "vix" ? i.price.toFixed(1) : fmtPrice(i.price, i.unit)}</div>
-      <div style={{ fontFamily: "Libre Caslon Display", fontWeight: 400, fontSize: post === "og" ? 54 : post ? 80 : 96, color: up ? C.up : C.dim, marginTop: 10 }}>{i.change == null ? "" : `${fmtChange(i.change)} on the day`}</div>
-      {pts && post !== "og" && <div style={{ display: "flex", marginTop: 50 }}><Spark pts={pts} prev={pulse.session.prev} w={900} h={post ? 200 : 300} /></div>}
+      <div style={{ fontFamily: "Libre Caslon Display", fontWeight: 400, fontSize: post === "og" ? 120 : post ? 170 : 200, lineHeight: 1 }}>{i.k === "mood" ? i.word : fmtPrice(i.price, i.unit)}</div>
+      <div style={{ fontFamily: "Libre Caslon Display", fontWeight: 400, fontSize: i.k === "mood" ? (post === "og" ? 40 : 54) : post === "og" ? 54 : post ? 80 : 96, color: up ? C.up : C.dim, marginTop: 10 }}>{i.k === "mood" ? `Stress index ${fmtStress(i.price)}, where 0 is average` : fmtMove(i) ? `${fmtMove(i)} on the day` : ""}</div>
+      {pts && post !== "og" && <div style={{ display: "flex", marginTop: 50 }}><Spark pts={pts} prev={i.k === "mood" && Math.max(...pts.map((p) => p[1])) > -0.5 ? 0 : null} w={900} h={post ? 200 : 300} /></div>}
+      {pts && post !== "og" && <div style={{ fontSize: 24, color: C.dim, marginTop: 14 }}>{`Since ${fmtDay(new Date(pts[0][0]).toISOString())}`}</div>}
       <div style={{ flex: 1 }} />
-      {mood && (
+      {mood && i.k !== "mood" && (
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 30, padding: post === "og" ? "12px 0" : "20px 0", borderTop: `1px solid ${C.line}`, marginBottom: post === "og" ? 16 : 30 }}>
-          <span>Market mood</span><span style={{ color: C.gilt }}>{`${mood.word} · VIX ${mood.level.toFixed(1)}`}</span>
+          <span>Market mood</span><span style={{ color: C.gilt }}>{`${mood.word}, stress index ${fmtStress(mood.level)}`}</span>
         </div>
       )}
     </Frame>
@@ -179,7 +180,7 @@ export async function GET(req) {
       : await fetchPulse().catch(() => null);
     const k = q.get("stat");
     let i = (pulse?.instruments || []).find((x) => x.k === k);
-    if (k === "vix" && pulse?.vix) i = { k: "vix", name: "VIX, the fear gauge", price: pulse.vix.level, change: pulse.vix.change, unit: "pct" };
+    if (k === "mood" && pulse?.mood) i = { k: "mood", name: "The mood of the markets", price: pulse.mood.level, word: pulse.mood.word, at: pulse.mood.at, points: pulse.mood.points, src: "US Treasury, Office of Financial Research" };
     if (i && i.price != null) body = statCard(i, pulse, post);
   }
 

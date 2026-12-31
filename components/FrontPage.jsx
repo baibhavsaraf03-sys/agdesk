@@ -11,7 +11,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { TYPES, COUNTRIES } from "@/lib/sources.mjs";
-import { fmtChange, fmtPrice } from "@/lib/pulse.mjs";
+import { fmtMove, fmtPrice, fmtStress, fmtDay, moveDir } from "@/lib/pulse.mjs";
 import { archiveFor } from "@/lib/archive.mjs";
 import { ShareButton } from "./Share";
 
@@ -24,7 +24,7 @@ const ago = (w) => {
 };
 const hhmm = (w) => new Date(w).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 const cname = (c) => COUNTRIES[c]?.[0] || "";
-const STRIP = ["spx", "ndx", "ftse", "dax", "nky", "gold", "brent", "eurusd"];
+const STRIP = ["us10y", "us2y", "us30y", "curve", "eurusd", "gbpusd", "usdjpy", "eurgbp"];
 
 /**
  * A story's picture. The publisher's own photograph when there is one big enough for the space (`min` pixels wide),
@@ -52,7 +52,7 @@ function Meta({ st, src, brief }) {
   return <span className="fp-meta">{st.n} outlets, {nC} {nC > 1 ? "countries" : "country"}{brief ? "" : `, ${ago(st.last)}`}</span>;
 }
 
-export default function FrontPage({ pulse, date, onEnter, onStory, signIn, install, partOfDay, inDesk }) {
+export default function FrontPage({ pulse, date, onEnter, onStory, signIn, install, inDesk, tape }) {
   const [data, setData] = useState(null);
   useEffect(() => {
     let live = true;
@@ -80,8 +80,8 @@ export default function FrontPage({ pulse, date, onEnter, onStory, signIn, insta
   const today = (
     <section className="fp-today">
       <div className="fp-say">
-        <h1>{pulse?.mood ? `The market is ${pulse.mood.word.toLowerCase()} this ${partOfDay}.` : "Today"}</h1>
-        <p>{date}{pulse?.mood ? `. VIX ${pulse.mood.level.toFixed(1)}` : ""}</p>
+        <h1>{pulse?.mood ? `Markets are ${pulse.mood.word.toLowerCase()}.` : "Today"}</h1>
+        <p>{date}{pulse?.mood ? `. US Treasury stress index ${fmtStress(pulse.mood.level)} on ${fmtDay(pulse.mood.at)}, where 0 is average` : ""}</p>
         <nav className="fp-ways">
           {!inDesk && <button className="btn pri" onClick={() => onEnter("HOME")}>Enter the desk</button>}
           {!inDesk && signIn && <a className="btn" href="/signin">Sign in</a>}
@@ -92,15 +92,16 @@ export default function FrontPage({ pulse, date, onEnter, onStory, signIn, insta
         </nav>
       </div>
       {pulse?.instruments && (
-        <div className="fp-figs" role="list" aria-label="Markets, delayed">
+        <div className="fp-figs" role="list" aria-label="Interest rates and currencies, daily">
           {STRIP.map((k) => byKey[k]).filter((i) => i && i.price != null).map((i) => (
             <button key={i.k} role="listitem" className="fp-q" onClick={() => onEnter("DIAL")}>
-              <b>{i.name}</b><span>{fmtPrice(i.price, i.unit)}</span><em className={i.change > 0 ? "up" : i.change < 0 ? "dn" : ""}>{fmtChange(i.change)}</em>
+              <b>{i.name}</b><span>{fmtPrice(i.price, i.unit)}</span><em className={moveDir(i) > 0 ? "up" : moveDir(i) < 0 ? "dn" : ""}>{fmtMove(i)}</em>
             </button>
           ))}
-          <span className="fp-src">Delayed, Yahoo Finance</span>
+          <span className="fp-src">Daily figures: US Treasury, {fmtDay(byKey.us10y?.at)}; European Central Bank, {fmtDay(byKey.eurusd?.at)}</span>
         </div>
       )}
+      {tape && <div className="fp-tape">{tape}</div>}
     </section>
   );
 
