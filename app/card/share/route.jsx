@@ -130,7 +130,7 @@ function statCard(i, pulse, post) {
   const pts = i.points?.length > 4 ? i.points : null;
   return (
     <Frame post={post} kicker="markets" foot={`${i.src}, daily figure for ${fmtDay(i.at)}`}>
-      <div style={{ fontFamily: "Libre Caslon Text", fontSize: 36, color: C.gilt }}>{i.name.toLowerCase()}</div>
+      <div style={{ fontFamily: "Libre Caslon Text", fontSize: 36, color: C.gilt }}>{i.name}</div>
       <div style={{ flex: 1 }} />
       <div style={{ fontFamily: "Libre Caslon Display", fontWeight: 400, fontSize: post === "og" ? 120 : post ? 170 : 200, lineHeight: 1 }}>{i.k === "mood" ? i.word : fmtPrice(i.price, i.unit)}</div>
       <div style={{ fontFamily: "Libre Caslon Display", fontWeight: 400, fontSize: i.k === "mood" ? (post === "og" ? 40 : 54) : post === "og" ? 54 : post ? 80 : 96, color: up ? C.up : C.dim, marginTop: 10 }}>{i.k === "mood" ? `Stress index ${fmtStress(i.price)}, where 0 is average` : fmtMove(i) ? `${fmtMove(i)} on the day` : ""}</div>
