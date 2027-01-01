@@ -363,7 +363,7 @@ async function theoPrepare(tok) {
     // 19 Dec: Season 3 is open-ended. It only stops when its planned days (PAIRS3) run out, and the
     // owner hears about it, five days ahead and again on the day, instead of it going quiet.
     if (state.season === 3 && !(state.vote || []).length) {
-      await tellOwner("Fix Theo has run out of planned episodes", "Season 3 used every day in its plan, so nothing was posted today. Ask Claude to write the next arc (scripts/cartoon/theo.mjs PAIRS3 and story.mjs NOTES[3]).");
+      await tellOwner("Fix Theo has run out of planned episodes", "Season 3 used every day in its plan, so nothing was posted today. Ask Claude to write the next arc (scripts/cartoon/plan).");
       throw new Stop("Fix Theo season 3 has no planned days left. Nothing to post.");
     }
     let counts = await voteCounts(tok), winner;
@@ -373,7 +373,10 @@ async function theoPrepare(tok) {
       const hand = v ? JSON.parse(v.token) : null;
       if (hand && hand.day === state.day) { counts = { a: hand.a, b: hand.b }; log(`  votes entered by hand for Day ${hand.day}: A ${hand.a}, B ${hand.b}`); }
     }
-    if (counts && counts.a + counts.b > 0) winner = counts.b > counts.a ? "b" : "a";
+    // From day 23 the plan says what Theo does (season3-plan.mjs): the next day's story follows from it.
+    const planned = state.season === 3 ? (await import("../cartoon/theo.mjs")).ACTIONS3[state.vote?.[0]]?.pick : undefined;
+    if (planned !== undefined) { counts = null; winner = planned ? "a" : "b"; }
+    else if (counts && counts.a + counts.b > 0) winner = counts.b > counts.a ? "b" : "a";
     else {
       counts = null;
       const [ka, kb] = state.vote || [];

@@ -293,12 +293,12 @@
   }
   // Film style (29 Dec): the end card, as in the reference reels: black, a small line, the next part in glowing capitals.
   function part(b) {
-    const last = b.card === "THE END";
+    const last = b.card === "THE END", size = last ? 150 : Math.min(128, Math.floor(1180 / `FOR ${b.card}`.length));
     return `<rect width="${W}" height="${H}" fill="#050507"/>
       <defs><filter id="glow" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="16" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
       <linearGradient id="ember" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd37a"/><stop offset="1" stop-color="#ff6a2b"/></linearGradient></defs>
       ${last ? "" : T(540, 860, 64, "FOLLOW + SUB", { f: "#f2efe8", ff: "Poppins", w: 800, ls: 6 })}
-      <g class="pop" filter="url(#glow)">${T(540, last ? 1000 : 1010, last ? 150 : 128, last ? "THE END" : "FOR " + b.card, { f: "url(#ember)", ff: "Poppins", w: 800, ls: 4 })}</g>`;
+      <g class="pop" filter="url(#glow)">${T(540, last ? 1000 : 1010, size, last ? "THE END" : "FOR " + b.card, { f: "url(#ember)", ff: "Poppins", w: 800, ls: 4 })}</g>`;
   }
   const SCENES = { room, bank, calendar, receipt, subs, card, stat, crypto, vote, end, desk, part, couple: room, maya: room, dev: room };
 
