@@ -12,6 +12,8 @@
  * the episode so its wording stays exactly as written.
  */
 
+import { PLAN_NOTES } from "./season3-plan.mjs";
+
 export const NOTES = {
   1: {
     2: "Theo's first real day of fixing things. He is nervous but trying.",
@@ -65,7 +67,8 @@ export const NOTES = {
     19: "Back home, jet-lagged and happy. The wedding fund is finished: what happens to that $300 a month now?",
     20: "Spring. Dev wants a summer road trip with Theo and Maya.",
     21: "Tax season, and Theo is getting a refund for the first time.",
-    22: "A year since Theo and Maya met at the phone store."
+    22: "A year since Theo and Maya met at the phone store.",
+    ...PLAN_NOTES   // days 23 to 163, season3-plan.mjs
   }
 };
 

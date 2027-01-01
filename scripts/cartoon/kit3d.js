@@ -223,7 +223,9 @@ function cafe() {
 
 function store() {
   const g = shell(new THREE.Group(), { wall: plain("#eef1f5"), floor: tiles("#d9dde3", "#c9ced6", 6) });
-  g.add(plane(sign("CELL CITY", "#1f6feb", "#ffffff"), 4.2, 1.0, 0, 6.6, -3.95));
+  // Cell City closes on Season 3 day 34; after that this set is Theo's own repair counter at Tito's.
+  const own = window.EPISODE?.season === 3 && window.EPISODE?.day > 34;
+  g.add(plane(own ? sign("PHONE REPAIRS", "#c8202f", "#ffffff") : sign("CELL CITY", "#1f6feb", "#ffffff"), 4.2, 1.0, 0, 6.6, -3.95));
   // A wall of phone cases.
   const cols = ["#ff5a5a", "#ffd23f", "#2a9d68", "#1f6feb", "#b05ad8", "#222", "#ff8a3d", "#5ad8d0"];
   for (let r = 0; r < 4; r++) for (let c = 0; c < 9; c++) { const cs = box(0.42, 0.78, 0.06, mat(cols[(r * 3 + c) % cols.length]), 0.04); cs.position.set(-4.6 + c * 0.55, 2.6 + r * 0.95, -3.9); g.add(cs); }

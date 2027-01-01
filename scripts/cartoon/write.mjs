@@ -18,6 +18,9 @@
  */
 import { advance, money, ACTIONS, startSeason2, s2Intro, startSeason3, s3Intro, leftover } from "./theo.mjs";
 import { NOTES, DESK, PLOT } from "./story.mjs";
+import { PLAN_ARCS, PLAN_FROM } from "./season3-plan.mjs";
+import { HAND } from "./plan/hand.mjs";
+import { firstPerson as fp } from "./first-person.mjs";
 import { universeBrief, plotFor, PLACE_SETS, WEDDING, WEDDING_NUMS } from "./universe.mjs";
 import { geminiJson, groqJson, GEMINI_FEED_MODEL, GROQ_FEED_MODELS } from "../../lib/providers.mjs";
 
@@ -71,6 +74,7 @@ function allowedNumbers(f) {
     String(f.score), String(f.day), String(f.of), String(f.day + 1), "24.9", String(f.monthlyInterest), String(f.event?.onCard || "")].forEach(add);
   for (let i = 0; i <= 12; i++) set.add(String(i));
   if (weddingDay(f)) WEDDING_NUMS.forEach(add);
+  if (f.season === 3 && f.day >= PLAN_FROM) add(NOTES[3][f.day] || "");
   // Nova York's own small figures (Tito's 24H, the $8.50 Tito Special, $9 chicken over rice, $6 chai, the $40 espresso, Joey's 99-cent slice at $1.75, 74th street, 3am).
   ["24", "8.50", "9", "6", "40", "99", "1.75", "74", "3", "4"].forEach(add);
   // Cents forms ($54.95 -> 54.95 and 55)
@@ -475,7 +479,8 @@ export const ARCS = {
   3: [
     { from: 1, to: 4, title: "THE HOLIDAYS", motif: "the paper star Meera hung on Theo's door" },
     { from: 5, to: 18, title: "JAIPUR", motif: "the heavy gold wedding invitation" },
-    { from: 19, to: 99, title: "AFTER JAIPUR", motif: "the empty jar labelled WEDDING FUND" }
+    { from: 19, to: 22, title: "AFTER JAIPUR", motif: "the empty jar labelled WEDDING FUND" },
+    ...PLAN_ARCS   // THE KEY to THE PAPER STAR, days 23 to 163
   ]
 };
 export function arcFor(season, day) {
@@ -519,33 +524,36 @@ const ME = /\b(I|I'm|I'd|I'll|I've|me|my|mine|we|our|us)\b/;
 
 async function aiFilm(f, arc, last) {
   const season = f.season || 1, duo = season >= 2 || f.day >= 8;
+  const planned = season === 3 && f.day >= PLAN_FROM, finale = f.day >= f.of, arcEnd = planned && f.day === arc.to;
   const nextNote = NOTES[season]?.[f.day + 1];
   const system = "You write one part of FIX THEO, a dramatic 3D animated series told in parts on Instagram, in the style of cinematic block-game story reels: " +
     "the hero tells his own story to the viewer in the first person, past tense, short sentences, quiet and intense, like the voice-over of a film; real feelings (love, pride, fear of letting people down, family), real stakes; humour only as relief, never mocking. " +
-    "The hero is Theo, 23, sells phones in Nova York (a made-up New York), has always believed he is broke and is learning to handle money; every part turns on a money decision, and the money is the stakes of the drama, said plainly with its figures. " +
+    `The hero is Theo, 23, ${planned && f.day > 34 ? "from" : "sells phones in"} Nova York (a made-up New York), has always believed he is broke and is learning to handle money; every part turns on a money decision, and the money is the stakes of the drama, said plainly with its figures. ` +
     "Dev is his English roommate: calm, dry, calls him 'mate', loyal. " +
     (duo ? "Maya is 24, a nurse, organised, his girlfriend" + (season >= 2 ? "; they live together. " : ". ") : "") +
-    (season === 3 ? "Season 3: Maya's family is Indian-American (her parents Sunil and Meera Desai, her grandmother Nani); her cousin Anjali marries in Jaipur, India, in March. Theo's brother Leo is 19. Treat the family and the culture with warmth and respect; any humour is about Theo's nerves, never the culture. " : "") +
+    (season === 3 ? `Season 3: Maya's family is Indian-American (her parents Sunil and Meera Desai, her grandmother Nani); ${f.day > 18 ? "her cousin Anjali married Arjun Malhotra in Jaipur, India, in March, and everyone is home again" : "her cousin Anjali marries in Jaipur, India, in March"}. Theo's brother Leo is 19. Treat the family and the culture with warmth and respect; any humour is about Theo's nerves, never the culture. ` : "") +
+    (arc.about ? `WHERE THE STORY STANDS in this film (this overrides anything older about his job or home life): ${arc.about} ` : "") +
     "Swearing only at a real breaking point, at most once. No slurs, nothing about anyone's race, religion, gender, body or background, no real brand names, no advice to buy or sell any investment, never mention apps or websites. " +
     universeBrief() + " Use ONLY figures given in the facts, in digits. Never invent a number, percentage or price.";
   const plot = PLOT[season]?.[f.day];
   const prompt = `This is ${arc.title}, Part ${arc.part}. ${season >= 2 ? `Season ${season}, ` : ""}Day ${f.day}.\n` +
     `The object that runs through this whole film: ${arc.motif}. Bring it back at least twice in this part (mention it by name), and let it carry feeling.\n` +
-    (NOTES[season]?.[f.day] ? `Today's story (background): ${NOTES[season][f.day]}\n` : "") +
+    (planned && f.day > arc.from ? `Yesterday, in the last part (do not retell it): ${NOTES[season][f.day - 1]}\n` : "") +
+    (NOTES[season]?.[f.day] ? (planned ? `TODAY'S STORY, which is what this part must tell, in your own words: ${NOTES[season][f.day]}\n` : `Today's story (background): ${NOTES[season][f.day]}\n`) : "") +
     (plot ? `This moment must happen in the story, told by Theo in your own words: ${plot.say}\n` : "") +
     (weddingDay(f) ? `THE WEDDING: ${WEDDING.venue}. Scale: ${WEDDING.scale.join(", ")}. Today: ${WEDDING.days[f.day].say} Make it feel enormous, beautiful and overwhelming. You may use the wedding figures given here.\n`
-      : `A side thread you may weave in: ${plotFor(season, f.day)}.\n`) +
+      : planned ? "" : `A side thread you may weave in: ${plotFor(season, f.day)}.\n`) +
     `Theo's money decision today: ${f.choice.label}.\nFacts the story must carry, with these exact figures:\n${f.result.facts.map((x) => "- " + x).join("\n")}\n` +
     (f.event ? `Something goes wrong today: ${f.event.text}${f.event.onCard ? ` Savings could not cover it, so ${money(f.event.onCard)} went on the credit card.` : ""}\n` : "") +
     `The day's headline figure (must be said aloud): ${f.result.big} (${f.result.small}).\n` +
-    `What comes next (the cliffhanger points at it, without resolving it): ${nextNote || (f.next || []).map((x) => x.label).join(" or ") || "an unexpected turn"}.\n\n` +
+    (finale ? "This is the LAST part of the whole series. There is no cliffhanger: cliff is 1 or 2 quiet closing lines that let the viewer go.\n\n" : `What comes next${arcEnd ? " (this part ends its film, so settle its story first; the last line only hints at the next film)" : " (the cliffhanger points at it, without resolving it)"}: ${nextNote || (f.next || []).map((x) => x.label).join(" or ") || "an unexpected turn"}.\n\n`) +
     `Structure:\n1. hook: 1 or 2 narration lines, a riddle about today that the viewer cannot understand yet (for example: 'I cried at a bank twice that week. Once because of the number. And once because of who was standing next to me.'). The first words must grab in under 2 seconds.\n` +
-    `2. story: 10 to 14 lines. Start from the beginning of the day and build: a want, an obstacle, the money decision with its figures, a turn, a peak. Exactly one line is silent: true (no words, 3 to 5 seconds of music and picture at the peak; its say is a stage direction in the third person, present tense, such as 'Theo stares at the screen. The music swells.'). One of the last 4 story lines answers the riddle plainly, so the viewer gets the click; copy that line into answer.\n` +
+    `2. story: 10 to 14 lines. Start from the beginning of the day and build: a want, an obstacle, the money decision with its figures, a turn, a peak. Exactly one line is silent: true (no words, 3 to 5 seconds of music and picture at the peak; its say is a stage direction in the third person, present tense, such as 'Theo stares at the screen. The music swells.'). One of the last 4 story lines answers the riddle plainly, so the viewer gets the click; copy that line into answer. It must explain the riddle, never repeat the hook.\n` +
     `Tone example (a different day; do not copy it): "I checked my balance twice that night. Once because I didn't believe it. And once because Maya was watching me do it." / "My dad used to say money is just a number. My dad was wrong about a lot of things." / Maya: "You don't have to pretend with me." / Theo: "I'm not pretending. I'm just scared." / (silent) Theo puts the phone face down. The music swells. / "That was the first time I said it out loud."\n` +
-    `3. cliff: 1 or 2 lines that open the next problem and stop. No sign-off, no 'follow' (that is added).\n` +
+    `3. cliff: 1 or 2 lines ${finale ? "that close the story" : "that open the next problem and stop"}. No sign-off, no 'follow' (that is added).\n` +
     `Rules: most lines are narration (who: narr), first person, never calling himself 'Theo'. Dialogue lines (theo, dev${duo ? ", maya" : ""}) are at most 12 words, never the same speaker twice in a row; at least 2 dialogue lines. 1 to 3 lines drop: true. At most 2 loud. ` +
-    `Give 0 to 2 hl words per line (the emotional words: never, promised, alone, home...). Scenes: room (Theo alone), dev (Theo and Dev), ${duo ? "couple (Theo and Maya), maya, " : ""}stat (one big figure card, at most 1). Set face and pose for Theo (sad shows tears, happy a blush), mface/mpose for the other person. ` +
-    `Places: give every line a place: ${weddingDay(f) ? "palace or wedding" : "room, cafe, store, street, grocery, gym or park; at least 3 places; street is the big avenue where they walk"}. ` +
+    `Give 0 to 2 hl words per line (the emotional words: never, promised, alone, home...). Never use the words 'headline figure', 'fact' or 'decision today' in the script. Scenes: room (Theo alone), dev (Theo and Dev), ${duo ? "couple (Theo and Maya), maya, " : ""}stat (one big figure card, at most 1). Set face and pose for Theo (sad shows tears, happy a blush), mface/mpose for the other person. ` +
+    `Places: give every line a place: ${weddingDay(f) ? "palace or wedding" : planned ? "room (home), cafe, store (the repair counter; Cell City up to day 34), street (the big avenue where they walk), grocery, gym or park; use the place where the scene really happens, or the nearest to it" : "room, cafe, store, street, grocery, gym or park; at least 3 places; street is the big avenue where they walk"}. ` +
     `Choose the mood (colour) that fits the part. About 180 to 220 spoken words in all (this is a 60-second film, not a short clip).\n` +
     `The ONLY figures you may write: ${[...allowedNumbers(f)].filter((n) => Number(n) > 12 || n.includes(".")).join(", ")} (and counts up to 12).` +
     (last ? `\n\nYour last attempt was rejected: ${last.join("; ")}. Fix exactly those problems.` : "");
@@ -580,6 +588,7 @@ function repairFilm(o, f) {
   const st = o.story || [];
   for (let i = 0; i < st.length; i++) {
     const b = st[i];
+    if (b.silent && i && st[i - 1].say === b.say) b.say = "";   // the line before, copied: the picture holds, nothing is said twice
     if (b.silent && ME.test(b.say || "")) { delete b.silent; st.splice(i + 1, 0, { ...b, say: "", silent: true, hold: 3.5, hl: [] }); i++; }
   }
   return o;
@@ -615,10 +624,13 @@ function checkFilm(o, f, arc) {
   for (let i = 1; i < all.length; i++) if (all[i].who !== "narr" && all[i].who === all[i - 1].who) problems.push(`line ${i + 1}: the same speaker twice in a row`);
   if (all.filter((b) => b.scene === "stat").length > 1) problems.push("at most 1 stat scene");
   if (all.filter((b) => SWEAR.test(b.say || "")).length > 1) problems.push("swear at most once");
-  const key = arc.motif.replace(/^the /, "").split(/\s+/).filter((w) => w.length > 3 && !/^(that|with|from|theo's|meera|hung|door|heavy|labelled)$/i.test(w));
+  const key = arc.words || arc.motif.replace(/^the /, "").split(/\s+/).filter((w) => w.length > 3 && !/^(that|with|from|theo's|meera|hung|door|heavy|labelled)$/i.test(w));
   const motifHits = all.filter((b) => key.some((w) => new RegExp(`\\b${w.replace(/[^a-z]/gi, "")}`, "i").test(b.say || ""))).length;
   if (motifHits < 2) problems.push(`bring back ${arc.motif} at least twice, by name`);
-  if (!weddingDay(f) && new Set(all.map((b) => b.place)).size < 3) problems.push("use at least 3 different places");
+  // From day 23 the story decides the places (a proposal happens in one park).
+  if (!weddingDay(f) && !(f.season === 3 && f.day >= PLAN_FROM) && new Set(all.map((b) => b.place)).size < 3) problems.push("use at least 3 different places");
+  const seen = new Map();
+  all.forEach((b, i) => { const k = norm(b.say); if (b.silent || k.split(" ").length < 6) return; if (seen.has(k)) problems.push(`line ${i + 1} repeats line ${seen.get(k) + 1} word for word: answer the riddle in new words that explain it`); else seen.set(k, i); });
   const said = new Set(nums(all.filter((b) => !b.silent).map((b) => b.say).join(" ")));
   const missing = [...new Set(nums(f.result.big || ""))].filter((x) => Number(x) > 12 && !said.has(x));
   if (missing.length) problems.push(`these figures are never said aloud: ${missing.join(", ")}`);
@@ -628,26 +640,36 @@ function checkFilm(o, f, arc) {
 }
 
 /** Hand-written fallback in the film style, built from the facts. */
-const fp = (x) => x.replace(/^(They|Theo and Maya)\b/, "We").replace(/^Theo (\w+?)(e?s)\b/, (m, v, e) => `I ${v}${e === "es" && /(ch|sh|ss|x)$/.test(v) ? "" : e === "es" ? "e" : ""}`).replace(/^Theo\b/, "I").replace(/\bTheo's\b/g, "my").replace(/\bTheo\b/g, "I").replace(/\bhis\b/g, "my").replace(/\bthey\b/g, "we").replace(/\btheir\b/g, "our");
+const season3Winter = (f) => (f.season || 1) === 3 && f.day < 19;
 function plainFilm(f, arc) {
   const r = f.result, c = f.choice, duo = (f.season || 1) >= 2, sc = duo ? "couple" : "room";
   const bigNums = nums(r.big), k = r.facts.findIndex((x) => nums(x).some((n) => bigNums.includes(n)));
-  const motif = arc.motif.replace(/^the /, "");
-  const hook = [{ who: "narr", scene: sc, place: "street", say: `I made the same promise twice that day. Once to myself. And once to someone who was counting on me.`, face: "worried", pose: "idle", mface: "neutral", mpose: "idle", hl: ["twice", "promise"] }];
+  const snow = season3Winter(f), v = f.day % 4, finale = f.day >= f.of;
+  // Four openings, so two fallback days in the same week don't start alike.
+  const motif = arc.motif.replace(/Theo's/g, "my");
+  const H = [
+    [`I made the same promise twice that day. Once to myself. And once to someone who was counting on me.`, ["twice", "promise"], "That was the second promise. The one I actually meant."],
+    [`I said I was fine twice that day. Once because it was easy. And once because it was finally true.`, ["twice", "true"], "I'm fine, I said. And that second time, it was true."],
+    [`I almost walked away twice that day. Once from the money. And once from the person standing next to me.`, ["twice", "away"], "I didn't walk away. Not from the money, and not from her."],
+    [`I went quiet twice that day. Once because I was scared. And once because I didn't need to say anything.`, ["quiet", "scared"], "Nobody said anything. For once, nobody had to."]
+  ][v];
+  const hook = [{ who: "narr", scene: sc, place: "street", say: H[0], face: "worried", pose: "idle", mface: "neutral", mpose: "idle", hl: H[1] }];
   const story = [
-    { who: "narr", scene: sc, place: "room", say: `It started the way everything did that winter: with ${arc.motif}, sitting where I could see it.`, face: "neutral", pose: "idle", mface: "neutral", mpose: "idle", hl: ["winter"] },
+    { who: "narr", scene: sc, place: "room", say: `It started the way everything did that ${snow ? "winter" : "spring"}: with ${motif}, right where I could see it.`, face: "neutral", pose: "idle", mface: "neutral", mpose: "idle", hl: [snow ? "winter" : "spring"] },
     { who: "narr", scene: sc, place: "room", say: `I had a decision to make. ${c.label}.`, face: "worried", pose: "idle", mface: "worried", mpose: "idle" },
     ...r.facts.slice(0, 3).map((x, i) => i === k ? { who: "narr", scene: "stat", place: "store", say: fp(x), big: r.big, small: r.small, bg: "green" } : { who: "narr", scene: sc, place: i ? "store" : "street", say: fp(x), face: "neutral", pose: "idle", mface: "neutral", mpose: "idle" }),
     duo ? { who: "maya", scene: "couple", place: "street", say: "Whatever you choose, choose it with me.", face: "worried", pose: "idle", mface: "happy", mpose: "idle", hl: ["with"] }
       : { who: "dev", scene: "dev", place: "room", say: "Mate. You don't have to do this alone.", face: "sad", pose: "idle", mface: "neutral", mpose: "idle", hl: ["alone"] },
     { who: "theo", scene: sc, place: "street", say: "I know. That's what scares me.", face: "sad", pose: "idle", mface: "worried", mpose: "idle", drop: true },
-    { who: "narr", scene: sc, place: "street", silent: true, hold: 4, say: "Theo stands in the snow, holding it, not moving.", face: "sad", pose: "idle", mface: "sad", mpose: "idle" },
-    { who: "narr", scene: sc, place: "room", say: `I looked at ${arc.motif} one more time. And this time, I didn't look away.`, face: "neutral", pose: "idle", mface: "happy", mpose: "idle", hl: ["didn't"] },
-    { who: "narr", scene: sc, place: "room", say: "That was the second promise. The one I actually meant.", face: "happy", pose: "idle", mface: "happy", mpose: "idle", hl: ["meant"] }
+    { who: "narr", scene: sc, place: "street", silent: true, hold: 4, say: `Theo stands in the ${snow ? "snow" : "street"}, not moving.`, face: "sad", pose: "idle", mface: "sad", mpose: "idle" },
+    { who: "narr", scene: sc, place: "room", say: `I looked at ${motif} one more time. And this time, I didn't look away.`, face: "neutral", pose: "idle", mface: "happy", mpose: "idle", hl: ["didn't"] },
+    { who: "narr", scene: sc, place: "room", say: H[2], face: "happy", pose: "idle", mface: "happy", mpose: "idle", hl: [] }
   ];
   if (f.event) story.splice(5, 0, { who: "narr", scene: sc, place: "street", say: "And then, out of nowhere: " + f.event.text, face: "shock", pose: "shrug", mface: "shock", mpose: "idle" });
-  const cliff = [{ who: "narr", scene: sc, place: "room", say: "Then my phone lit up. And I knew, before I even read it, that it wasn't over.", face: "shock", pose: "idle", mface: "worried", mpose: "idle", hl: ["over"] }];
-  return { mood: "snow", hook, story, cliff };
+  const cliff = [finale
+    ? { who: "narr", scene: sc, place: "street", say: "And that was it. We walked home.", face: "happy", pose: "idle", mface: "happy", mpose: "idle", hl: ["home"] }
+    : { who: "narr", scene: sc, place: "room", say: v % 2 ? "I thought that was the end of it. Then somebody knocked on the door." : "Then my phone lit up. And I knew, before I even read it, that it wasn't over.", face: "shock", pose: "idle", mface: "worried", mpose: "idle", hl: ["over"] }];
+  return { mood: snow ? "snow" : ["dusk", "gold", "moon", "dawn"][v], hook, story, cliff };
 }
 
 function cleanFilm(b) {
@@ -678,16 +700,20 @@ function cleanFilm(b) {
   return o;
 }
 
+const SOFT = /^(use at least 3|bring back|tell it in the first person|one of the last 4|at least 2 dialogue|about 180)/;
 async function filmEpisode(f, next) {
   const season = f.season || 1, duo = season >= 2;
   const arc = arcFor(season, f.day);
-  let o = null, why = null, writer = "plain";
+  // The proposal, the wedding and the last part are written by hand (plan/hand.mjs).
+  let o = season === 3 && HAND[f.day] ? structuredClone(HAND[f.day]) : null, why = null, writer = o ? "hand" : "plain", spare = null;
   for (let a = 0; a < 3 && !o; a++) {
     const x = await aiFilm(f, arc, why);
     if (!x) break;
     const p = checkFilm(repairFilm(x, f), f, arc);
-    if (!p.length) { o = x; writer = "ai"; } else { why = p.slice(0, 6); console.warn("  rejected:", why.join(" | ")); }
+    if (!p.length) { o = x; writer = "ai"; } else { why = p.slice(0, 6); console.warn("  rejected:", why.join(" | ")); if (p.every((q) => SOFT.test(q)) && (!spare || p.length < spare.n)) spare = { o: x, n: p.length }; }
   }
+  // A script with only matters of taste against it beats the stock fallback (1 Jan writer test: 4 days in 9 fell back).
+  if (!o && spare) { o = spare.o; writer = "ai (spare)"; }
   if (!o) o = plainFilm(f, arc);
   const okPlaces = placesFor(f);
   const beats = [...o.hook, ...o.story, ...o.cliff].map(cleanFilm);
@@ -703,14 +729,17 @@ async function filmEpisode(f, next) {
   });
   // The end card: no voice, a held black frame with "Follow + sub for Part N+1", as in the reference.
   const lastDay = f.day >= f.of || !(f.next || []).length;
-  beats.push({ who: "narr", scene: "part", say: "", silent: true, hold: 2.6, card: lastDay ? "THE END" : `PART ${arc.part + 1}`, place: beats.at(-1)?.place });
+  // The last part of a film points at the next film by name ("FOR THE RING"), not at a Part that never comes.
+  const nextArc = (ARCS[season] || []).find((x) => x.from === f.day + 1);
+  const card = lastDay ? "THE END" : nextArc ? nextArc.title : `PART ${arc.part + 1}`;
+  beats.push({ who: "narr", scene: "part", say: "", silent: true, hold: 2.6, card, place: beats.at(-1)?.place });
   const mood = MOODS.includes(o.mood) ? o.mood : "moon";
   const epNo = (season === 3 ? 24 : season === 2 ? 14 : 0) + f.day;
   const episode = { series: "Fix Theo", format: "coach", style: "film", season, day: f.day, of: f.of, score: f.score, cur: "$", food: "Takeout", writer,
     mood, arc: arc.title, part: arc.part, cover: null, set: season === 3 && f.day >= 13 && f.day <= 17 ? "wedding" : undefined,
     facts: f.result.facts, beats };
-  const caption = `${arc.title.charAt(0) + arc.title.slice(1).toLowerCase()}, Part ${arc.part}.\n\n${f.result.facts.slice(0, 2).join(" ")}\n\n${QUESTIONS[epNo % QUESTIONS.length]}`;
-  const pinned = `Part ${arc.part + 1} tomorrow. What would you have done in Theo's place?`;
+  const caption = `${arc.title.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase())}, Part ${arc.part}.\n\n${f.result.facts.slice(0, 2).join(" ")}\n\n${QUESTIONS[epNo % QUESTIONS.length]}`;
+  const pinned = `${lastDay ? "That was the last part. Thank you for watching." : nextArc ? `Tomorrow: ${nextArc.title}, Part 1.` : `Part ${arc.part + 1} tomorrow.`}${lastDay ? "" : " What would you have done in Theo's place?"}`;
   return { episode, state: next, caption, pinned, hashtags: [] };
 }
 

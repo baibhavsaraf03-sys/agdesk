@@ -9,6 +9,8 @@
  * is 14 days: one choice a day from the 13 below, then the finale.
  */
 
+import { PLAN_ACTIONS, PLAN_PAIRS } from "./season3-plan.mjs";
+
 export const START = {
   day: 1, of: 14, score: 8,
   income: 2900, side: 0,                     // take-home pay a month, side income a month
@@ -239,6 +241,7 @@ export function advance(state, winner, counts = null) {
   const res = act.apply(s);
   (S3 ? (s.done3 = s.done3 || []) : S2 ? (s.done2 = s.done2 || []) : s.done).push(key);
   s.day += 1;
+  if (S3) s.of = PAIRS3.length + 1;   // the plan grows; a saved state keeps the old count (day 22 would have said THE END)
   s.score = Math.min(97, s.score + (S2 ? Math.ceil(act.points / 2) : act.points));
   let event = null;
   if (!S2 && s.day % 4 === 0) {
@@ -591,8 +594,10 @@ export const PAIRS3 = [
   ["esim", "day_pass"], ["no_fee_card", "airport_cash"], ["insurance", "no_insurance"],
   ["bazaar_cap", "bazaar_free"], ["rides_app", "hotel_car"], ["taj_train", "taj_car"], ["family_rooms", "suite"],
   ["shawl_small", "shawl_big"], ["pay_full", "pay_minimum"],
-  ["refill_fund", "pause_saving"], ["camping", "hotels"], ["refund_save", "refund_tv"], ["anniversary_home", "anniversary_splurge"]
+  ["refill_fund", "pause_saving"], ["camping", "hotels"], ["refund_save", "refund_tv"], ["anniversary_home", "anniversary_splurge"],
+  ...PLAN_PAIRS   // days 23 to 163, season3-plan.mjs
 ];
+Object.assign(ACTIONS3, PLAN_ACTIONS);
 
 /** Season 2 finished: their money carries over, day 1 of an open-ended Season 3. */
 export function startSeason3(s2) {
