@@ -1,5 +1,5 @@
 import * as T from "./theo.mjs"; import { writeEpisode } from "./write.mjs";
-const want = [23, 45, 62, 77, 96, 133, 147, 161, 163];
+const want = [24, 54, 84, 96, 110, 126, 133, 147, 159, 161];
 let s = { ...T.START, season: 3, day: 22, of: 22, score: 90, savings: 600, card: 1400, monthly: 200, rent: 900, history: [], done3: [], vote: T.PAIRS3[21] };
 while (s.vote.length) {
   const pick = T.ACTIONS3[s.vote[0]].pick ? "a" : "b";

@@ -70,7 +70,7 @@ for (const file of ["s3-part1.txt", "s3-part2.txt"]) {
         const spare = (s.income + (s.side || 0) - 2650 - (s.monthly || 0)) / 30;
         s.savings = r2(s.savings + Math.min(30, Math.max(6, spare)));
         const onCard = effect(s, fx);
-        const facts = [setup, what, other];
+        const facts = [setup, what, other].filter((x) => !/the (?:other|brave|careful) choice/.test(x));   // "X was the other choice" has nothing to tell
         if (onCard >= 20) facts.push(`Savings could not cover all of it, so $${onCard.toLocaleString("en-US")} went on the credit card at 24.9%.`);
         return { ...headline(what, setup, label, n), facts };
       }

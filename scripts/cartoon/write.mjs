@@ -19,6 +19,7 @@
 import { advance, money, ACTIONS, startSeason2, s2Intro, startSeason3, s3Intro, leftover } from "./theo.mjs";
 import { NOTES, DESK, PLOT } from "./story.mjs";
 import { PLAN_ARCS, PLAN_FROM } from "./season3-plan.mjs";
+import { HAND } from "./plan/hand.mjs";
 import { firstPerson as fp } from "./first-person.mjs";
 import { universeBrief, plotFor, PLACE_SETS, WEDDING, WEDDING_NUMS } from "./universe.mjs";
 import { geminiJson, groqJson, GEMINI_FEED_MODEL, GROQ_FEED_MODELS } from "../../lib/providers.mjs";
@@ -547,12 +548,12 @@ async function aiFilm(f, arc, last) {
     `The day's headline figure (must be said aloud): ${f.result.big} (${f.result.small}).\n` +
     (finale ? "This is the LAST part of the whole series. There is no cliffhanger: cliff is 1 or 2 quiet closing lines that let the viewer go.\n\n" : `What comes next${arcEnd ? " (this part ends its film, so settle its story first; the last line only hints at the next film)" : " (the cliffhanger points at it, without resolving it)"}: ${nextNote || (f.next || []).map((x) => x.label).join(" or ") || "an unexpected turn"}.\n\n`) +
     `Structure:\n1. hook: 1 or 2 narration lines, a riddle about today that the viewer cannot understand yet (for example: 'I cried at a bank twice that week. Once because of the number. And once because of who was standing next to me.'). The first words must grab in under 2 seconds.\n` +
-    `2. story: 10 to 14 lines. Start from the beginning of the day and build: a want, an obstacle, the money decision with its figures, a turn, a peak. Exactly one line is silent: true (no words, 3 to 5 seconds of music and picture at the peak; its say is a stage direction in the third person, present tense, such as 'Theo stares at the screen. The music swells.'). One of the last 4 story lines answers the riddle plainly, so the viewer gets the click; copy that line into answer.\n` +
+    `2. story: 10 to 14 lines. Start from the beginning of the day and build: a want, an obstacle, the money decision with its figures, a turn, a peak. Exactly one line is silent: true (no words, 3 to 5 seconds of music and picture at the peak; its say is a stage direction in the third person, present tense, such as 'Theo stares at the screen. The music swells.'). One of the last 4 story lines answers the riddle plainly, so the viewer gets the click; copy that line into answer. It must explain the riddle, never repeat the hook.\n` +
     `Tone example (a different day; do not copy it): "I checked my balance twice that night. Once because I didn't believe it. And once because Maya was watching me do it." / "My dad used to say money is just a number. My dad was wrong about a lot of things." / Maya: "You don't have to pretend with me." / Theo: "I'm not pretending. I'm just scared." / (silent) Theo puts the phone face down. The music swells. / "That was the first time I said it out loud."\n` +
     `3. cliff: 1 or 2 lines ${finale ? "that close the story" : "that open the next problem and stop"}. No sign-off, no 'follow' (that is added).\n` +
     `Rules: most lines are narration (who: narr), first person, never calling himself 'Theo'. Dialogue lines (theo, dev${duo ? ", maya" : ""}) are at most 12 words, never the same speaker twice in a row; at least 2 dialogue lines. 1 to 3 lines drop: true. At most 2 loud. ` +
     `Give 0 to 2 hl words per line (the emotional words: never, promised, alone, home...). Scenes: room (Theo alone), dev (Theo and Dev), ${duo ? "couple (Theo and Maya), maya, " : ""}stat (one big figure card, at most 1). Set face and pose for Theo (sad shows tears, happy a blush), mface/mpose for the other person. ` +
-    `Places: give every line a place: ${weddingDay(f) ? "palace or wedding" : "room, cafe, store, street, grocery, gym or park; at least 3 places; street is the big avenue where they walk"}. ` +
+    `Places: give every line a place: ${weddingDay(f) ? "palace or wedding" : planned ? "room (home), cafe, store (the repair counter; Cell City up to day 34), street (the big avenue where they walk), grocery, gym or park; use the place where the scene really happens, or the nearest to it" : "room, cafe, store, street, grocery, gym or park; at least 3 places; street is the big avenue where they walk"}. ` +
     `Choose the mood (colour) that fits the part. About 180 to 220 spoken words in all (this is a 60-second film, not a short clip).\n` +
     `The ONLY figures you may write: ${[...allowedNumbers(f)].filter((n) => Number(n) > 12 || n.includes(".")).join(", ")} (and counts up to 12).` +
     (last ? `\n\nYour last attempt was rejected: ${last.join("; ")}. Fix exactly those problems.` : "");
@@ -587,6 +588,7 @@ function repairFilm(o, f) {
   const st = o.story || [];
   for (let i = 0; i < st.length; i++) {
     const b = st[i];
+    if (b.silent && i && st[i - 1].say === b.say) b.say = "";   // the line before, copied: the picture holds, nothing is said twice
     if (b.silent && ME.test(b.say || "")) { delete b.silent; st.splice(i + 1, 0, { ...b, say: "", silent: true, hold: 3.5, hl: [] }); i++; }
   }
   return o;
@@ -625,7 +627,10 @@ function checkFilm(o, f, arc) {
   const key = arc.words || arc.motif.replace(/^the /, "").split(/\s+/).filter((w) => w.length > 3 && !/^(that|with|from|theo's|meera|hung|door|heavy|labelled)$/i.test(w));
   const motifHits = all.filter((b) => key.some((w) => new RegExp(`\\b${w.replace(/[^a-z]/gi, "")}`, "i").test(b.say || ""))).length;
   if (motifHits < 2) problems.push(`bring back ${arc.motif} at least twice, by name`);
-  if (!weddingDay(f) && new Set(all.map((b) => b.place)).size < 3) problems.push("use at least 3 different places");
+  // From day 23 the story decides the places (a proposal happens in one park).
+  if (!weddingDay(f) && !(f.season === 3 && f.day >= PLAN_FROM) && new Set(all.map((b) => b.place)).size < 3) problems.push("use at least 3 different places");
+  const seen = new Map();
+  all.forEach((b, i) => { const k = norm(b.say); if (b.silent || k.split(" ").length < 6) return; if (seen.has(k)) problems.push(`line ${i + 1} repeats line ${seen.get(k) + 1} word for word: answer the riddle in new words that explain it`); else seen.set(k, i); });
   const said = new Set(nums(all.filter((b) => !b.silent).map((b) => b.say).join(" ")));
   const missing = [...new Set(nums(f.result.big || ""))].filter((x) => Number(x) > 12 && !said.has(x));
   if (missing.length) problems.push(`these figures are never said aloud: ${missing.join(", ")}`);
@@ -695,16 +700,20 @@ function cleanFilm(b) {
   return o;
 }
 
+const SOFT = /^(use at least 3|bring back|tell it in the first person|one of the last 4|at least 2 dialogue|about 180)/;
 async function filmEpisode(f, next) {
   const season = f.season || 1, duo = season >= 2;
   const arc = arcFor(season, f.day);
-  let o = null, why = null, writer = "plain";
+  // The proposal, the wedding and the last part are written by hand (plan/hand.mjs).
+  let o = season === 3 && HAND[f.day] ? structuredClone(HAND[f.day]) : null, why = null, writer = o ? "hand" : "plain", spare = null;
   for (let a = 0; a < 3 && !o; a++) {
     const x = await aiFilm(f, arc, why);
     if (!x) break;
     const p = checkFilm(repairFilm(x, f), f, arc);
-    if (!p.length) { o = x; writer = "ai"; } else { why = p.slice(0, 6); console.warn("  rejected:", why.join(" | ")); }
+    if (!p.length) { o = x; writer = "ai"; } else { why = p.slice(0, 6); console.warn("  rejected:", why.join(" | ")); if (p.every((q) => SOFT.test(q)) && (!spare || p.length < spare.n)) spare = { o: x, n: p.length }; }
   }
+  // A script with only matters of taste against it beats the stock fallback (1 Jan writer test: 4 days in 9 fell back).
+  if (!o && spare) { o = spare.o; writer = "ai (spare)"; }
   if (!o) o = plainFilm(f, arc);
   const okPlaces = placesFor(f);
   const beats = [...o.hook, ...o.story, ...o.cliff].map(cleanFilm);
