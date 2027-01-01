@@ -1,0 +1,13 @@
+name: PDMO probe
+on: { push: { branches: [tracker], paths: [".github/workflows/pdmo-probe.yml", "scripts/pdmo-probe.sh"] } }
+permissions: { contents: write }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo apt-get install -y -qq poppler-utils >/dev/null; bash scripts/pdmo-probe.sh || true
+      - run: |
+          cd /tmp/o && git init -q -b pdmo-out && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm out
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" pdmo-out
