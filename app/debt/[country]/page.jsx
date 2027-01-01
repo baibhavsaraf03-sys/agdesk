@@ -1,23 +1,19 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DocShell } from "@/components/Doc";
-import { countryDetail } from "@/lib/sovdata.mjs";
-import { debtCountries, describe, bn, lenderName, question } from "@/lib/debt-pages.mjs";
+import DATA from "@/lib/debt-data.json";
+import { debtCountries, describe, bn, lenderName, question, saved } from "@/lib/debt-pages.mjs";
 import { CASES, STAGES, CHECKED } from "@/lib/sovereign";
 
-// Each page is built the first time someone opens it and refreshed once a day.
-export const revalidate = 86400;
-export const dynamicParams = true;
-export const generateStaticParams = () => [];
+// Every page is built with the site from the saved World Bank figures.
+export const dynamicParams = false;
+export const generateStaticParams = () => debtCountries().filter((c) => DATA.countries[c.iso]).map((c) => ({ country: c.slug }));
 
 async function load(params) {
-  const { country } = await params;
-  const all = debtCountries();
+  const { country } = await params, all = debtCountries().filter((x) => DATA.countries[x.iso]);
   const c = all.find((x) => x.slug === country);
   if (!c) return null;
-  const d = await countryDetail(c.iso);
-  // An empty answer usually means the World Bank did not reply: throw, so a blank page is never kept.
-  if (!d.rows.length) throw new Error(`no World Bank figures for ${c.iso}`);
+  const d = saved(DATA, c.iso);
   return { c, d, all, x: describe(d, c.name) };
 }
 

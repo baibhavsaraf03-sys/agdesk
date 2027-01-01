@@ -1,0 +1,28 @@
+name: Debt figures
+
+# Saves the World Bank's yearly debt figures into lib/debt-data.json for the /debt pages.
+# Checks on the 5th of each month; new figures usually arrive in December. Commits only when they change.
+on:
+  schedule:
+    - cron: "17 4 5 * *"
+  workflow_dispatch: {}
+  push:
+    branches: [debt-check]
+
+permissions:
+  contents: write
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: "22" }
+      - run: node scripts/debt-snapshot.mjs
+      - run: |
+          git add lib/debt-data.json
+          git diff --cached --quiet && { echo "nothing new"; exit 0; }
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "World Bank debt figures, $(date -u +%F)"
+          git pull -q --rebase && git push -q
