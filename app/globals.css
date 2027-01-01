@@ -2271,3 +2271,6 @@ body:has(.mini) .wrap{padding-bottom:96px}
 }
 
 .dp-cases b{font-family:var(--serif);font-weight:400;font-size:25px;line-height:1.1}
+.dp-colt p{margin:0;font-family:var(--read);font-size:17.5px;line-height:1.55}
+.dp-lend,.dp-cases{list-style:none;margin:0;padding:0;font-family:var(--read);font-size:16.5px}.dp-cases{margin-top:34px}
+.dp-lend em,.dp-cases em{font-style:normal;font-family:var(--mono);font-variant-numeric:tabular-nums lining-nums}
