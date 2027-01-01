@@ -2235,3 +2235,39 @@ body:has(.mini) .wrap{padding-bottom:96px}
 /* 31 Dec: TradingView carries share, gold and oil prices; our own figures are official daily ones. */
 .fp-tape{grid-column:1/-1;min-width:0}.fp-tape .tvwrap{margin:0}
 .inst-session .tvwrap,.inst-pos .tvwrap{margin:14px 0 0}
+
+
+/* Debt pages (1 Jan; owner picked the column): /debt and /debt/<country>. */
+.dp .doc-main{max-width:860px}
+:root:is([data-theme="dark"],[data-theme="light"]) .dp h1{border:0;padding:0}
+.dp-intro{margin:0;font-family:var(--read);font-size:18px;line-height:1.55;max-width:36em}
+.dp-col{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:end}
+.dp-colt h1{margin-bottom:18px !important}
+.dp-stack{display:flex;flex-direction:column;height:600px;gap:2px}
+.dp-stack div{flex-basis:0;min-height:34px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:9px 14px;font-family:var(--read);font-size:15px;line-height:1.1}
+.dp-stack b{font-weight:400}
+.dp-stack .k-bilateral{background:#6e2430;color:#efe6d2}.dp-stack .k-bonds{background:#efe6d2;color:#12100e}.dp-stack .k-multilateral{background:#cbb77d;color:#12100e}.dp-stack .k-imf{background:#565d2a;color:#efe6d2}.dp-stack .k-banks{background:#6b5c4a;color:#efe6d2}.dp-stack .k-other{background:#342d25;color:#efe6d2}
+.dp-figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;margin:44px 0 0}
+.dp-figs>div{display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.dp-figs dt{font-family:var(--read);font-style:italic;font-size:14.5px;line-height:1.35;color:var(--fg-dim)}
+.dp-figs dd{margin:0;font-family:var(--serif);font-size:36px;line-height:1.1}
+.dp-sec{margin-top:60px}.dp-sec h2{margin:0 0 18px !important}
+.dp-lend li,.dp-cases li{display:flex;justify-content:space-between;gap:18px;padding:12px 0;border-top:1px solid var(--line)}
+.dp-note{margin:14px 0 0;font-family:var(--read);font-style:italic;font-size:14px;color:var(--fg-dim)}
+.dp-p{margin:0 0 20px;font-family:var(--read);font-size:17px;line-height:1.6;max-width:38em}.dp-p b{font-weight:400;color:var(--accent)}
+.dp-years{display:flex;gap:6px;height:240px;padding-top:26px}
+.dp-years div{flex:1;display:flex;flex-direction:column;min-width:0}.dp-years p{flex:1;display:flex;flex-direction:column;justify-content:flex-end;margin:0;min-height:0}
+.dp-years div i{display:block;position:relative;flex:none;background:var(--line-strong)}.dp-years div i.on{background:var(--gilt)}
+.dp-years b{z-index:1;position:absolute;top:-24px;left:0;font:400 14px var(--mono);white-space:nowrap}.dp-years i.on b{left:auto;right:0}
+.dp-years span{height:24px;padding-top:7px;font:400 13px var(--mono);color:var(--fg-dim);text-align:center}
+.dp-case{margin:0}.dp-case>div{display:grid;grid-template-columns:170px 1fr;gap:4px 20px;padding:12px 0;border-top:1px solid var(--line);font-family:var(--read);font-size:15.5px;line-height:1.55}
+.dp-case dt{font-style:italic;color:var(--fg-dim)}.dp-case dd{margin:0}
+.dp-links{display:flex;flex-wrap:wrap;gap:10px 22px;margin:0;font-family:var(--read);font-size:16.5px}.dp a:not(.btn):not(.doc-mark):not(.doc-cta){color:var(--accent);text-underline-offset:3px;text-decoration-thickness:1px}
+.dp-cases{margin-top:34px}.dp-cases li{display:grid;grid-template-columns:1fr 1.2fr auto}.dp-cases a{font-family:var(--serif);font-size:25px;line-height:1.1;text-decoration:none}.dp-cases span{color:var(--fg-dim);font-size:15px}
+.dp-az>div{display:grid;grid-template-columns:40px 1fr;padding:11px 0;border-top:1px solid var(--line)}.dp-az b{font-family:var(--serif);font-weight:400;font-size:24px;line-height:1.1}.dp-az p{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0;font-family:var(--read);font-size:16px}
+@media(max-width:700px){
+  .dp-col{grid-template-columns:1fr;gap:30px}.dp-stack{height:440px}.dp-figs{grid-template-columns:1fr 1fr;gap:26px 18px}
+  .dp-case>div{grid-template-columns:1fr}.dp-cases li{grid-template-columns:1fr auto}.dp-cases span{grid-row:2;grid-column:1/-1}
+}
+
+.dp-cases b{font-family:var(--serif);font-weight:400;font-size:25px;line-height:1.1}

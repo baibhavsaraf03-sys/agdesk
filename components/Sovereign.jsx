@@ -260,7 +260,7 @@ export default function Sovereign({ ask, headlines }) {
       <p className="prose dim">
         When a government cannot pay its debts there is no bankruptcy court. Instead the IMF sizes the hole, government lenders
         agree their share in a committee, private bondholders negotiate theirs, and courts in New York and London deal with anyone
-        who refuses. This screen tracks the live cases, who sits at the table, and the law. Case details checked {CHECKED}.
+        who refuses. This screen tracks the live cases, who sits at the table, and the law. Case details checked {CHECKED}. <a href="/debt">Every country has its own page.</a>
       </p>
 
       <div className="sec">

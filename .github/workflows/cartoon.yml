@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       what:
-        description: "post (the normal daily episode), votes (enter today's A and B comment counts below), dry (write and draw the next episode without posting or moving the story on), redo (write and draw the latest episode again with the same choice, and send it again), check (test the Instagram connection), resend (send the latest Theo notification again), maketest (send Make.com a sample so it learns the fields; nothing is posted unless the Make scenario is switched on)"
+        description: "post (the normal daily episode), votes (enter today's A and B comment counts below), dry (write and draw the next episode without posting or moving the story on), redo (write and draw the latest episode again with the same choice, and send it again), check (test the Instagram connection), resend (send the latest Theo notification again), late (put the newest episode on Instagram if it never got there), maketest (send Make.com a sample so it learns the fields; nothing is posted unless the Make scenario is switched on)"
         default: "post"
         required: true
       votes_a:
@@ -90,6 +90,12 @@ jobs:
       - name: Send the latest notification again
         if: env.WHAT == 'resend'
         run: node scripts/reels/post.mjs /tmp/footage /tmp/reel --series=theo --resend
+
+      - name: Put a missed episode on Instagram
+        if: env.WHAT == 'late'
+        run: |
+          which ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          node scripts/reels/post.mjs /tmp/footage /tmp/reel --series=theo --late
 
       - name: Voice model (cached)
         if: env.WHAT == 'post' || env.WHAT == 'dry' || env.WHAT == 'redo'

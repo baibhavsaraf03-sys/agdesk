@@ -46,7 +46,7 @@ const args = process.argv.slice(2);
 const flag = (n) => args.includes(`--${n}`);
 const opt = (n) => (args.find((a) => a.startsWith(`--${n}=`)) || "").split("=")[1];
 const [FOOT, WORK] = args.filter((a) => !a.startsWith("--")).map((p) => path.resolve(p));
-const DRY = flag("dry"), REDO = flag("redo"), FORCE = flag("force") || REDO, CHECK = flag("check"), RESEND = flag("resend");
+const DRY = flag("dry"), REDO = flag("redo"), FORCE = flag("force") || REDO, CHECK = flag("check"), RESEND = flag("resend"), LATE = flag("late");
 // 1 Dec: Meta's developer site kept the owner locked out, so Make.com posts for us. Its scenario starts
 // at a custom webhook (secret MAKE_WEBHOOK_URL) and runs "Instagram for Business: Create a Reel Post"
 // with the video_url and caption we send. --make-test sends a sample so Make can learn the fields.
@@ -73,6 +73,23 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => console.log(...a);
 
 class Stop extends Error {}
+
+/* 1 Jan: Supabase's free plan refuses files over 50 MB, and Day 13 (53 MB) never reached Instagram.
+   Anything over 45 MB is squeezed to about 40 MB first; the picture stays 1080x1920. */
+const MAX_MB = 45;
+function fitForUpload(file) {
+  const mb = (f) => fs.statSync(f).size / 1048576;
+  if (mb(file) <= MAX_MB) return file;
+  const secs = Number(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", file], { encoding: "utf8" }));
+  const out = file.replace(/\.mp4$/, ".fit.mp4"), logf = path.join(path.dirname(file), "fit2pass");
+  const rate = `${Math.floor((40 * 8192) / secs - 170)}k`;
+  for (const pass of ["1", "2"]) execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", file, "-c:v", "libx264", "-preset", "medium", "-b:v", rate, "-pass", pass, "-passlogfile", logf, "-pix_fmt", "yuv420p",
+    ...(pass === "1" ? ["-an", "-f", "null", "/dev/null"] : ["-c:a", "copy", "-movflags", "+faststart", out])]);
+  log(`  video was ${mb(file).toFixed(0)} MB; squeezed to ${mb(out).toFixed(0)} MB for the upload`);
+  if (mb(out) > 49) throw new Error("the squeezed video is still over 49 MB");
+  fs.renameSync(out, file);
+  return file;
+}
 
 /* ---------- notifications to the owner ---------- */
 // ntfy first (the owner's phone already uses it for Tap Hub; secret NTFY_TOPIC,
@@ -413,6 +430,24 @@ try {
     throw new Stop(`Saved: Day ${day} votes A ${a}, B ${b}. Day ${day + 1} will follow ${b > a ? "B" : "A"}.`);
   }
 
+  if (LATE) {
+    // Post the newest episode that was made but never reached Instagram (its video is on the release page).
+    const { data: last } = await mine(db.from("social_posts").select("*")).order("id", { ascending: false }).limit(1).maybeSingle();
+    if (!last || !/^Manual mode/.test(last.error || "")) throw new Stop("The newest episode already went to Instagram. Nothing to do.");
+    if (!MAKE) throw new Stop("No MAKE_WEBHOOK_URL secret.");
+    fs.mkdirSync(WORK, { recursive: true });
+    const tag = last.permalink.split("/").pop();
+    execFileSync("gh", ["release", "download", tag, "--pattern", "*.mp4", "--dir", WORK, "--clobber", "--repo", process.env.GITHUB_REPOSITORY], { stdio: "inherit" });
+    const f = path.join(WORK, fs.readdirSync(WORK).find((x) => x.endsWith(".mp4")));
+    fitForUpload(f);
+    const k = `reels/${last.day}-${path.basename(f)}`;
+    const up = await db.storage.from(BUCKET).upload(k, fs.readFileSync(f), { contentType: "video/mp4", upsert: true });
+    if (up.error) throw new Error("upload failed: " + up.error.message);
+    const url = db.storage.from(BUCKET).getPublicUrl(k).data.publicUrl;
+    log(`  Make: ${await toMake({ video_url: url, caption: last.caption, day: last.slot, kind: last.kind, page: last.permalink })}`);
+    await db.from("social_posts").update({ video_url: url, error: "Posted through Make.com (late)." }).eq("id", last.id);
+    throw new Stop(`Late post sent: ${last.kind} day ${last.slot}.`);
+  }
   if (RESEND) {
     // Send the newest post's notification again (nothing is made or counted).
     const { data: last } = await mine(db.from("social_posts").select("*")).order("id", { ascending: false }).limit(1).maybeSingle();
@@ -489,6 +524,8 @@ try {
     file = path.join(WORK, `${kind}.mp4`);
   }
 
+  stage = "squeezing the video";
+  fitForUpload(file);
   stage = "uploading the video";
   const key = THEO ? `reels/${today}-${path.basename(file)}` : `reels/${today}-${kind}.mp4`;
   // 27 Nov: one "fetch failed" from Storage stopped Day 10 reaching the owner. Try four times,
