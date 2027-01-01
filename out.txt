@@ -1,0 +1,184 @@
+  rejected: at least 2 dialogue lines
+
+=== DAY 24 THE KEY 2 writer=ai mood=dawn
+narr [room/room] I held the same key twice that morning. Once because it felt like proof. And once because it felt like a mistake.
+narr [room/store] I stood outside Cell City an hour before dawn, the brass shop key cold in my fist.
+narr [room/room] My old jacket had paint on the sleeve. A manager could not look like a boy who fixed screens in the back.
+dev [dev/room] You look smart, mate. Like you belong in those glass towers.
+theo [room/room] I look like I am wearing someone else's skin.
+narr [room/store] I needed smarter clothes for the promotion, but the receipt in my hand still made my chest tighten.
+narr [couple/store] I bought two blazers, shoes and shirts for $380.
+narr [couple/store] A secondhand jacket, altered, would have been $55. I could have saved the rest.
+narr [room/store] Instead I chose the brand new wool so nobody would look at me and see the kid from the Bronck.
+maya [maya/room] You earned that key, Theo. Wear it with pride.
+narr (silent) [room/store] Theo turns the brass key in the iron lock and pushes the heavy glass door open.
+narr [room/store] That was the exact moment I realised the key did not change how my coworkers looked at me.
+narr [room/store] My old team stopped talking when I walked past the counter. So I reached for my wallet to try and buy back their smiles.
+narr (silent) [part/store] PART 3
+  rejected: at least 2 dialogue lines
+
+=== DAY 54 THE CORNER 6 writer=ai mood=ember
+narr [room/street] I held my breath twice today. Once when I looked at the broken glass. And once when I saw what was inside the jar.
+narr [room/store] The window of Tito's 24H Deli was still shattered from the night before, and the phones I was supposed to fix were gone.
+narr [room/store] I picked up my tiny silver screwdriver from the counter, the only tool they missed, and my hands wouldn't stop shaking.
+theo [dev/store] I can't pay for all those customers' phones. I'm wiped out.
+dev [dev/store] Just look at the grill, mate. Tito left something for you.
+narr [room/store] Tito said nothing, but he had placed a clear plastic jar by the hot plate with my name written in thick black marker.
+narr [room/street] All day long, neighbors from the block walked in and dropped coins and folded bills inside, quiet and steady.
+narr [room/store] I counted it at closing time, turning the coins over in my palm with my tiny silver screwdriver right beside the pile.
+narr [room/store] The jar on Tito's counter had $312 in it, given by people who had less than I did.
+narr (silent) [room/store] Theo stares at the jar and writes down every single name in his notebook.
+narr [room/store] I took the $312, and wrote down all the names I could find, to fix their phones for free.
+maya [couple/room] You're rebuilding every single one of them out of your own pocket?
+theo [couple/room] I have to. They trusted me with their lives.
+narr [maya/room] Later that night, Maya sat at the kitchen table doing the books and went very quiet.
+narr [maya/room] Then she turned the laptop round to show me the screen.
+narr (silent) [part/room] PART 7
+  rejected: one of the last 4 story lines must answer the riddle, and answer must copy that line | line 10: figures not in the facts: 19
+
+=== DAY 84 THE BRONCK 6 writer=ai mood=rain
+narr [room/room] I read the hospital bill twice that morning. Once to my mom over the phone. And once to myself in silence.
+narr [room/room] I sat on the edge of the 4th-floor walk-up on Halsey Row with the eleven pages spread across my lap.
+narr [room/room] I called my mom in her hospital room to go through every single line item together.
+theo [room/room] With the double scan gone, the total is $5,050.
+narr [room/room] She laughed at first, a soft, tired sound that made me grip the blue recipe tin beside me.
+narr [room/room] Then she stopped laughing because she realized the number was real.
+narr [room/room] The hospital had a fund for people on low incomes that could have cut the bill to $1,010.
+maya [couple/room] We should use the fund, Rosa.
+narr [room/room] Rosa says no to charity, and I agree to split the $5,050 with Leo.
+narr [room/room] I held the blue recipe tin in my hands, feeling the weight of her pride.
+narr [room/room] I read the hospital bill twice that morning: once to her ears, and once to my own breaking heart.
+narr (silent) [room/room] Theo stares at the phone screen as the line goes quiet.
+maya [couple/room] It isn't charity, it's a form. They fill it in together.
+narr (silent) [part/room] PART 7
+  rejected: bring back the saved voicemail at least twice, by name | these figures are never said aloud: 640
+
+=== DAY 96 THE VOICE 4 writer=ai mood=rain
+narr [room/room] I trusted a voice twice that day. Once on a saved voicemail. And once when it sounded just like mine.
+narr [room/store] I was back at the repair corner, staring at the screen and replaying the saved voicemail from Rosa.
+narr [room/store] My phone buzzed with an alert. A calm man was on the line, saying my name and address.
+theo [room/store] Is this actually my bank calling right now?
+narr [room/store] He told me that $1200 was leaving my account right this second and we had to stop it.
+narr [room/store] He sounded so sure. He sounded like he was trying to save everything I worked for.
+narr [room/store] I listened to the saved voicemail again for courage, missing the warning signs completely.
+narr [room/store] I read out the 6-digit code he asked for to protect the shop.
+narr (silent) [room/store] Theo stares at the blank screen while the notification chime rings out.
+narr [room/store] A second later, $640 left the shop's account in a single flash.
+dev [dev/store] Mate, ringing the number on the card would have cost nothing.
+narr [room/store] I trusted a stranger because his voice sounded real, just like the saved voicemail I kept playing.
+narr [room/room] I had warned the whole block about this exact trick, and it happened to me.
+narr [room/room] I couldn't say it out loud to anyone. I quietly took down one of my own warning posters.
+narr (silent) [part/room] PART 5
+  rejected: line 13: figures not in the facts: 360
+  rejected: one of the last 4 story lines must answer the riddle, and answer must copy that line
+  rejected: line 2: figures not in the facts: 29
+
+=== DAY 110 THE LIST 6 writer=ai (spare) mood=dusk
+narr [room/room] I priced the same cake twice that afternoon. Once as a groom. And once as a regular man throwing a party.
+narr [room/room] The word wedding was a quiet tax on every single thing we touched in Nova York.
+narr [room/room] I stood in our little kitchen and stared right at the guest list on the fridge.
+narr [room/store] A cake for 90 people was listed at $640 for a wedding reception.
+narr [room/room] I dialed the bakery again from my phone and cleared my throat carefully.
+theo [room/room] I need a large party cake for 90 guests, please.
+narr [room/room] The baker on the other end paused, tapped his keys, and gave me a new total.
+narr [couple/store] A cake for 90 was $640 for a wedding and $280 for a party.
+narr [couple/room] I ordered the $280 party cake, and Meera adds the flowers herself.
+maya [couple/room] That is so much better, sweetheart. We saved real money today.
+narr (silent) [room/room] Theo stares at the receipt on the counter. The music swells.
+narr [room/room] The wedding cake would have been $640, leaving us with barely anything left in the account.
+narr [room/room] I checked the guest list on the fridge one more time before dinner.
+maya [couple/room] Wait, who is Daniel? His name is crossed out right here.
+theo [couple/room] My dad.
+narr (silent) [part/room] PART 7
+  rejected: one of the last 4 story lines must answer the riddle, and answer must copy that line
+  rejected: one of the last 4 story lines must answer the riddle, and answer must copy that line | line 2: figures not in the facts: 100
+  rejected: one of the last 4 story lines must answer the riddle, and answer must copy that line
+
+=== DAY 126 THE ROAD 6 writer=ai (spare) mood=dusk
+narr [room/cafe] I held two coffees twice that morning. Once because I bought them. And once because I didn't know who to hand the second one to.
+narr [dev/street] A hundred miles of silence filled the van. Just the hum of the engine and one song playing on repeat.
+narr [dev/street] Leo stared out the window, clutching the folded paper map like it was a shield against the future.
+narr [dev/store] We pulled into a roadside pump. I reached into my pocket, feeling the weight of everything.
+narr [dev/store] Inside the shop, I picked up two paper cups and looked at the shelf where a grey sweatshirt sat.
+narr [dev/store] The sweatshirt would have been $35, a warmth he had wanted all winter.
+narr [dev/store] Instead, I spent my first breath on the $7200 instead of on my brother.
+dev [dev/store] Mate, you okay with both of those?
+narr (silent) [dev/store] Theo stands at the counter holding two hot cups, staring at his younger brother through the glass.
+narr [dev/store] I paid the cashier. The coffees cost $5.
+narr [dev/street] I walked back to the van and handed the warm cup to Leo.
+theo [dev/street] I'm sorry. I should have asked you first, and I'm proud of you.
+narr [dev/street] That was the exact moment the folded paper map slipped from his fingers onto the dusty floor.
+narr [dev/street] We did the college forms right there on the hood of the van by flashlight.
+dev [dev/street] Hand me that pen, mate. Leave this part to me.
+narr (silent) [part/street] PART 7
+  rejected: one of the last 4 story lines must answer the riddle, and answer must copy that line | line 9: too long (16 words)
+
+=== DAY 133 THE ROAD 13 writer=ai mood=dusk
+narr [dev/street] I held the folded paper map twice that evening. Once to find the road home. And once to hide my hands from shaking.
+narr [dev/street] We drove the last stretch with the old song playing and Dev's cap sitting right there on the dashboard.
+narr [dev/street] I kept missing the turning on purpose because I wanted the miles to stretch out longer.
+narr [dev/street] I unfolded the paper map on my knees one last time, tracing the crease where the ink had worn away.
+narr [room/street] The entire trip had cost me $273, while my strict budget had only been $250.
+narr [dev/street] Nobody laughed when Dev tried to make a joke about the extra money.
+narr [couple/room] I had to own up to the $23 before Maya called me.
+theo [couple/room] I went over budget by $23, Maya. I am sorry.
+maya [couple/room] You told me before I even had to ask.
+narr [room/store] I took one evening repair shift to cover the difference and clear my name.
+narr [room/room] That was when I folded the worn paper map for the last time and put it away.
+narr (silent) [room/room] Theo sits on the edge of the bed in silence. The music drops out completely.
+narr [dev/room] Dev went upstairs without his cap. I picked it up off the kitchen table.
+narr [dev/room] Inside the brim, written in faded pen, was an address in England and the words: if lost, return.
+narr (silent) [part/room] PART 14
+  rejected: tell it in the first person: Theo says I, me, my
+
+=== DAY 147 THE RED CAP 13 writer=ai mood=rain
+narr [room/room] I read Dev's letter twice that morning. Once because I wanted it to say yes. And once because it finally did.
+narr [room/room] The letter had sat on the counter between our sandwiches all day yesterday, and nobody had dared to touch it.
+dev [dev/room] Let's see what they actually want, mate.
+narr [dev/room] Dev opened it in front of everyone, still in his heavy coat, smelling faintly of the rain and coffee.
+narr [room/room] They needed more evidence for the visa board, and exactly one more form with a $375 fee attached.
+narr [couple/room] $375. That was the headline figure hanging over our kitchen table in the rain.
+dev [dev/room] I can pay half of it myself.
+theo [dev/room] No. We split it three ways with Leo and Maya so you stay.
+narr [dev/room] Leo, Maya and I split the $375 fee, and my personal share came to $125.
+narr [dev/room] Sleeping on the payment until tomorrow would have cost us a $58 courier charge we could not afford.
+narr (silent) [dev/room] Dev reached up slowly and placed his old red cap right over his brow.
+narr [dev/room] Then he took the red cap off again, and his hand was shaking so badly he had to drop it onto the desk.
+narr [room/room] That was the exact moment I realized how close we had come to losing everything we built here.
+narr [room/room] The grandmaster wrote his supporting letter by hand, taking an entire afternoon.
+narr [room/room] And one single sentence of it made the immigration lawyer take off her glasses in absolute silence.
+narr (silent) [part/room] PART 14
+
+=== DAY 159 THE PAPER STAR 9 writer=ai mood=moon
+narr [room/room] I counted my life twice that night. Once for the start. And once for what was left on the table.
+narr [room/room] Night settled over Halsey Row, heavy and quiet, and sleep stayed miles away from my eyes.
+narr [room/store] I walked down to the empty corner, sat behind my own counter in the dark, and added it all up.
+narr [room/room] I thought back to a little over a year ago when I had $4.12 to my name and thought I was done for.
+narr [room/room] The gold thread Meera used to mend the paper star on my door caught the street light through the glass.
+theo [couple/room] I wanted to buy her something grand, but the necklace would have been $65.
+maya [couple/room] You do not need to buy me anything at all, my love.
+narr [room/room] I knew she was right, but my chest still tightened at the thought of coming up short.
+narr [room/room] Then I made my choice. I would write her a letter instead.
+narr [room/room] I write her 1 page on the back of an old receipt, and it costs me nothing.
+narr (silent) [room/room] Theo traces the gold thread of the paper star with his thumb in the quiet room.
+narr [room/room] I counted the distance from that $4.12 start to this room, and the math finally made sense.
+narr [room/street] Morning brought rain, then wind, and then at eleven somebody in the street shouted, and all of Halsey Row looked up.
+narr (silent) [part/street] PART 10
+
+=== DAY 161 THE PAPER STAR 11 writer=hand mood=gold
+narr [couple/park] I wrote one page for the most important day of my life. I never read it.
+narr [couple/park] Ninety chairs, carried down the avenue by people who didn't have to. Leo had the ring. It was older than all of us.
+narr [couple/park] And Dev stood beside me, in a suit and that red cap.
+dev [dev/park] Breathe, mate. You look like a parking ticket.
+narr [couple/park] In the last row, a man with my eyes stood up. My father. He didn't wave. He just stood there.
+narr [couple/park] My mom had hung the paper star over the bandstand. It was mended with gold thread.
+narr [couple/park] And then the music started. And there was Maya.
+narr (silent) [couple/park] Maya walks up the aisle under the paper star. Theo forgets to breathe.
+narr [couple/park] I took out the page. My hands were shaking so hard the words wouldn't hold still.
+narr [couple/park] So I folded it up, and put it back in my pocket.
+theo [couple/park] I used to think I had nothing.
+narr [couple/park] I told her I used to check what I had left, every single day. And every day, I left her off the list.
+maya [couple/park] You're doing fine.
+narr [couple/park] I had to stop twice. Nobody minded. I never needed the page. I'd been saying it to her all year.
+narr [couple/park] Then somebody in the front row started to drum.
+narr (silent) [part/park] PART 12
