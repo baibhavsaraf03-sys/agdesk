@@ -1,12 +1,44 @@
-mkdir -p /tmp/o; cd /tmp/o
-UA="Mozilla/5.0 ledgedesk.com"
-for u in https://pdmo.gov.np https://pdmo.gov.np/en https://pdmo.gov.np/category/monthly-report https://pdmo.gov.np/sitemap.xml https://pdmo.gov.np/pages/monthly-report; do n=$(echo $u | tr -c 'a-z0-9' _); curl -sL -m 60 -A "$UA" -w "%{http_code} %{url_effective} %{size_download}\n" -o $n.html "$u" >> log.txt 2>&1; done
-get(){ curl -sL -m 90 -A "$UA" -w "$1 %{http_code} %{size_download}\n" -o $1.pdf "$2" >> log.txt; pdftotext -layout $1.pdf $1.txt; rm -f $1.pdf; }
-get m2082_11 "https://giwmscdntwo.gov.np/media/files/Falgun%20(1)_njxxw9p.pdf"
-get m2082_08 "https://giwmscdnone.gov.np/media/files/2082%20Mansir_ockvqyj.pdf"
-get m2082_04 "https://giwmscdntwo.gov.np/media/pdf_upload/82%20sharwan1_brhntvd.pdf"
-get b2082 "https://giwmscdnone.gov.np/media/files/Bulletin_Sarbajanik%20Rin%20byabasthapan_okqiegu.pdf"
-get b2081 "https://giwmscdnone.gov.np/media/files/Final%20Bulletine_pdkgvs1.pdf"
-get b2080 "https://giwmscdnone.gov.np/media/files/Public-debt-bulletin_2080-Vol-1707292563.pdf"
-get q2078 "https://giwmscdnone.gov.np/media/files/PDMO_1st_Quarter_Report_207879_Draft_1639375533-1676269500.pdf"
-get mtds "https://giwmscdntwo.gov.np/media/files/MTEF%20Data_MTDS%20Report_Final-1%202024_sgwmrih.pdf"
+mkdir -p /tmp/o/m; cd /tmp/o
+UA="Mozilla/5.0 (compatible; ledgedesk.com research)"
+for p in 1 2 3 4 5 6; do curl -sL -m 60 -A "$UA" "https://pdmo.gov.np/category/monthlyreport/?page=$p" -o list$p.html; done
+curl -sL -m 60 -A "$UA" "https://pdmo.gov.np/category/monthly-report/" -o list0.html
+cat > c.py <<'P'
+import re,glob,subprocess,urllib.parse,html
+S="https://pdmo.gov.np"; A=["curl","-sL","-m","90","-A","Mozilla/5.0 (compatible; ledgedesk.com research)"]
+def get(u): return subprocess.run(A+[u],capture_output=True).stdout
+pages={}; pdfs={}
+for f in sorted(glob.glob("list*.html")):
+    t=open(f,errors="ignore").read()
+    for m in re.finditer(r'href="\s*([^"]+?)\s*"[^>]*>(.*?)</a>',t,re.S):
+        u,x=m[1],html.unescape(re.sub(r"<[^>]+>|\s+"," ",m[2])).strip()
+        if ".pdf" in u.lower(): pdfs[u]=x
+        elif "/content/" in u: pages[urllib.parse.urljoin(S,u)]=x
+log=open("log2.txt","w")
+for u,x in list(pages.items())[:160]:
+    log.write(f"PAGE {u} | {x[:100]}\n")
+    if not re.search(r"प्रतिवेदन|report|statistic|debt|ऋण|20[78]\d|२०८|MTDS|strategy",x+u,re.I): continue
+    t=get(u).decode("utf8","ignore")
+    for q in re.findall(r'(?:href|src|data)="\s*([^"]+\.pdf[^"]*)"',t): pdfs.setdefault(q,x)
+i=0
+for u,x in pdfs.items():
+    b=get(urllib.parse.urljoin(S,urllib.parse.quote(urllib.parse.unquote(u),safe=":/?&=%()")))
+    if b[:4]!=b"%PDF": log.write(f"BAD {u} | {x}\n"); continue
+    open("x.pdf","wb").write(b); t=subprocess.run(["pdftotext","-layout","x.pdf","-"],capture_output=True).stdout.decode("utf8","ignore")
+    i+=1; log.write(f"PDF {i} {len(b)} {len(t)} {u} | {x[:90]} | {' '.join(t.split())[:110]}\n")
+    if re.search(r"GOVERNMENT DEBT STATISTICS|Debt Liability|Public Debt",t): open(f"m/{i:03}.txt","w").write(u+"\n"+t)
+P
+python3 c.py; rm -f x.pdf c.py list*.html
+cat > w.py <<'P'
+import json,urllib.request,urllib.parse
+UA={"User-Agent":"ledgedesk.com research"}
+def j(u): return json.load(urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=60))
+for k,q in {"rembrandt":"Rembrandt Money Changer 1627 Parable of the Rich Fool","reymerswaele":"Marinus van Reymerswaele tax collectors","matsys":"Quentin Matsys moneylender and his wife","ledger":"Dutch painting account books still life 17th century ledger"}.items():
+    d=j("https://commons.wikimedia.org/w/api.php?action=query&format=json&generator=search&gsrnamespace=6&gsrlimit=8&gsrsearch="+urllib.parse.quote(q)+"&prop=imageinfo&iiprop=url|size|extmetadata&iiurlwidth=1800")
+    for n,p in enumerate((d.get("query") or {}).get("pages",{}).values()):
+        ii=p["imageinfo"][0]; em=ii.get("extmetadata",{})
+        print(k,n,p["title"],ii["width"],ii["height"],em.get("LicenseShortName",{}).get("value"),sep=" | ")
+        try:
+            b=urllib.request.urlopen(urllib.request.Request(ii.get("thumburl") or ii["url"],headers=UA),timeout=60).read(); open(f"art_{k}_{n}.jpg","wb").write(b)
+        except Exception as e: print("  ",e)
+P
+python3 w.py > art.txt 2>&1; rm w.py
