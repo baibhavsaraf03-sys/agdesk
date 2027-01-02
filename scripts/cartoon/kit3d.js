@@ -18,7 +18,9 @@ const FILM = window.EPISODE?.style === "film";
 // front page): one warm light from the side, near-black brown shadow, brush strokes and canvas. CARTOON_LOOK=film turns it off.
 const OIL = FILM && window.LOOK_OIL === true;
 
-const W = 1080, H = 1920;
+// Oil is drawn at 720x1280 and enlarged behind full-size lettering: GitHub's machine has no graphics card, and the brush
+// strokes hide the difference (2 Jan 2027: a 76 s episode at full size took over 90 minutes).
+const S3 = OIL ? 2 / 3 : 1, W = 1080 * S3, H = 1920 * S3;
 const canvas = document.getElementById("gl");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1);
@@ -808,7 +810,7 @@ if (FILM) {
   // Brush strokes: a Kuwahara filter (each pixel takes the calmest of its four neighbourhoods), which flattens
   // small detail into dabs and keeps the edges, the way oil paint does.
   if (OIL) composer.addPass(new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, px: { value: new THREE.Vector2(1 / W, 1 / H) } },
+    uniforms: { tDiffuse: { value: null }, px: { value: new THREE.Vector2(1 / 1080, 1 / 1920) } },
     vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
     fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 px; varying vec2 vUv;
       void quad(vec2 s, inout vec3 best, inout float low){ vec3 m = vec3(0.0), q = vec3(0.0);
@@ -833,7 +835,7 @@ if (FILM) {
         c = c * gain + lift * (1.0 - c);
         c = (c - 0.5) * 1.08 + 0.5;
         vec2 d = vUv - 0.5; d.x *= 0.62; c *= 1.0 - vig * smoothstep(0.18, 0.72, length(d));
-        ${OIL ? `vec2 g = vUv * vec2(1080.0, 1920.0);
+        ${OIL ? `vec2 g = vUv * vec2(${W.toFixed(1)}, ${H.toFixed(1)});
         float weave = 0.5 * (sin(g.x * 2.09) + sin(g.y * 2.09));
         c *= 1.0 + 0.045 * weave;` : "c += (h(vUv * 900.0) - 0.5) * 0.012;"}
         gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }`
