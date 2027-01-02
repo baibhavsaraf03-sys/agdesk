@@ -16,7 +16,7 @@ export default function Page() {
         <h1>Who owes whom</h1>
         <p className="dp-intro">What {all.length} countries owe abroad, and to which lenders. Start with the ones renegotiating their debts now.</p>
         <ul className="dp-cases">
-          {CASES.map((c) => <li key={c.iso}>{slug[c.iso] ? <Link href={`/debt/${slug[c.iso]}`}>{c.name}</Link> : <b>{c.name}</b>}<span>{STAGES[c.stage]}</span><em>{bn(saved(DATA, c.iso)?.rows.at(-1).total)}</em></li>)}
+          {CASES.map((c) => <li key={c.iso}>{slug[c.iso] ? <Link href={`/debt/${slug[c.iso]}`}>{c.name}</Link> : <Link href="/debt/venezuela">{c.name}</Link>}<span>{STAGES[c.stage]}</span><em>{bn(saved(DATA, c.iso)?.rows.at(-1).total)}</em></li>)}
         </ul>
         <section className="dp-sec">
           <h2>Every country</h2>

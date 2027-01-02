@@ -92,7 +92,7 @@ for (const theme of ["dark", "light"]) {
   const tag = theme === "dark" ? "noir" : "blanc";
   const ctx = await phone({ theme });
   const p = await ctx.newPage();
-  await p.goto(SITE + "/#HOME", { waitUntil: "load" });
+  await p.goto(SITE + "/desk#HOME", { waitUntil: "load" });
   await p.waitForTimeout(5000);
   await shot(p, `home-${tag}`);
   await scrollTo(p, ".inst-mood", 40);

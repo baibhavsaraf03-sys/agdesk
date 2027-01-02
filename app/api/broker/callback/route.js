@@ -18,7 +18,7 @@ export async function GET(req) {
   const saved = unseal(store.get("ld_broker")?.value);
 
   const finish = (code) => {
-    const res = NextResponse.redirect(`${origin}/?broker=${code}#POS`, { status: 303 });
+    const res = NextResponse.redirect(`${origin}/desk?broker=${code}#POS`, { status: 303 });
     res.cookies.set("ld_broker", "", { path: "/api/broker", maxAge: 0 });
     return res;
   };

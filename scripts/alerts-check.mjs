@@ -157,7 +157,7 @@ async function apply(a, d) {
 
 for (const a of byKind("release")) await apply(a, decideRelease(a, NOW));
 
-const priceAlerts = byKind("price");
+const priceAlerts = [];   // switched off 2 Jan 2027: no licensed prices
 if (priceAlerts.length) {
   const prices = await fetchPrices(priceAlerts.map((a) => a.params.symbol));
   for (const a of priceAlerts) {

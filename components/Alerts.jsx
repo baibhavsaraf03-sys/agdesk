@@ -126,7 +126,7 @@ function useDevice(signedIn) {
 
   const test = async () => {
     const reg = await navigator.serviceWorker.getRegistration("/");
-    reg?.showNotification("Ledge Desk", { body: "Notifications work on this device. Alerts will look like this.", icon: "/icon-192.png", data: { url: "/#ALR" } });
+    reg?.showNotification("Ledge Desk", { body: "Notifications work on this device. Alerts will look like this.", icon: "/icon-192.png", data: { url: "/desk#ALR" } });
   };
 
   return { st, busy, enable, disable, test };
@@ -233,7 +233,7 @@ function NewAlert({ onCreate, prefill, watch }) {
     <form className="alr-new" ref={box} onSubmit={submit}>
       <h3>New alert</h3>
       <div className="cal-set" role="group" aria-label="Kind of alert">
-        {["release", "price", "headline", "doom"].map((k) => (
+        {["release", "headline", "doom"].map((k) => (
           <button key={k} type="button" className={"ch-seg" + (kind === k ? " on" : "")} aria-pressed={kind === k} onClick={() => { setKind(k); setErr(""); }}>
             {KIND_TXT[k]}
           </button>
@@ -416,7 +416,7 @@ export default function AlertsScreen({ signedIn, canSignIn, request, watch }) {
 
   const intro = (
     <p className="prose dim">
-      Release reminders, price levels, headline keywords and Doomsday verdict changes, sent as notifications to your
+      Release reminders, headline keywords and Doomsday verdict changes, sent as notifications to your
       phone or computer. They are checked every few minutes on the site&apos;s servers, so they arrive with the site closed.
     </p>
   );

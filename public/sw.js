@@ -55,14 +55,14 @@ self.addEventListener("push", (event) => {
       renotify: Boolean(data.tag),
       icon: "/icon-192.png",
       badge: "/icon-192.png",
-      data: { url: data.url || "/#ALR" }
+      data: { url: data.url || "/desk#ALR" }
     })
   );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL(event.notification.data?.url || "/#ALR", self.location.origin).href;
+  const target = new URL(event.notification.data?.url || "/desk#ALR", self.location.origin).href;
   event.waitUntil(
     (async () => {
       // Links off the site (the daily Instagram video page on GitHub) open in their own window.

@@ -8,7 +8,7 @@ export const metadata = {
   alternates: { canonical: "/about" }
 };
 
-// Written in the owner's voice (25 Nov). He should read it and change anything that isn't how he'd say it.
+// The opening paragraph is in the owner's voice (25 Nov); the rest is neutral (2 Jan 2027) until he rewrites it himself.
 export default function About() {
   return (
     <DocShell crumbs={[{ t: "About" }]}>
@@ -20,32 +20,21 @@ export default function About() {
           their bonds cheap and sue for the full amount.
         </p>
 
-        <h2>Why I made it</h2>
+        <h2>What it is</h2>
         <p>
-          The tools professionals use to watch markets cost tens of thousands a year. The free ones either bury you in
-          numbers or try to sell you a trade. I wanted one place where someone starting out could see what markets are
-          doing, read why in plain English, and learn the basics before risking anything, while still being useful to
-          people who already trade.
+          Ledge Desk tracks countries that can't pay their debts: who they owe, what has been agreed, and who is still
+          holding out. It covers ten restructurings, the debts of 120 countries, and{" "}
+          <Link href="/debt/nepal">Nepal's debt</Link>, lender by lender. It is free and has no sponsors.
         </p>
         <p>
-          Some screens come straight out of my own reading. The <Link href="/#SOV">sovereign debt</Link> screen tracks
-          the restructurings and court cases I write about. <Link href="/#DOOM">Doomsday</Link> is an argument I wanted
-          to test in public: that the AI boom looks like a bubble, set against the best case that it isn't.
+          The <Link href="/desk">Markets</Link> section is the site's older half: official rates, charts, world news, an
+          economic calendar and lessons for people starting out. <Link href="/desk#DOOM">Doomsday</Link> there is an opinion
+          piece about the AI boom, set against the best case that it is wrong.
         </p>
-
-        <h2>What AI does here, and what it doesn't</h2>
+        <h2>How it is made</h2>
         <p>
-          I build the site with the help of AI coding tools, and AI writes the hourly market notes. It drafts them from
-          public figures and named publishers' headlines, it is told never to invent a number, and the notes say they
-          are AI-written. It never touches the lessons, the glossary or the reference pages, which stay as they were
-          checked. If you find a mistake anywhere, I want to know.
-        </p>
-
-        <h2>What it isn't</h2>
-        <p>
-          It isn't investment advice, and I'm not a financial adviser. Prices are delayed. Nothing here is paid for by
-          the companies it mentions. <Link href="/info">Everything on the desk</Link> lists every screen, and{" "}
-          <Link href="/privacy">Privacy</Link> says what is kept about you.
+          <Link href="/method">The method page</Link> says where every figure comes from, how cases are checked and what AI
+          does. If you find a mistake, it says how to report it.
         </p>
 
         <p className="about-sign">Baibhav, St Andrews</p>

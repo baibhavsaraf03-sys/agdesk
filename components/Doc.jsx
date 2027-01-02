@@ -15,11 +15,11 @@ export function DocShell({ children, crumbs = [] }) {
       <header className="doc-top">
         <Link href="/" className="doc-mark">Ledge Desk</Link>
         <nav className="doc-nav" aria-label="Sections">
-          <Link href="/learn">Lessons</Link>
-          <Link href="/glossary">Glossary</Link>
+          <Link href="/debt">Countries</Link>
+          <Link href="/debt/nepal">Nepal</Link>
           <Link href="/articles">Articles</Link>
-          <Link href="/account">Account</Link>
-          <Link href="/" className="doc-cta">Open the desk</Link>
+          <Link href="/about">About</Link>
+          <Link href="/desk">Markets</Link>
         </nav>
       </header>
       <main className="doc-main">
@@ -33,12 +33,11 @@ export function DocShell({ children, crumbs = [] }) {
         {children}
       </main>
       <footer className="doc-foot">
+        {/lesson|glossary|everything/i.test(crumbs[0]?.t || "")
+          ? <p>Educational material, not investment advice. Futures and options are leveraged: losses can exceed the amount deposited, and regulators consistently find that most individual traders lose money.</p>
+          : <p>Research and public data. Not investment, legal or financial advice.</p>}
         <p>
-          Educational material, not investment advice. Futures and options are leveraged: losses can exceed the amount
-          deposited, and regulators consistently find that most individual traders lose money.
-        </p>
-        <p>
-          <Link href="/about">About</Link> · <Link href="/info">Everything on Ledge Desk</Link> · <Link href="/learn">Lessons</Link> · <Link href="/glossary">Glossary</Link> · <Link href="/articles">Articles</Link> · <Link href="/debt">Who owes whom</Link> · <Link href="/#TERMS">Terms</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/accessibility">Accessibility</Link>
+          <Link href="/about">About</Link> · <Link href="/method">How it is made</Link> · <Link href="/info">Everything on Ledge Desk</Link> · <Link href="/learn">Lessons</Link> · <Link href="/glossary">Glossary</Link> · <Link href="/articles">Articles</Link> · <Link href="/debt">Who owes whom</Link> · <Link href="/desk#TERMS">Terms</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/accessibility">Accessibility</Link>
         </p>
       </footer>
     </div>

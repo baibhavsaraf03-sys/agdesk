@@ -1,0 +1,20 @@
+name: Nepal debt figures
+# The debt office posts each month's tables a few weeks after the month ends. Checked every Monday; only real changes are committed.
+on:
+  schedule: [{ cron: "40 5 * * 1" }]
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: "22" }
+      - run: sudo apt-get install -y -qq poppler-utils >/dev/null
+      - run: node scripts/nepal-debt.mjs
+      - run: |
+          git diff --quiet lib/nepal-debt.json && exit 0
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git commit -qm "Nepal debt figures, $(date +%F)" lib/nepal-debt.json && git pull -q --rebase && git push -q

@@ -3,14 +3,13 @@ import "./globals.css";
 export const metadata = {
   // Makes the canonical and social-card addresses on the reading pages absolute.
   metadataBase: new URL((process.env.NEXT_PUBLIC_SITE_URL || "https://ledgedesk.com").replace(/\/+$/, "")),
-  title: "Ledge Desk: free markets, world news and sovereign debt desk",
+  title: "Ledge Desk: a sovereign debt restructuring tracker",
   description:
-    "Markets, news and the reasoning behind both: 29 world exchanges by session, commodities in depth, sixteen tutorials from zero, and an analyst you can question.",
+    "Countries that can't pay their debts: who they owe, what has been agreed, and who is still holding out. Free, with sources for every case.",
   manifest: "/manifest.webmanifest",
-  // Today's card (drawn by app/card/route.jsx) is the preview wherever a link
-  // to the desk is pasted. Reading pages that set their own image keep it.
-  openGraph: { siteName: "Ledge Desk", type: "website", images: [{ url: "/card?format=og", width: 1200, height: 630, alt: "Ledge Desk: today's market mood, brief and official rates" }] },
-  twitter: { card: "summary_large_image", images: ["/card?format=og"] },
+  // The preview wherever a link to the site is pasted (2 Jan 2027: the tracker, not the market card). Reading pages that set their own image keep it.
+  openGraph: { siteName: "Ledge Desk", type: "website", images: [{ url: "/og.jpg", width: 1200, height: 630, alt: "Ledge Desk, a sovereign debt restructuring tracker, over Rembrandt's Money Changer" }] },
+  twitter: { card: "summary_large_image", images: ["/og.jpg"] },
   // iPhones use this icon on the home screen, which is also what lets them
   // receive the site's alert notifications.
   icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },

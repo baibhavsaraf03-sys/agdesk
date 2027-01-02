@@ -115,20 +115,3 @@ jobs:
   wire:
     uses: ./.github/workflows/wire.yml
     secrets: inherit
-
-  # Insider purchases from SEC filings (INS screen); real work about once a weekday.
-  insider:
-    uses: ./.github/workflows/insider.yml
-    secrets: inherit
-
-  # Bull vs bear debates (BVB screen); at most one refreshed per hour.
-  debate:
-    uses: ./.github/workflows/debate.yml
-    secrets: inherit
-
-  # Track record of the site's signals (TRK screen); real work once a day.
-  scorecard:
-    needs: [insider, debate]
-    if: always()
-    uses: ./.github/workflows/scorecard.yml
-    secrets: inherit

@@ -10,8 +10,6 @@ name: Meme read
 # minute of the free AI allowance.
 
 on:
-  schedule:
-    - cron: "41 * * * *"
   workflow_dispatch:
     inputs:
       probe:
@@ -31,6 +29,7 @@ concurrency:
 
 jobs:
   read:
+    if: inputs.probe   # retired 2 Jan 2027: only the table probe still runs
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

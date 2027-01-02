@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DocShell } from "@/components/Doc";
+import { RETIRED } from "@/lib/nav";
 import { SITE_NAME } from "@/lib/pages";
 import { ACROSS, FEATURE_AREAS, HOW, PAGES } from "@/lib/features";
 
@@ -25,10 +26,10 @@ export default function Info() {
         <section className="doc-sec" key={a.id}>
           <h2><span className="doc-k">{a.lede}</span>{a.t}</h2>
           <ul className="doc-list info-list">
-            {a.items.map((f) => (
+            {a.items.filter((f) => !RETIRED.has(f.c)).map((f) => (
               <li key={f.c}>
                 <div className="info-head">
-                  <Link href={`/#${f.c}`}>{f.t}</Link>
+                  <Link href={`/desk#${f.c}`}>{f.t}</Link>
                   <code className="info-code">{f.c}</code>
                   {f.account && <em className="info-tag">{f.account === true ? "free account" : `free account ${f.account}`}</em>}
                 </div>
@@ -60,7 +61,7 @@ export default function Info() {
         </ul>
         <p className="doc-p">
           An account is free and only needed for the features marked above. Read <Link href="/privacy">what is kept</Link> and
-          the <Link href="/#TERMS">terms</Link>.
+          the <Link href="/desk#TERMS">terms</Link>.
         </p>
       </section>
     </DocShell>

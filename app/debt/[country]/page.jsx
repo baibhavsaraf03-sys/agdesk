@@ -3,11 +3,12 @@ import { notFound } from "next/navigation";
 import { DocShell } from "@/components/Doc";
 import DATA from "@/lib/debt-data.json";
 import { debtCountries, describe, bn, lenderName, question, saved } from "@/lib/debt-pages.mjs";
-import { CASES, STAGES, CHECKED } from "@/lib/sovereign";
+import { CASES, CHECKED } from "@/lib/sovereign";
+import CaseFile from "@/components/CaseFile";
 
 // Every page is built with the site from the saved World Bank figures.
 export const dynamicParams = false;
-export const generateStaticParams = () => debtCountries().filter((c) => DATA.countries[c.iso]).map((c) => ({ country: c.slug }));
+export const generateStaticParams = () => debtCountries().filter((c) => DATA.countries[c.iso]).filter((c) => c.iso !== "NPL").map((c) => ({ country: c.slug }))   // Nepal has its own page;
 
 async function load(params) {
   const { country } = await params, all = debtCountries().filter((x) => DATA.countries[x.iso]);
@@ -50,6 +51,8 @@ export default async function Page({ params }) {
           <div><dt>Owed to the IMF</dt><dd>{last.imf ? bn(last.imf) : "Nothing"}</dd></div>
         </dl>
 
+        {kase && <CaseFile kase={kase} />}
+
         {d.lenders.length > 0 && (
           <section className="dp-sec">
             <h2>The largest lenders to its government</h2>
@@ -68,19 +71,11 @@ export default async function Page({ params }) {
           </div>
         </section>
 
-        {kase && (
-          <section className="dp-sec">
-            <h2>Where the restructuring stands</h2>
-            <p className="dp-p"><b>{STAGES[kase.stage]}.</b> {kase.now}</p>
-            <dl className="dp-case"><div><dt>Defaulted</dt><dd>{kase.default}</dd></div><div><dt>IMF</dt><dd>{kase.imf}</dd></div><div><dt>Governments</dt><dd>{kase.official}</dd></div><div><dt>Bondholders and banks</dt><dd>{kase.private}</dd></div></dl>
-            <p className="dp-note">Checked {CHECKED}. Sources: {kase.src.map((x, i) => <span key={x.u}>{i ? "; " : ""}<a href={x.u} target="_blank" rel="noopener noreferrer">{x.t}</a></span>)}</p>
-          </section>
-        )}
 
         <section className="dp-sec">
           <h2>Other countries</h2>
           <p className="dp-links">{CASES.filter((x) => x.iso !== c.iso && slug[x.iso]).map((x) => <Link key={x.iso} href={`/debt/${slug[x.iso]}`}>{x.name}</Link>)}<Link href="/debt">All countries</Link></p>
-          <p className="dp-note">Figures: World Bank, International Debt Statistics, end of {last.year}, in US dollars.</p>
+          <p className="dp-note">Figures: World Bank, International Debt Statistics, end of {last.year}, in US dollars. To cite: Ledge Desk, “{title}”, ledgedesk.com/debt/{c.slug}, checked {CHECKED}. <Link href="/method">How the site is made</Link></p>
         </section>
       </DocShell>
     </div>

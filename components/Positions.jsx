@@ -296,7 +296,7 @@ export default function Positions({ signedIn, canSignIn, ask }) {
         <h3 className="pos-h">Linked broker <span>read-only</span></h3>
         {!signedIn ? (
           <p className="prose dim">
-            {canSignIn ? <><a href={`/signin?next=${encodeURIComponent("/#POS")}`}>Sign in</a> to link a broker. </> : null}
+            {canSignIn ? <><a href={`/signin?next=${encodeURIComponent("/desk#POS")}`}>Sign in</a> to link a broker. </> : null}
             You can still enter positions by hand below.
           </p>
         ) : broker == null || (loading && !broker.accounts) ? (

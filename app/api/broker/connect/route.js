@@ -11,12 +11,12 @@ export const runtime = "nodejs";
  */
 export async function GET(req) {
   const origin = process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin;
-  const back = (code) => NextResponse.redirect(`${origin}/?broker=${code}#POS`, { status: 303 });
+  const back = (code) => NextResponse.redirect(`${origin}/desk?broker=${code}#POS`, { status: 303 });
 
   if (!configured()) return back("off");
   const supabase = await serverClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.redirect(`${origin}/signin?next=${encodeURIComponent("/#POS")}`, { status: 303 });
+  if (!user) return NextResponse.redirect(`${origin}/signin?next=${encodeURIComponent("/desk#POS")}`, { status: 303 });
 
   let auth;
   try {
