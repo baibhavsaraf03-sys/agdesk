@@ -18,9 +18,13 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: "22" }
+      # The ratings change more often than the yearly figures, and one failing must not stop the other.
+      - run: node scripts/dsa-ratings.mjs
+        continue-on-error: true
       - run: node scripts/debt-snapshot.mjs
+        continue-on-error: true
       - run: |
-          git add lib/debt-data.json
+          git add lib/debt-data.json lib/dsa.json
           git diff --cached --quiet && { echo "nothing new"; exit 0; }
-          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "World Bank debt figures, $(date -u +%F)"
+          git -c user.name=github-actions -c user.email=actions@github.com commit -qm "World Bank debt figures and ratings, $(date -u +%F)"
           git pull -q --rebase && git push -q

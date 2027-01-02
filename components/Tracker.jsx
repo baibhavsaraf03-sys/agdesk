@@ -7,7 +7,8 @@ import Link from "next/link";
 import DATA from "@/lib/debt-data.json";
 import { CASES, CHECKED, LAW } from "@/lib/sovereign";
 import { EVENTS, WHO, when, at, lastOf, moves } from "@/lib/case-events";
-import { bn, debtCountries, saved } from "@/lib/debt-pages.mjs";
+import { bn, debtCountries, describe, saved } from "@/lib/debt-pages.mjs";
+import { featured, WATCH, WORDS, rated } from "@/lib/watch.mjs";
 import { LAST, LENDERS, monthName, usd, rs } from "@/lib/nepal.mjs";
 import { CountryFind, DebtNews, Count } from "./TrackerLive";
 
@@ -48,7 +49,7 @@ function CaseRow({ c }) {
 const Top = () => (
   <header className="tk-top">
     <Link href="/" className="tk-mark">Ledge Desk</Link>
-    <nav aria-label="Sections"><Link href="/debt">Countries</Link><Link href="/debt/nepal">Nepal</Link><Link href="/articles">Articles</Link><Link href="/about">About</Link><Link href="/desk">Markets</Link></nav>
+    <nav aria-label="Sections"><Link href="/watch"><span className="tk-wide">Distress watch</span><span className="tk-slim">Watch</span></Link><Link href="/debt">Countries</Link><Link href="/debt/nepal">Nepal</Link><Link href="/about">About</Link><Link href="/desk">Markets</Link></nav>
   </header>
 );
 
@@ -108,6 +109,23 @@ function Hero({ v }) {
   );
 }
 
+/** One country a week from the Distress watch, with the official rating and its report. */
+function Featured() {
+  const c = featured(), d = saved(DATA, c.iso), x = d && describe(d, c.name);
+  const says = c.r && { distress: "says it is in debt distress", high: "puts it at high risk of debt distress", moderate: "puts it at moderate risk of debt distress", low: "puts it at low risk of debt distress" }[c.r.ext];
+  return (
+    <section className="tk-sec tk-feat">
+      <div><h2>{c.name}, this week's country</h2><Link className="tk-more" href={`/debt/${c.slug}`}>Who it owes, and how much</Link></div>
+      <div>
+        {x && <p>{x.lede}</p>}
+        {c.kase && <p>{c.kase.now}</p>}
+        {c.r && <p>The IMF and World Bank's <a href={c.r.url}>joint analysis of {rated(c.r.date)}</a> {says}.</p>}
+        <p className="tk-note"><Link href="/watch">All {WATCH.length} countries on the Distress watch</Link></p>
+      </div>
+    </section>
+  );
+}
+
 export default function Tracker({ v = "a" }) {
   const ham = LAW.find((l) => l.t.startsWith("Hamilton")), bills = LAW.find((l) => l.t.startsWith("New York bills"));
   return (
@@ -135,6 +153,8 @@ export default function Tracker({ v = "a" }) {
           </section>
         </div>
 
+        <Featured />
+
         <section className="tk-np">
           <div><h2>What Nepal owes</h2><p>Nepal's government owed {rs(LAST.total)} in {monthName(LAST.k)}, about {usd(LAST.total)}. The explorer shows every foreign lender, the currencies, and when the debt at home falls due, from the debt office's own monthly reports.</p><Link className="tk-go" href="/debt/nepal">See who Nepal owes</Link></div>
           <ol>{Object.entries(LAST.lenders).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v], i, a) => <li key={k}><span>{LENDERS[k][0].replace(/,.*/, "")}</span><i style={{ width: `${(100 * v) / a[0][1]}%` }} /><em>{usd(v)}</em></li>)}</ol>
@@ -153,7 +173,7 @@ export default function Tracker({ v = "a" }) {
           <p className="tk-p">Ledge Desk is a free research site by Baibhav Saraf, a postgraduate at the University of St Andrews who writes on sovereign debt. Figures come from the World Bank and national debt offices. Each case links to its sources, and nothing here is sponsored. <Link href="/method">How it is made</Link></p>
         </section>
       </main>
-      <footer className="tk-foot"><p>Research and public data. Not investment, legal or financial advice.</p><p><Link href="/debt">Countries</Link><Link href="/glossary">Glossary</Link><Link href="/learn">Lessons</Link><Link href="/desk">Markets</Link><Link href="/privacy">Privacy</Link></p></footer>
+      <footer className="tk-foot"><p>Research and public data. Not investment, legal or financial advice.</p><p><Link href="/watch">Distress watch</Link><Link href="/debt">Countries</Link><Link href="/articles">Articles</Link><Link href="/glossary">Glossary</Link><Link href="/learn">Lessons</Link><Link href="/desk">Markets</Link><Link href="/privacy">Privacy</Link></p></footer>
     </div>
   );
 }

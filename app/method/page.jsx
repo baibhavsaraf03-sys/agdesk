@@ -14,7 +14,7 @@ export default function Method() {
         <p>A country is listed when it is restructuring its debt, has formally asked to, or is in default with no deal. Each record gives the IMF programme, other governments and bondholders separately, because they settle at different times. Each links to the documents and reports it rests on. All of them were last checked on {CHECKED}.</p>
         <p>Dates are only as exact as the source. If a report gives a month, so does the tracker.</p>
         <h2>What it leaves out</h2>
-        <p>There are no predictions, country ratings or advice to governments. Loans between governments are often secret, so a total can miss debts nobody has published.</p>
+        <p>There are no predictions and no advice to governments. Ledge Desk doesn't rate countries: the <Link href="/watch">Distress watch</Link> uses the joint IMF and World Bank ratings, linked to each report. Loans between governments are often secret, so a total can miss debts nobody has published.</p>
         <h2>What AI does</h2>
         <p>AI tools help build the site, search for changes and draft the case notes, which are checked against the linked sources. The sentences on country pages are filled in from the figures by fixed rules. The market notes in the <Link href="/desk">Markets</Link> section are written by AI and say so.</p>
         <h2>Mistakes</h2>

@@ -4,6 +4,7 @@ import { DocShell } from "@/components/Doc";
 import DATA from "@/lib/debt-data.json";
 import { debtCountries, describe, bn, lenderName, question, saved } from "@/lib/debt-pages.mjs";
 import { CASES, CHECKED } from "@/lib/sovereign";
+import { RATINGS, WORDS, DSA_URL, rated } from "@/lib/watch.mjs";
 import CaseFile from "@/components/CaseFile";
 
 // Every page is built with the site from the saved World Bank figures.
@@ -52,6 +53,13 @@ export default async function Page({ params }) {
         </dl>
 
         {kase && <CaseFile kase={kase} />}
+        {RATINGS[c.iso] && (
+          <section className="dp-sec">
+            <h2>What the IMF and World Bank say</h2>
+            <p className="dp-p"><b>{WORDS[RATINGS[c.iso].ext]}</b>{RATINGS[c.iso].ext === "distress" ? "" : " of debt distress"}, judged on its foreign debt{RATINGS[c.iso].all !== RATINGS[c.iso].ext ? `, and ${WORDS[RATINGS[c.iso].all].toLowerCase()} once debt at home is counted` : ""}. That is from their joint analysis of {rated(RATINGS[c.iso].date)}.</p>
+            <p className="dp-note"><a href={RATINGS[c.iso].url}>Read the analysis</a>. <a href={DSA_URL}>How the ratings work</a>. The rating is theirs, not Ledge Desk's.</p>
+          </section>
+        )}
 
         {d.lenders.length > 0 && (
           <section className="dp-sec">

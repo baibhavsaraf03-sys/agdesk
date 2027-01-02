@@ -2,6 +2,9 @@ import Tracker from "@/components/Tracker";
 import { JsonLd } from "@/components/Doc";
 import { SITE_URL } from "@/lib/pages";
 
+// Rebuilt daily so the featured country changes on Mondays.
+export const revalidate = 86400;
+
 export const metadata = { alternates: { canonical: "/" } };
 
 // Old addresses such as /#CAL or /?story=...#WIRE were the desk, which moved to /desk on 2 Jan 2027.

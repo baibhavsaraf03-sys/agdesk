@@ -6,6 +6,7 @@ import Link from "next/link";
 import { DocShell, JsonLd } from "@/components/Doc";
 import WB from "@/lib/debt-data.json";
 import { bn, saved } from "@/lib/debt-pages.mjs";
+import { RATINGS, WORDS, rated } from "@/lib/watch.mjs";
 import { SITE_URL } from "@/lib/pages";
 import { LENDERS, CURRENCY, MONTHS, LAST, YEAR_AGO, DUE, monthName, rs, usd, rate } from "@/lib/nepal.mjs";
 
@@ -72,8 +73,8 @@ export default function Nepal() {
 
         <section className="dp-sec">
           <h2>The IMF</h2>
-          <p className="dp-p">Nepal finished its last IMF programme on 5 June 2026, after seven reviews and about $384m. It still owes the IMF {usd(LAST.lenders.IMF)}. It has no restructuring under way, and the IMF's 2025 review put its foreign debt at low risk of distress.</p>
-          <p className="dp-note">Sources: <a href="https://www.imf.org/en/news/articles/2026/06/08/pr26188-nepal-imf-exec-board-concludes-2026-article-iv-consult-completes-seventh-review-ecf">IMF, 8 June 2026</a>; <a href="https://www.imf.org/-/media/files/publications/cr/2025/english/1nplea2025002-source-pdf.pdf">IMF Country Report 25/285</a></p>
+          <p className="dp-p">Nepal finished its last IMF programme on 5 June 2026, after seven reviews and about $384m. It still owes the IMF {usd(LAST.lenders.IMF)}. It has no restructuring under way. The IMF and World Bank's joint analysis of {rated(RATINGS.NPL.date)} gives its foreign debt their rating “{WORDS[RATINGS.NPL.ext].toLowerCase()}”.</p>
+          <p className="dp-note">Sources: <a href="https://www.imf.org/en/news/articles/2026/06/08/pr26188-nepal-imf-exec-board-concludes-2026-article-iv-consult-completes-seventh-review-ecf">IMF, 8 June 2026</a>; <a href={RATINGS.NPL.url}>joint debt sustainability analysis</a></p>
         </section>
 
         <section className="dp-sec">
