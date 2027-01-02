@@ -7,7 +7,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - run: |
-          sudo apt-get install -y -qq poppler-utils >/dev/null; mkdir -p /tmp/o; cd /tmp/o; UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130 Safari/537.36"
+          set +e; sudo apt-get install -y -qq poppler-utils >/dev/null; mkdir -p /tmp/o; cd /tmp/o; UA="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130 Safari/537.36"
           curl -sL -m 60 -A "$UA" -w "imf %{http_code} %{size_download}\n" -o l.pdf https://www.imf.org/external/pubs/ft/dsa/dsalist.pdf > log.txt; pdftotext -layout l.pdf imf.txt; rm -f l.pdf
           curl -sL -m 60 -A "$UA" -w "wb %{http_code} %{size_download}\n" -o wb.html https://www.worldbank.org/en/programs/debt-toolkit/dsa >> log.txt
           git init -q -b dsa-out && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm out && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" dsa-out
