@@ -17,7 +17,7 @@ export default function CaseFile({ kase }) {
         {rows.map(([t, d, r]) => <div key={t}><dt>{t}</dt><dd>{d.replace(/\.$/, "")}. <Src list={r} /></dd></div>)}
       </dl>
       <h3 className="dp-h3">What happened, latest first</h3>
-      <ol className="dp-line">{[...EVENTS[kase.iso].ev].sort((a, b) => at(b[0]) - at(a[0])).map(([d, w, t]) => <li key={d + t} className={`is-${w}`}><time>{when(d)}</time><p>{t}.<i>{WHO[w]}</i></p></li>)}</ol>
+      <ol className="dp-line">{[...EVENTS[kase.iso].ev].sort((a, b) => at(b[0]) - at(a[0])).map(([d, w, t]) => <li key={d + t} className={`is-${w}`}><time>{when(d)}</time><p>{t}. <i>{WHO[w]}</i></p></li>)}</ol>
       <p className="dp-note">Status and sources checked {CHECKED}.</p>
     </section>
   );
