@@ -812,9 +812,14 @@ if (FILM) {
     vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
     fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 px; varying vec2 vUv;
       void quad(vec2 s, inout vec3 best, inout float low){ vec3 m = vec3(0.0), q = vec3(0.0);
-        for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) { vec3 c = texture2D(tDiffuse, vUv + vec2(float(i), float(j)) * 2.3 * s * px).rgb; m += c; q += c * c; }
-        m /= 16.0; q = abs(q / 16.0 - m * m); float v = q.r + q.g + q.b; if (v < low) { low = v; best = m; } }
+        for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) { vec3 c = texture2D(tDiffuse, vUv + vec2(float(i), float(j)) * 3.3 * s * px).rgb; m += c; q += c * c; }
+        m /= 9.0; q = abs(q / 9.0 - m * m); float v = q.r + q.g + q.b; if (v < low) { low = v; best = m; } }
       void main(){ vec3 b = vec3(0.0); float low = 9.0;
+        // Most of an oil frame is flat or black: where the pixel matches its four far neighbours there is nothing to brush.
+        vec3 c0 = texture2D(tDiffuse, vUv).rgb, d = vec3(0.0);
+        d = max(d, abs(texture2D(tDiffuse, vUv + 6.6 * px).rgb - c0)); d = max(d, abs(texture2D(tDiffuse, vUv - 6.6 * px).rgb - c0));
+        d = max(d, abs(texture2D(tDiffuse, vUv + vec2(6.6, -6.6) * px).rgb - c0)); d = max(d, abs(texture2D(tDiffuse, vUv + vec2(-6.6, 6.6) * px).rgb - c0));
+        if (d.r + d.g + d.b < 0.02) { gl_FragColor = vec4(c0, 1.0); return; }
         quad(vec2(1.0, 1.0), b, low); quad(vec2(-1.0, 1.0), b, low); quad(vec2(1.0, -1.0), b, low); quad(vec2(-1.0, -1.0), b, low);
         gl_FragColor = vec4(b, 1.0); }`
   }));

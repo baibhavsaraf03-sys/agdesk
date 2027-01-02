@@ -11,6 +11,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import { execFileSync } from "node:child_process";
 import { pathToFileURL, fileURLToPath } from "node:url";
 
@@ -125,6 +126,9 @@ if (TD) {
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   url = `http://127.0.0.1:${server.address().port}/episode.html`;
 }
+// Frames are a function of the clock, so several browsers can share them out (2 Jan 2027: the painted look took over an hour with one).
+const WORKERS = Math.max(1, Number(process.env.WORKERS) || (TD ? Math.min(4, os.cpus().length) : 1));
+async function draw(worker) {
 const b = await chromium.launch({ args: ["--allow-file-access-from-files", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"], ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}) });
 const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
 p.on("pageerror", (e) => console.warn("  page error:", e.message));
@@ -132,15 +136,19 @@ await p.goto(url);
 if (TD) await p.waitForFunction(() => !!window.World, null, { timeout: 60000 });
 await p.evaluate(() => document.fonts.ready);
 await p.waitForTimeout(300);
-const n = Math.round(tl.seconds * FPS);
-const only = process.env.FRAMES ? process.env.FRAMES.split(",").map(Number) : null;
-for (let i = 0; i < n; i++) {
+for (let i = worker; i < n; i += WORKERS) {
   if (only && !only.includes(i)) continue;
   // Sketch: the picture moves on twos (15 drawings a second), like hand animation.
   await p.evaluate((t) => window.draw(t), STYLE === "sketch" ? Math.floor(i / 2) * 2 / FPS : i / FPS);   // 3D moves on every frame
   await p.screenshot({ path: path.join(dir, String(i).padStart(5, "0") + ".jpg"), type: "jpeg", quality: 92 });
 }
 await b.close();
+}
+const n = Math.round(tl.seconds * FPS);
+const only = process.env.FRAMES ? process.env.FRAMES.split(",").map(Number) : null;
+await Promise.all(Array.from({ length: WORKERS }, (_, w) => draw(w)));
+const missing = only ? 0 : n - fs.readdirSync(dir).length;
+if (missing) throw new Error(`${missing} frames were not drawn`);
 if (server) server.close();
 if (only) { console.log(`stills in ${dir} (${n} frames in the full episode, ${tl.seconds}s)`); process.exit(0); }
 
