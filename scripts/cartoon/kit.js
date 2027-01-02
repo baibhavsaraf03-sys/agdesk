@@ -219,6 +219,8 @@
   }
   // The figure for a stat line in 3D: a heavy banner across the top of the shot.
   function statBanner(b) {
+    if (window.LOOK_OIL) { const big = String(b.big || ""), sm = String(b.small || ""); return `<text x="540" y="470" text-anchor="middle" font-family="Caslon Display" font-size="${Math.min(230, Math.floor(1500 / Math.max(1, big.length)))}" fill="#f2df9f" style="filter:drop-shadow(0 4px 22px #000)">${esc(big)}</text>
+      <text x="540" y="556" text-anchor="middle" font-family="Caslon Text" font-style="italic" font-size="${Math.min(50, Math.floor(1800 / Math.max(1, sm.length)))}" fill="#efe6d2" style="filter:drop-shadow(0 3px 10px #000)">${esc(sm.toLowerCase())}</text>`; }
     const col = { red: "#c8202f", navy: "#22306a", green: "#16804f" }[b.bg || "navy"];
     const fit = (txt, max, room = 900) => Math.max(40, Math.min(max, Math.floor(room / (0.62 * Math.max(1, String(txt || "").length)))));
     return `<g transform="rotate(-3 540 420)"><rect x="70" y="270" width="940" height="330" rx="18" fill="${col}" stroke="#14131b" stroke-width="10"/>
@@ -293,6 +295,11 @@
   }
   // Film style (29 Dec): the end card, as in the reference reels: black, a small line, the next part in glowing capitals.
   function part(b) {
+    if (window.LOOK_OIL) {
+      const end = b.card === "THE END", n = String(b.card || "").toLowerCase().replace(/^part/, "Part");
+      return `<rect width="${W}" height="${H}" fill="#0e0b08"/><g class="pop">${end ? "" : `<text x="540" y="850" text-anchor="middle" font-family="Caslon Text" font-style="italic" font-size="52" fill="#cbbd9c">Follow for</text>`}
+        <text x="540" y="${end ? 980 : 1010}" text-anchor="middle" font-family="Caslon Display" font-size="176" fill="#f2df9f">${end ? "The end" : esc(n)}</text></g>`;
+    }
     const last = b.card === "THE END", size = last ? 150 : Math.min(128, Math.floor(1180 / `FOR ${b.card}`.length));
     return `<rect width="${W}" height="${H}" fill="#050507"/>
       <defs><filter id="glow" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="16" result="g"/><feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
@@ -304,6 +311,7 @@
 
   /* ---------- HUD, stamp, caption ---------- */
   function hud(ep) {
+    if (ep.style === "film" && window.LOOK_OIL) return `<g class="parttag"><text x="70" y="156" font-family="Caslon Text" font-style="italic" font-size="42" fill="#efe6d2">Part ${ep.part}</text></g>`;
     if (ep.style === "film") return `<g class="parttag">${T(70, 150, 34, `PART ${ep.part}`, { a: "start", f: "rgba(255,255,255,.82)", ff: "Poppins", w: 600, ls: 10 })}</g>`;
     return `<g><rect x="36" y="96" width="180" height="120" rx="20" fill="#1c2033" stroke="#3b4266" stroke-width="5"/>
       ${T(126, 136, 26, ep.season >= 2 ? `S${ep.season} · DAY` : "DAY", { f: "#aab1d6", ff: "Nunito", w: 900, ls: 3 })}${T(126, 198, 60, ep.season === 3 ? `${ep.day}` : `${ep.day}/${ep.of}`, {})}
@@ -368,7 +376,7 @@
       ${EP.format === "coach" ? `<div id="flash" style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(255,40,40,0) 35%,rgba(255,30,30,.75));opacity:0;pointer-events:none"></div>` : ""}
       <div id="cap" style="position:absolute;left:40px;right:40px;top:${EP.style === "film" ? 1180 : b.scene === "end" ? 1580 : td ? 1330 : cast.length === 2 ? 1560 : withTheo ? 980 : 1440}px;text-align:center">
         ${b.sticker ? `<div class="stk">${esc(b.sticker)}</div>` : ""}
-        ${EP.format === "coach" && b.who && b.who !== "narr" ? `<div class="who who-${b.who}">${{ coach: "COACH", theo: "THEO", dev: "DEV", maya: "MAYA" }[b.who] || ""}</div>` : ""}<div id="capline"></div></div>`;
+        ${EP.format === "coach" && b.who && b.who !== "narr" ? `<div class="who who-${b.who}">${(window.LOOK_OIL ? { theo: "Theo", dev: "Dev", maya: "Maya" } : { coach: "COACH", theo: "THEO", dev: "DEV", maya: "MAYA" })[b.who] || ""}</div>` : ""}<div id="capline"></div></div>`;
     els = {
       punch: document.getElementById("punch"), people: [...stage.querySelectorAll(".person")], cap: document.getElementById("capline") || document.getElementById("cap"),
       flash: document.getElementById("flash"), tag: stage.querySelector(".who"), stk: stage.querySelector(".stk"), cast, td,
@@ -423,7 +431,7 @@
     // Film: the arc's title fades in over the opening and out again, under the PART tag.
     if (EP.style === "film") {
       let ti = document.getElementById("ftitle");
-      if (!ti) { ti = document.createElement("div"); ti.id = "ftitle"; ti.textContent = EP.arc || ""; document.body.appendChild(ti); }
+      if (!ti) { ti = document.createElement("div"); ti.id = "ftitle"; ti.textContent = window.LOOK_OIL ? String(EP.arc || "").toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()) : EP.arc || ""; document.body.appendChild(ti); }
       const o = t < 0.4 ? t / 0.4 : t < 3.2 ? 1 : Math.max(0, 1 - (t - 3.2) / 0.6);
       ti.style.opacity = b.scene === "part" ? 0 : o;
       const pt = document.querySelector(".parttag"); if (pt) pt.style.opacity = t < 6 ? 1 : 0.55;

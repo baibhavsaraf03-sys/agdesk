@@ -45,6 +45,9 @@ PITCH = {"dev": float(os.environ.get("DEV_PITCH", "0.8")), "coach": float(os.env
 # slower); Theo stays young and quick (am_puck).
 PACE = {"dev": float(os.environ.get("DEV_PACE", "1.0"))}
 
+# The painted look (2 Jan 2027) sets its words in sentence case, like the site.
+OIL = __import__("os").environ.get("CARTOON_LOOK", "oil") == "oil"
+
 def spoken(text):
     # Say figures the way a person would, so the voice doesn't read symbols.
     t = text.replace("401(k)", "four oh one k").replace("50/30/20", "fifty thirty twenty")
@@ -231,10 +234,11 @@ def narr_chunks(b):
     out = []
     hl = {w.lower() for w in b.get("hl", [])}
     for w in b["say"].split():
-        bare = re.sub(r"[.,!?:;]+$", "", w).upper()
-        if not re.sub(r"[^A-Z0-9$%£]", "", bare): continue
+        bare = re.sub(r"[.,!?:;]+$", "", w)
+        bare = bare if OIL else bare.upper()
+        if not re.sub(r"[^A-Z0-9$%£]", "", bare.upper()): continue
         # Swearing is said in full but starred on screen (F*CK), as in the reference reel.
-        if re.match(r"(MOTHER)?(FUCK|SHIT|BITCH|DAMN|ASSHOLE|BULLSHIT)", bare): bare = re.sub(r"[AEIOU]", "\u2731", bare, count=1) if not bare.startswith("MOTHER") else "MOTHERF\u2731CKER"
+        if re.match(r"(MOTHER)?(FUCK|SHIT|BITCH|DAMN|ASSHOLE|BULLSHIT)", bare.upper()): bare = re.sub(r"[AEIOUaeiou]", "\u2731", bare, count=1) if not bare.upper().startswith("MOTHER") else "MOTHERF\u2731CKER"
         if re.search(r"[$£%]|\d", bare): out.append(f"*{bare}*")
         elif FILM and re.sub(r"[^a-z']", "", bare.lower()) in hl: out.append(f"^{bare}^")
         else: out.append(bare)
