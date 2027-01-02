@@ -873,6 +873,7 @@ function filmLights() {
   if (OIL) {
     scene.background = new THREE.Color(M.fog); scene.fog.color.set(M.fog);
     key.intensity = CITY.visible ? 0.5 : 0.22; hemi.intensity = CITY.visible ? 0.55 : 0.5; lamp.visible = activeSet === "room"; lamp.intensity = 3; rim.visible = false;
+    wLights.forEach((l) => { l.userData.full ??= l.intensity; l.intensity = l.userData.full * 0.3; });   // the wedding lanterns glow, the candle lights the faces
   }
 }
 if (FILM) filmLights();

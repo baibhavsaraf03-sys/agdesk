@@ -128,6 +128,7 @@ if (TD) {
 }
 // Frames are a function of the clock, so several browsers can share them out (2 Jan 2027: the painted look took over an hour with one).
 const WORKERS = Math.max(1, Number(process.env.WORKERS) || (TD ? Math.min(4, os.cpus().length) : 1));
+const T0 = Date.now();
 async function draw(worker) {
 const b = await chromium.launch({ args: ["--allow-file-access-from-files", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"], ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}) });
 const p = await b.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
@@ -140,6 +141,7 @@ for (let i = worker; i < n; i += WORKERS) {
   if (only && !only.includes(i)) continue;
   // Sketch: the picture moves on twos (15 drawings a second), like hand animation.
   await p.evaluate((t) => window.draw(t), STYLE === "sketch" ? Math.floor(i / 2) * 2 / FPS : i / FPS);   // 3D moves on every frame
+  if (!only && worker === 0 && i % 300 < WORKERS) console.log(`  ${i} of ${n} frames, ${Math.round((Date.now() - T0) / 1000)}s`);
   await p.screenshot({ path: path.join(dir, String(i).padStart(5, "0") + ".jpg"), type: "jpeg", quality: 92 });
 }
 await b.close();
