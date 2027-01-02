@@ -36,18 +36,9 @@ export default async function ArticlesIndex() {
         </ul>
       ) : (
         <p className="doc-empty">
-          {ok ? "No articles have been published yet. The first one could be yours." : "The articles could not be loaded just now. Try again in a minute."}
+          {ok ? "No articles have been published yet." : "The articles could not be loaded just now. Try again in a minute."}
         </p>
       )}
-
-      <section className="doc-sec">
-        <h2>Write for Ledge Desk</h2>
-        <p className="doc-p">
-          Sign in, send an article on an economics subject, and the editor will read it. You see the decision, and any
-          note that comes with it, beside your submission.
-        </p>
-        <p className="doc-p"><Link href="/articles/submit" className="doc-btn pri">Submit an article</Link></p>
-      </section>
     </DocShell>
   );
 }

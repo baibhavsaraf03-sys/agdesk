@@ -51,7 +51,7 @@ export default async function AccountPage({ searchParams }) {
           <dt>Articles</dt>
           <dd>
             {mine.length === 0 ? "None sent." : `${published} published, ${waiting} not published.`}{" "}
-            <Link href="/articles/submit">{mine.length === 0 ? "Submit one" : "See your submissions"}</Link>
+            {mine.length > 0 && <Link href="/articles/submit">See your submissions</Link>}
           </dd>
         </div>
       </dl>

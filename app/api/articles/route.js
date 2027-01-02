@@ -17,6 +17,9 @@ export async function POST(req) {
   const supabase = await serverClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return json({ error: "Sign in to submit an article." }, 401);
+  // Closed to the public on 2 Jan 2027: pieces are by invitation. The editor can still add his own.
+  const { data: editor } = await supabase.rpc("is_article_editor");
+  if (editor !== true) return json({ error: "Submissions are closed." }, 403);
 
   let input;
   try {

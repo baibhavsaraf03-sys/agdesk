@@ -9,8 +9,9 @@ import { viewer, listMine, longDate } from "@/lib/articles";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: `Submit an article | ${SITE_NAME}`,
-  description: "Send an economics article to Ledge Desk. Every submission is read by the editor before anything is published.",
+  title: `Submissions | ${SITE_NAME}`,
+  description: "Article submissions to Ledge Desk are closed.",
+  robots: { index: false },
   alternates: { canonical: "/articles/submit" }
 };
 
@@ -21,26 +22,14 @@ export default async function Submit() {
 
   return (
     <DocShell crumbs={[{ t: "Articles", href: "/articles" }, { t: "Submit" }]}>
-      <h1>Submit an article</h1>
+      <h1>Submissions are closed</h1>
       <p className="doc-lede">
-        Send an article on an economics subject. The editor reads every submission; it is published only if it is
-        approved, and you will see the decision here.
+        Ledge Desk no longer takes articles through this form. If you sent one, the decision is below.
       </p>
-
-      <section className="doc-sec">
-        <h2>What gets accepted</h2>
-        <ul className="doc-rules">
-          <li>An argument about economics: trade, money, prices, labour, policy, markets, economic history.</li>
-          <li>Your own work, with the sources for its figures linked or named.</li>
-          <li>Between roughly 200 and 6,000 words, in plain English.</li>
-          <li>No tips to buy or sell, no promotion of a product or service, nothing written to sell something.</li>
-        </ul>
-      </section>
 
       {!user ? (
         <section className="doc-sec">
-          <h2>Sign in to write</h2>
-          <p className="doc-p">An account is needed so the decision can reach you and so the article has an author. Use Google or your email address; there is no password.</p>
+          <h2>Sign in to see yours</h2>
           <SignIn next="/articles/submit" />
         </section>
       ) : (
@@ -48,10 +37,12 @@ export default async function Submit() {
           {editor && (
             <p className="doc-p"><Link href="/articles/review">Go to the review queue</Link></p>
           )}
-          <section className="doc-sec">
-            <h2>Your article</h2>
-            <SubmitForm defaultName={name} />
-          </section>
+          {editor && (
+            <section className="doc-sec">
+              <h2>Your article</h2>
+              <SubmitForm defaultName={name} />
+            </section>
+          )}
 
           <section className="doc-sec">
             <h2>Your submissions</h2>

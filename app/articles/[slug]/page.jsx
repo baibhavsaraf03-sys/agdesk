@@ -76,7 +76,7 @@ export default async function Article({ params }) {
 
         <p className="doc-next">
           Written by a reader and reviewed by the editor before publication. The views are the author&apos;s, and none
-          of it is investment advice. <Link href="/articles/submit">Submit your own article</Link>.
+          of it is investment advice.
         </p>
       </article>
 
