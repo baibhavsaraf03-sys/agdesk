@@ -15,7 +15,7 @@ export function DocShell({ children, crumbs = [] }) {
       <header className="doc-top">
         <Link href="/" className="doc-mark">Ledge Desk</Link>
         <nav className="doc-nav" aria-label="Sections">
-          <Link href="/watch">Distress watch</Link>
+          <Link href="/watch"><span className="tk-wide">Distress watch</span><span className="tk-slim">Watch</span></Link>
           <Link href="/debt">Countries</Link>
           <Link href="/debt/nepal">Nepal</Link>
           <Link href="/about">About</Link>

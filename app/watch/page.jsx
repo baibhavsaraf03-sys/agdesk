@@ -19,8 +19,8 @@ export default function Watch() {
           <ul className="dp-cases wt is-wide">{TRACKED.map((c) => <li key={c.iso}><Name c={c} /><span>{STAGES[c.kase.stage]}</span><span><Rated c={c} /></span></li>)}</ul>
           <p className="dp-note">The joint rating covers low-income countries only. Lebanon, Sri Lanka, Suriname, Ukraine and Venezuela are outside it.</p>
         </section>
-        <section className="dp-sec"><h2>Rated in debt distress</h2><p className="dp-p">{DISTRESS.length} more countries are already missing payments, restructuring, or expected to.</p><List items={DISTRESS} /></section>
-        <section className="dp-sec"><h2>Rated at high risk</h2><p className="dp-p">{HIGH.length} more could fall into distress under the IMF and World Bank's own projections.</p><List items={HIGH} /></section>
+        <section className="dp-sec"><h2>Rated in debt distress</h2><p className="dp-p">{DISTRESS.length} more countries. The rating is for those already having trouble paying, shown by arrears or a restructuring.</p><List items={DISTRESS} /></section>
+        <section className="dp-sec"><h2>Rated at high risk</h2><p className="dp-p">{HIGH.length} more countries, whose debts pass the framework's warning levels in the IMF and World Bank's main forecast.</p><List items={HIGH} /></section>
         <section className="dp-sec">
           <h2>About the ratings</h2>
           <p className="dp-p">They are the <a href={DSA_URL}>joint World Bank and IMF ratings</a> of the risk of external debt distress, copied as published on {new Date(FETCHED).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}. Ledge Desk doesn't rate countries. Some ratings are old: the date beside each one is when its report came out.</p>

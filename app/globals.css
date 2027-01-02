@@ -2377,3 +2377,4 @@ body:has(.mini) .wrap{padding-bottom:96px}
 .ct-label{margin:0 0 10px;font-family:var(--read);font-style:italic;color:var(--accent)}.ct-disc{padding:14px 0;border-block:1px solid var(--line);font-family:var(--read);font-size:15.5px;line-height:1.55}
 .np-due div:first-child b{left:0;right:auto}
 @media(max-width:620px){.tk-wide{display:none}.tk-slim{display:inline}.tk-feat{grid-template-columns:1fr}.wt.is-wide li{grid-template-columns:1fr !important;gap:3px}.wt.is-wide span:last-child{text-align:left}.wt span{grid-row:auto !important;grid-column:auto !important}}
+.wt span a{font-family:var(--read) !important;font-size:15.5px !important;text-decoration:underline !important}
