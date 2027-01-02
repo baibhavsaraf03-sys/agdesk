@@ -39,7 +39,7 @@ function CaseRow({ c }) {
   const [d, , t] = lastOf(c.iso), owes = saved(DATA, c.iso)?.rows.at(-1).total;
   return (
     <li className="tk-case">
-      <div className="tk-who"><h3><Link href={href(c.iso)}>{c.name}</Link></h3><p>{owes ? `${bn(owes)} owed abroad` : "$237.5bn, by its own count"}</p></div>
+      <div className="tk-who"><h3><Link href={href(c.iso)}>{c.name}</Link></h3><p>{owes ? `${bn(owes)} owed abroad, end of ${DATA.latest}` : "$237.5bn by its own count, Nov 2026"}</p></div>
       <Steps iso={c.iso} />
       <div className="tk-last"><p><time>{when(d)}</time>{t}.</p>{EVENTS[c.iso].waiting && <p className="tk-wait"><i>Waiting on</i> {EVENTS[c.iso].waiting[0].toLowerCase() + EVENTS[c.iso].waiting.slice(1)}.</p>}</div>
     </li>
@@ -49,7 +49,7 @@ function CaseRow({ c }) {
 const Top = () => (
   <header className="tk-top">
     <Link href="/" className="tk-mark">Ledge Desk</Link>
-    <nav aria-label="Sections"><Link href="/watch"><span className="tk-wide">Distress watch</span><span className="tk-slim">Watch</span></Link><Link href="/debt">Countries</Link><Link href="/debt/nepal">Nepal</Link><Link href="/about">About</Link><Link href="/desk">Markets</Link></nav>
+    <nav aria-label="Sections"><Link href="/watch"><span className="tk-wide">Distress </span><span className="tk-w">watch</span></Link><Link href="/debt">Countries</Link><Link href="/debt/nepal">Nepal</Link><Link href="/method">Method</Link><Link href="/about">About</Link></nav>
   </header>
 );
 
@@ -136,7 +136,7 @@ export default function Tracker({ v = "a" }) {
         <section className="tk-sec">
           <h2>Open cases</h2>
           <ol className="tk-cases">{byNews.map((c) => <CaseRow key={c.iso} c={c} />)}</ol>
-          <p className="tk-note">Finished: {DONE.map((c, i) => <span key={c.iso}>{i ? " and " : ""}<Link href={href(c.iso)}>{c.name}</Link></span>)}. Every case checked against its sources on {CHECKED}.</p>
+          <p className="tk-note">Finished: {DONE.map((c, i) => <span key={c.iso}>{i ? " and " : ""}<Link href={href(c.iso)}>{c.name}</Link></span>)}. Amounts are in US dollars, from the <a href="https://www.worldbank.org/en/programs/debt-statistics/ids">World Bank's International Debt Statistics</a>. Every case checked against its sources on {CHECKED}; the sources are on each country's page.</p>
         </section>
 
         {v !== "c" && <section className="tk-sec tk-long"><h2>How long it takes to settle</h2><Wait /></section>}
@@ -173,7 +173,7 @@ export default function Tracker({ v = "a" }) {
           <p className="tk-p">Ledge Desk is a free research site by Baibhav Saraf, a postgraduate at the University of St Andrews who writes on sovereign debt. Figures come from the World Bank and national debt offices. Each case links to its sources, and nothing here is sponsored. <Link href="/method">How it is made</Link></p>
         </section>
       </main>
-      <footer className="tk-foot"><p>Research and public data. Not investment, legal or financial advice.</p><p><Link href="/watch">Distress watch</Link><Link href="/debt">Countries</Link><Link href="/articles">Articles</Link><Link href="/glossary">Glossary</Link><Link href="/learn">Lessons</Link><Link href="/desk">Markets</Link><Link href="/privacy">Privacy</Link></p></footer>
+      <footer className="tk-foot"><p>Research and public data. Not investment, legal or financial advice.</p><p><Link href="/watch">Distress watch</Link><Link href="/debt">Countries</Link><Link href="/method">How it is made</Link><Link href="/about">About</Link><Link href="/privacy">Privacy</Link></p><p className="tk-other">Separate from the debt research: <Link href="/info">Markets, lessons and glossary</Link></p></footer>
     </div>
   );
 }

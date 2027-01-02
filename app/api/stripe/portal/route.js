@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { serverClient } from "@/lib/supabase-server";
@@ -35,7 +36,7 @@ export async function POST() {
     return NextResponse.json({ error: "No subscription found." }, { status: 404 });
   }
 
-  const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://ledgedesk.com";
+  const origin = SITE_URL;
 
   try {
     const session = await stripe.billingPortal.sessions.create({

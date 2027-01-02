@@ -39,7 +39,7 @@ export default function Accessibility() {
         <h2>Known limits</h2>
         <ul className="doc-rules">
           <li><strong>Live quote tables and charts</strong> are TradingView&apos;s free widgets, embedded from TradingView. We cannot change how they work with screen readers. The figures that matter most are also given as text on the same screen or in the written reads.</li>
-          <li><strong>The dials on Home and the Doomsday charts</strong> are drawings; their values are written beside them, but the drawings themselves carry no extra detail for a screen reader.</li>
+          <li><strong>The dials in Markets</strong> are drawings; their values are written beside them, but the drawings themselves carry no extra detail for a screen reader.</li>
           <li><strong>The desk is one long page</strong> that changes screen without loading a new page, so some screen readers may not announce the change of screen.</li>
         </ul>
         <p className="doc-p">

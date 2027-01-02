@@ -16,8 +16,7 @@ name: Alerts
 # on the Alerts screen, just not pushed to devices.
 
 on:
-  schedule:
-    - cron: "2-59/5 * * * *"
+  # Retired 2 Jan 2027 with the Alerts screen. The database scheduler still calls this; it now ends at once.
   workflow_dispatch:
     inputs:
       probe:
@@ -32,6 +31,7 @@ concurrency:
 
 jobs:
   check:
+    if: inputs.probe
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:

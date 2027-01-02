@@ -28,8 +28,7 @@ export default function About() {
         </p>
         <p>
           The <Link href="/desk">Markets</Link> section is the site's older half: official rates, charts, world news, an
-          economic calendar and lessons for people starting out. <Link href="/desk#DOOM">Doomsday</Link> there is an opinion
-          piece about the AI boom, set against the best case that it is wrong.
+          economic calendar and lessons for people starting out. It is kept separate from the debt research.
         </p>
         <h2>How it is made</h2>
         <p>

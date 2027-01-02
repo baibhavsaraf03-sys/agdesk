@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { NextResponse } from "next/server";
 import { serverClient } from "@/lib/supabase-server";
 import { authorizationUrl, configured, seal } from "@/lib/broker.mjs";
@@ -10,7 +11,7 @@ export const runtime = "nodejs";
  * encrypted, http-only cookie that only /api/broker/* can see.
  */
 export async function GET(req) {
-  const origin = process.env.NEXT_PUBLIC_SITE_URL || new URL(req.url).origin;
+  const origin = process.env.NEXT_PUBLIC_SITE_URL ? SITE_URL : new URL(req.url).origin;
   const back = (code) => NextResponse.redirect(`${origin}/desk?broker=${code}#POS`, { status: 303 });
 
   if (!configured()) return back("off");

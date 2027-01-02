@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
@@ -34,7 +35,7 @@ function errorCode(text, code) {
 
 export async function GET(req) {
   const url = new URL(req.url);
-  const origin = process.env.NEXT_PUBLIC_SITE_URL || url.origin;
+  const origin = process.env.NEXT_PUBLIC_SITE_URL ? SITE_URL : url.origin;
 
   // Google or Supabase can report a failure instead of sending a code.
   const upstream = url.searchParams.get("error_description") || url.searchParams.get("error");

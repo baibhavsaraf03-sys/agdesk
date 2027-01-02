@@ -16,11 +16,15 @@ jobs:
       - name: Which address is checked
         run: echo "Checking $SITE"
 
-      - name: Tracker pages
+      - uses: actions/checkout@v5
+
+      - name: Every page and every link (scripts/site-crawl.mjs)
         run: |
-          for u in / /desk /watch /debt /debt/nepal /debt/nepal/data /debt/zambia /debt/venezuela /method /about /articles /articles/submit /sitemap.xml /og.jpg /contributors; do
-            echo "$u $(curl -s -o /tmp/p -w '%{http_code}' --max-time 30 "$SITE$u") $(grep -aoE '<h1[^>]*>.{0,90}' /tmp/p | head -1 | sed 's/<[^>]*>/ /g')"; done
-          echo "(contributors should be 404 until it is switched on)"
+          node scripts/site-crawl.mjs "$SITE" --out
+          echo "The old address: $(curl -sS -o /dev/null -w '%{http_code} to %{redirect_url}' https://agdesk.vercel.app/debt/nepal)"
+
+      - name: Links in the case records on this branch
+        run: node scripts/check-sources.mjs
 
       - name: Analyst writers switched on in Vercel
         run: curl -sS --max-time 20 "$SITE/api/agent" ; echo

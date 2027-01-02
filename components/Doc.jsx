@@ -15,11 +15,11 @@ export function DocShell({ children, crumbs = [] }) {
       <header className="doc-top">
         <Link href="/" className="doc-mark">Ledge Desk</Link>
         <nav className="doc-nav" aria-label="Sections">
-          <Link href="/watch"><span className="tk-wide">Distress watch</span><span className="tk-slim">Watch</span></Link>
+          <Link href="/watch"><span className="tk-wide">Distress </span><span className="tk-w">watch</span></Link>
           <Link href="/debt">Countries</Link>
           <Link href="/debt/nepal">Nepal</Link>
+          <Link href="/method">Method</Link>
           <Link href="/about">About</Link>
-          <Link href="/desk">Markets</Link>
         </nav>
       </header>
       <main className="doc-main">
@@ -37,8 +37,9 @@ export function DocShell({ children, crumbs = [] }) {
           ? <p>Educational material, not investment advice. Futures and options are leveraged: losses can exceed the amount deposited, and regulators consistently find that most individual traders lose money.</p>
           : <p>Research and public data. Not investment, legal or financial advice.</p>}
         <p>
-          <Link href="/about">About</Link> · <Link href="/method">How it is made</Link> · <Link href="/info">Everything on Ledge Desk</Link> · <Link href="/learn">Lessons</Link> · <Link href="/glossary">Glossary</Link> · <Link href="/articles">Articles</Link> · <Link href="/debt">Who owes whom</Link> · <Link href="/desk#TERMS">Terms</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/accessibility">Accessibility</Link>
+          <Link href="/debt">Who owes whom</Link> · <Link href="/watch">Distress watch</Link> · <Link href="/method">How it is made</Link> · <Link href="/about">About</Link> · <Link href="/privacy">Privacy</Link> · <Link href="/accessibility">Accessibility</Link>
         </p>
+        <p>Separate from the debt research: <Link href="/info">Markets, lessons and glossary</Link></p>
       </footer>
     </div>
   );

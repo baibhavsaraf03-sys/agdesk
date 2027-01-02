@@ -1,3 +1,4 @@
+import { SITE_URL } from "@/lib/site-url";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { serverClient } from "@/lib/supabase-server";
@@ -13,7 +14,7 @@ export const runtime = "nodejs";
  */
 export async function GET(req) {
   const url = new URL(req.url);
-  const origin = process.env.NEXT_PUBLIC_SITE_URL || url.origin;
+  const origin = process.env.NEXT_PUBLIC_SITE_URL ? SITE_URL : url.origin;
   const store = await cookies();
   const saved = unseal(store.get("ld_broker")?.value);
 

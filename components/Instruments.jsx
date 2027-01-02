@@ -232,14 +232,14 @@ export function Instruments({ pulse, failed, reads, onAsk, onShare, onCal, sessi
             sub="warning lights"
             label="AI exposure"
             danger={0.75}
-            aria={lights ? `AI bubble: ${lights.on} of ${lights.of} warning lights on` : "AI bubble lights: waiting for the first Doomsday read"}
+            aria={lights ? `AI bubble: ${lights.on} of ${lights.of} warning lights on` : "AI bubble lights: waiting for the first read"}
           />
         </div>
         <p className="inst-note">
           The mood is read off the US Treasury&apos;s daily Financial Stress Index, where 0 is average, in fixed bands (under −2 calm, to −0.5 steady,
           to 0.5 uneasy, to 2 nervous, to 6 fearful, above that alarmed){pulse?.mood ? `. The latest is for ${fmtDay(pulse.mood.at)}; it is published two working days late` : ""}.
           Yields: US Treasury. Exchange rates: European Central Bank. Both are daily figures.
-          AI exposure counts the Doomsday tabs whose latest evidence supports the bubble case.
+          AI exposure counts how many of the site's checks on AI shares currently point to a bubble.
         </p>
       </section>
 

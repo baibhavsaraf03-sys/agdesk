@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { DocShell } from "@/components/Doc";
+import Byline from "@/components/Byline";
 import { STAGES } from "@/lib/sovereign";
 import { TRACKED, DISTRESS, HIGH, OVERALL_ONLY, WATCH, WORDS, FETCHED, DSA_URL, rated } from "@/lib/watch.mjs";
 
@@ -14,10 +15,11 @@ export default function Watch() {
       <DocShell crumbs={[{ t: "Distress watch" }]}>
         <h1>Distress watch</h1>
         <p className="dp-intro">{WATCH.length} countries are restructuring their debts, have just finished, or are rated by the IMF and World Bank as in debt distress or close to it.</p>
+        <Byline data={FETCHED} />
         <section className="dp-sec">
           <h2>Restructurings followed here</h2>
           <ul className="dp-cases wt is-wide">{TRACKED.map((c) => <li key={c.iso}><Name c={c} /><span>{STAGES[c.kase.stage]}</span><span><Rated c={c} /></span></li>)}</ul>
-          <p className="dp-note">The joint rating covers low-income countries only. Lebanon, Sri Lanka, Suriname, Ukraine and Venezuela are outside it.</p>
+          <p className="dp-note">The joint rating covers low-income countries only. Lebanon, Sri Lanka, Suriname, Ukraine and Venezuela are outside it. <Link href="/debt#labels">What the other labels mean</Link></p>
         </section>
         <section className="dp-sec"><h2>Rated in debt distress</h2><p className="dp-p">{DISTRESS.length} more countries. The rating is for those already having trouble paying, shown by arrears or a restructuring.</p><List items={DISTRESS} /></section>
         <section className="dp-sec"><h2>Rated at high risk</h2><p className="dp-p">{HIGH.length} more countries, whose debts pass the framework's warning levels in the IMF and World Bank's main forecast.</p><List items={HIGH} /></section>

@@ -195,7 +195,7 @@ export default function FrontPage({ pulse, date, onEnter, onStory, signIn, insta
 
       <footer className="fp-foot">
         <p>Headlines and news pictures belong to their publishers and link to them; they are shown here in muted tones. Archive photographs are in the public domain. Source labels say who runs an outlet and where; they are not political ratings. Story summaries and the hourly market notes are drafted by AI and marked as such; lessons and reference pages are fixed and checked.</p>
-        <p><a href="/about">About</a> · <a href="/info">What is on the desk</a> · <a href="/privacy">Privacy</a> · For learning, not investment advice</p>
+        <p><a href="/about">About</a> · <a href="/info">Everything in Markets</a> · <a href="/privacy">Privacy</a> · For learning, not investment advice</p>
       </footer>
     </div>
   );

@@ -1,8 +1,9 @@
 import "./globals.css";
+import { SITE_URL } from "@/lib/site-url";
 
 export const metadata = {
   // Makes the canonical and social-card addresses on the reading pages absolute.
-  metadataBase: new URL((process.env.NEXT_PUBLIC_SITE_URL || "https://ledgedesk.com").replace(/\/+$/, "")),
+  metadataBase: new URL(SITE_URL),
   title: "Ledge Desk: a sovereign debt restructuring tracker",
   description:
     "Countries that can't pay their debts: who they owe, what has been agreed, and who is still holding out. Free, with sources for every case.",

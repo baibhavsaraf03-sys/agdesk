@@ -1632,6 +1632,8 @@ export default function Terminal() {
         </button>
       </header>
 
+      <p className="mk-note">Markets is the older half of Ledge Desk, kept separate from the debt research. <a href="/">Back to the debt tracker</a></p>
+
       {cmdOpen && (
         <div className="cmdwrap">
           <div className="cmdbar">
@@ -2005,7 +2007,7 @@ export default function Terminal() {
 
           {screen === "CAL" && (
             <Panel code="CAL" title="Economic calendar" meta="TYPE CAL USD, CAL GBP, CAL JPY">
-              <CalendarScreen ask={ask} request={calReq} onRemind={(e) => openAlert("release", { scope: "series", series: [e.key], lead: 15 })} />
+              <CalendarScreen ask={ask} request={calReq} />
             </Panel>
           )}
 
@@ -3500,7 +3502,7 @@ export default function Terminal() {
             <details className="foot-info">
               <summary>Site info</summary>
               <nav className="foot-links" aria-label="Site information">
-                <a href="/info">Everything on Ledge Desk</a>
+                <a href="/info">Everything in Markets</a>
                 <a href="/privacy">Privacy</a>
                 <a href="/about">About</a>
                 <a href="/accessibility">Accessibility</a>

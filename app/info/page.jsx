@@ -5,20 +5,20 @@ import { SITE_NAME } from "@/lib/pages";
 import { ACROSS, FEATURE_AREAS, HOW, PAGES } from "@/lib/features";
 
 export const metadata = {
-  title: `Everything on ${SITE_NAME}`,
+  title: `Markets, lessons and glossary | ${SITE_NAME}`,
   description:
-    "Every screen and feature on Ledge Desk: live markets, charts, calendar, currencies, sovereign debt, insider buying, alerts, a watchlist, read-only broker linking, lessons and more.",
+    "The Markets half of Ledge Desk: official rates, charts, a calendar, currencies, world news, lessons and a glossary.",
   alternates: { canonical: "/info" }
 };
 
 export default function Info() {
   return (
-    <DocShell crumbs={[{ t: "Everything on Ledge Desk" }]}>
+    <DocShell crumbs={[{ t: "Markets" }]}>
       <article className="doc-article">
-        <h1>Everything on Ledge Desk</h1>
+        <h1>Markets, lessons and glossary</h1>
         <p className="doc-lede">
-          A free market desk for beginners and traders alike. This is every screen and what you can do on it. Each
-          name opens the screen; the short code beside it also works in the command bar.
+          The older half of the site, kept separate from the <Link href="/">debt tracker</Link>. It is for learning how markets work. Each
+          name opens a screen; the short code beside it also works in the command bar.
         </p>
       </article>
 

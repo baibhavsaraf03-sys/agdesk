@@ -6,6 +6,7 @@ import { debtCountries, describe, bn, lenderName, question, saved } from "@/lib/
 import { CASES, CHECKED } from "@/lib/sovereign";
 import { RATINGS, WORDS, DSA_URL, rated } from "@/lib/watch.mjs";
 import CaseFile from "@/components/CaseFile";
+import Byline from "@/components/Byline";
 
 // Every page is built with the site from the saved World Bank figures.
 export const dynamicParams = false;
@@ -37,7 +38,7 @@ export default async function Page({ params }) {
     <div className="dp">
       <DocShell crumbs={[{ t: "Who owes whom", href: "/debt" }, { t: c.name }]}>
           <header className="dp-col">
-            <div className="dp-colt"><h1>{title}</h1><p>{lede}</p></div>
+            <div className="dp-colt"><h1>{title}</h1><p>{lede}</p><Byline cases={!!kase} /></div>
             <div className="dp-stack" role="img" aria-label={mix.map((x) => `${x.t} ${bn(x.v)}`).join(", ")}>
               {mix.map((x) => (
                 <div key={x.k} className={`k-${x.k}`} style={{ flexGrow: Math.max(x.share, 0.055) }}><b>{x.t}</b><span>{bn(x.v)}</span></div>
@@ -51,6 +52,8 @@ export default async function Page({ params }) {
           {last.service != null && <div><dt>Export earnings spent on repayments</dt><dd>{Math.round(last.service)}%</dd></div>}
           <div><dt>Owed to the IMF</dt><dd>{last.imf ? bn(last.imf) : "Nothing"}</dd></div>
         </dl>
+
+        <p className="dp-note">US dollars, end of {last.year}, from the <a href="https://www.worldbank.org/en/programs/debt-statistics/ids">World Bank's International Debt Statistics</a>. Counts the debts of the government, companies and banks.</p>
 
         {kase && <CaseFile kase={kase} />}
         {RATINGS[c.iso] && (
@@ -67,7 +70,7 @@ export default async function Page({ params }) {
             <ol className="dp-lend">
               {d.lenders.map((l) => <li key={l.id}><span>{lenderName(l.name)}</span><em>{bn(l.value)}</em></li>)}
             </ol>
-            <p className="dp-note">Debt owed or guaranteed by the government. IMF loans are counted separately.</p>
+            <p className="dp-note">US dollars, end of {last.year}. Debt owed or guaranteed by the government. IMF loans are counted separately.</p>
           </section>
         )}
 
@@ -77,8 +80,12 @@ export default async function Page({ params }) {
           <div className="dp-years" role="img" aria-label={d.rows.map((r) => `${r.year}: ${bn(r.total)}`).join(", ")}>
             {d.rows.map((r, i) => <div key={r.year}><p><i style={{ height: `${(100 * r.total) / maxY}%` }} className={r === last ? "on" : ""}>{(r === last || i === 0) && <b>{bn(r.total)}</b>}</i></p><span>{i % 2 === (d.rows.length - 1) % 2 ? r.year : ""}</span></div>)}
           </div>
+            <details className="dp-more"><summary>Every year as a table</summary>
+              <div className="np-scroll"><table className="np-t np-all"><thead><tr><th>End of</th><th>Owed abroad</th><th>Share of national income</th></tr></thead>
+              <tbody>{[...d.rows].reverse().map((y) => <tr key={y.year}><th scope="row">{y.year}</th><td>{bn(y.total)}</td><td>{y.gni == null ? "not given" : `${Math.round(y.gni)}%`}</td></tr>)}</tbody></table></div>
+              <p className="dp-note">US dollars. World Bank, International Debt Statistics.</p>
+            </details>
         </section>
-
 
         <section className="dp-sec">
           <h2>Other countries</h2>
