@@ -1,0 +1,20 @@
+name: Theo bench
+on: { push: { branches: [theo-bench] } }
+jobs:
+  b:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: "22" }
+      - run: |
+          nproc; lscpu | grep "Model name"; free -g | head -2; pip install -q numpy
+          mkdir -p /tmp/rec && cd /tmp/rec && npm init -y >/dev/null
+          npm i --no-audit --no-fund playwright @fontsource/luckiest-guy @fontsource/nunito @fontsource/cormorant-garamond @fontsource/permanent-marker @fontsource/poppins @fontsource/libre-caslon-display @fontsource/libre-caslon-text three@0.187.0 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null 2>&1
+      - env: { PW: /tmp/rec/node_modules/playwright/index.mjs, FONTS: /tmp/rec/node_modules/@fontsource, VOICE: none }
+        run: |
+          export FRAMES=$(seq -s, 100 9 350)
+          t(){ s=$(date +%s); env "$@" timeout 420 node scripts/cartoon/render.mjs scripts/cartoon/bench.json /tmp/o | tail -1; echo "RESULT $* $(( $(date +%s) - s ))s for $(ls /tmp/o/frames | wc -l) frames"; }
+          t WORKERS=1; t WORKERS=2; t WORKERS=3; t WORKERS=4; t WORKERS=1 CARTOON_LOOK=film
