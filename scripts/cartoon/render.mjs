@@ -127,7 +127,7 @@ if (TD) {
   url = `http://127.0.0.1:${server.address().port}/episode.html`;
 }
 // Frames are a function of the clock, so several browsers can share them out (2 Jan 2027: the painted look took over an hour with one).
-const WORKERS = Math.max(1, Number(process.env.WORKERS) || (TD ? Math.min(4, os.cpus().length) : 1));
+const WORKERS = Math.max(1, Number(process.env.WORKERS) || (TD ? Math.min(2, os.cpus().length) : 1));
 const T0 = Date.now();
 async function draw(worker) {
 const b = await chromium.launch({ args: ["--allow-file-access-from-files", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"], ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}) });

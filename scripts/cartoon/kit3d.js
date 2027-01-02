@@ -645,7 +645,7 @@ function useSet(name) {
   if (name === activeSet) return; activeSet = name;
   const S = SETS[name] || SETS.room, w = name === "wedding";
   ROOM.visible = name === "room" || !SETS[name]; WEDDING.visible = w; PALACE.visible = name === "palace"; CITY.visible = !!S.city;
-  GUESTS.forEach((p) => (p.visible = name === "palace"));
+  GUESTS.forEach((p) => (p.visible = name === "palace" && Math.hypot(p.position.x, p.position.z - 0.6) > 3.4));   // nobody stands between Theo and Maya
   Object.entries(PLACES).forEach(([k, g]) => (g.visible = k === name));
   scene.background = new THREE.Color(S.bg); scene.fog.color.set(S.bg);
   hemi.color.set(S.hemi[0]); hemi.groundColor.set(S.hemi[1]); hemi.intensity = S.hemi[2];
