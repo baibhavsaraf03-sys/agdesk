@@ -17,4 +17,4 @@ jobs:
         run: |
           export FRAMES=$(seq -s, 100 9 350)
           t(){ s=$(date +%s); env "$@" timeout 420 node scripts/cartoon/render.mjs scripts/cartoon/bench.json /tmp/o | tail -1; echo "RESULT $* $(( $(date +%s) - s ))s for $(ls /tmp/o/frames | wc -l) frames"; }
-          t WORKERS=1; t WORKERS=2; t WORKERS=3; t WORKERS=4; t WORKERS=1 CARTOON_LOOK=film
+          t WORKERS=1; t WORKERS=2; t WORKERS=4
