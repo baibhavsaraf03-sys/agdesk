@@ -1,0 +1,207 @@
+{
+  "series": "Fix Theo",
+  "format": "coach",
+  "style": "film",
+  "season": 3,
+  "day": 14,
+  "of": 163,
+  "score": 97,
+  "cur": "$",
+  "food": "Takeout",
+  "writer": "ai",
+  "mood": "dusk",
+  "arc": "JAIPUR",
+  "part": 10,
+  "cover": null,
+  "set": "wedding",
+  "facts": [
+    "For the four days of events they need to get across the city.",
+    "Theo hires the hotel car: $35 a day, $140 in all.",
+    "App auto-rickshaws would have been about $36.",
+    "Savings could not cover all of it, so $140 went on the credit card at 24.9%."
+  ],
+  "beats": [
+    {
+      "who": "narr",
+      "loud": false,
+      "scene": "room",
+      "say": "I checked my balance twice that night. Once for the cost. And once for the silence that followed.",
+      "cap": "",
+      "face": "neutral",
+      "pose": "shrug",
+      "place": "palace",
+      "hl": [
+        "twice",
+        "once"
+      ]
+    },
+    {
+      "who": "narr",
+      "loud": false,
+      "scene": "room",
+      "say": "For the four days of events they need to get across the city through the pink gates of Jaipur.",
+      "cap": "",
+      "face": "neutral",
+      "pose": "idle",
+      "place": "palace",
+      "hl": []
+    },
+    {
+      "who": "narr",
+      "loud": false,
+      "scene": "room",
+      "say": "The gold wedding invitation sat on the desk like a small, heavy sun.",
+      "cap": "",
+      "face": "neutral",
+      "pose": "idle",
+      "place": "palace",
+      "hl": []
+    },
+    {
+      "who": "narr",
+      "loud": false,
+      "scene": "room",
+      "say": "App auto-rickshaws would have been about $36, but my nerves were already frayed.",
+      "cap": "",
+      "face": "neutral",
+      "pose": "point",
+      "place": "palace",
+      "hl": []
+    },
+    {
+      "who": "narr",
+      "loud": false,
+      "scene": "room",
+      "say": "So I hired the hotel car: $35 a day, $140 in all.",
+      "cap": "",
+      "face": "neutral",
+      "pose": "shrug",
+      "place": "palace",
+      "hl": []
+    },
+    {
+      "who": "narr",
+      "loud": false,
+      "scene": "couple",
+      "say": "Savings could not cover all of it, so $140 went on the credit card at 24.9%.",
+      "cap": "",
+      "face": "neutral",
+      "pose": "shrug",
+      "mface": "neutral",
+      "mpose": "idle",
+      "place": "palace",
+      "hl": []
+    },
+    {
+      "who": "maya",
+      "loud": false,
+      "scene": "couple",
+      "say": "You look terrified, mate. Just breathe.",
+      "cap": "",
+      "face": "neutral",
+      "pose": "wave",
+      "mface": "neutral",
+      "mpose": "idle",
+      "place": "wedding",
+      "hl": []
+    },
+    {
+      "who": "theo",
+      "loud": false,
+      "scene": "couple",
+      "say": "I practiced for weeks and now my mind is completely blank.",
+      "cap": "",
+      "face": "neutral",
+      "pose": "point",
+      "mface": "neutral",
+      "mpose": "idle",
+      "place": "wedding",
+      "hl": []
+    },
+    {
+      "who": "narr",
+      "loud": false,
+      "scene": "couple",
+      "say": "Sangeet night arrived in a marquee the size of a stadium with 300 drones in the sky.",
+      "cap": "",
+      "face": "neutral",
+      "pose": "idle",
+      "mface": "neutral",
+      "mpose": "idle",
+      "place": "wedding",
+      "hl": []
+    },
+    {
+      "who": "narr",
+      "loud": false,
+      "scene": "couple",
+      "say": "The cousins' dance started and I missed the first step completely.",
+      "cap": "",
+      "face": "neutral",
+      "pose": "shrug",
+      "mface": "neutral",
+      "mpose": "idle",
+      "place": "wedding",
+      "hl": [
+        "first"
+      ]
+    },
+    {
+      "who": "narr",
+      "loud": false,
+      "scene": "couple",
+      "say": "Then I found the beat and nailed the rest while the aunties cheered from the front.",
+      "cap": "",
+      "face": "neutral",
+      "pose": "wave",
+      "mface": "neutral",
+      "mpose": "idle",
+      "place": "wedding",
+      "hl": []
+    },
+    {
+      "who": "narr",
+      "loud": false,
+      "scene": "room",
+      "say": "Theo holds the gold wedding invitation in his hand as the music echoes across the lake.",
+      "cap": "",
+      "face": "neutral",
+      "pose": "idle",
+      "place": "palace",
+      "silent": true,
+      "hold": 4,
+      "hl": []
+    },
+    {
+      "who": "narr",
+      "loud": false,
+      "scene": "room",
+      "say": "I paid $140 for the hotel car because I refused to let distance ruin a single second.",
+      "cap": "",
+      "face": "neutral",
+      "pose": "shrug",
+      "place": "palace",
+      "hl": []
+    },
+    {
+      "who": "narr",
+      "loud": false,
+      "scene": "room",
+      "say": "Tomorrow is a free day before the wedding and the train tickets to Agra are already booked.",
+      "cap": "",
+      "face": "neutral",
+      "pose": "idle",
+      "place": "palace",
+      "hl": []
+    },
+    {
+      "who": "narr",
+      "scene": "part",
+      "say": "",
+      "silent": true,
+      "hold": 2.6,
+      "card": "PART 11",
+      "place": "palace"
+    }
+  ]
+}
