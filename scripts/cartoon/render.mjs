@@ -21,6 +21,8 @@ const FPS = 30, W = 1080, H = 1920;
 // 25 Nov: "3d" (blocky figures in a lit room, kit3d.js on three.js) is the default; "sketch" and "flat" remain.
 const STYLE = process.env.CARTOON_STYLE || "3d";
 const TD = STYLE === "3d";
+// 2 Jan 2027: "oil" paints the film style like the site's Rembrandt front page; "film" is the look before it.
+const OIL = TD && (process.env.CARTOON_LOOK || "oil") === "oil";
 const THREE_DIR = path.resolve(process.env.THREE || path.join(path.dirname(process.env.FONTS || "node_modules/@fontsource"), "three"));
 const FONTS = path.resolve(process.env.FONTS || "node_modules/@fontsource");
 const { chromium } = await import(process.env.PW || "playwright");
@@ -44,6 +46,9 @@ ${face("Cormorant", "cormorant-garamond/files/cormorant-garamond-latin-600-norma
 ${face("Permanent Marker", "permanent-marker/files/permanent-marker-latin-400-normal.woff2")}
 ${face("Poppins", "poppins/files/poppins-latin-600-normal.woff2", 600)}
 ${face("Poppins", "poppins/files/poppins-latin-800-normal.woff2", 800)}
+${face("Caslon Display", "libre-caslon-display/files/libre-caslon-display-latin-400-normal.woff2")}
+${face("Caslon Text", "libre-caslon-text/files/libre-caslon-text-latin-400-normal.woff2")}
+${face("Caslon Text", "libre-caslon-text/files/libre-caslon-text-latin-400-italic.woff2").replace("}", ";font-style:italic}")}
 html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;background:#000}
 #stage{position:absolute;inset:0;overflow:hidden}
 .cap{display:inline-block;font-family:'Luckiest Guy';font-size:118px;line-height:1.05;color:#fff;letter-spacing:2px;
@@ -82,6 +87,11 @@ ${TD ? "#gl{position:absolute;inset:0;width:1080px;height:1920px}" : ""}
 .film .cap.loud{color:#fff;font-size:104px}
 #ftitle{position:absolute;left:0;right:0;top:190px;text-align:center;font-family:'Cormorant';font-weight:600;font-size:96px;letter-spacing:18px;color:#fff;
   text-shadow:0 0 30px rgba(0,0,0,.8);opacity:0;z-index:40;pointer-events:none}
+.film.oil .cap{font-family:'Caslon Display';font-weight:400;font-size:124px;line-height:1.05;letter-spacing:0;color:#f3ead6;text-shadow:0 0 34px rgba(0,0,0,.95),0 3px 10px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.9)}
+.film.oil .cap .fig{color:#f2df9f}.film.oil .cap .emo{font-family:'Caslon Text';font-style:italic;font-size:.88em;color:#f2df9f}
+.film.oil .cap.loud{font-size:140px;color:#f3ead6}
+.film.oil .who{background:none;box-shadow:none;font-family:'Caslon Text';font-style:italic;font-size:44px;color:#cbbd9c;text-transform:capitalize;margin-bottom:14px;padding:0;text-shadow:0 2px 12px #000}
+.film.oil #ftitle{font-family:'Caslon Display';font-weight:400;font-size:128px;letter-spacing:0;color:#f3ead6;top:210px}
 /* Cover (4 Dec): kept inside the middle 3:4 so the profile grid crop shows all of it. */
 #cover{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;
   background:linear-gradient(180deg,rgba(0,0,0,.15) 0%,rgba(0,0,0,.62) 32%,rgba(0,0,0,.62) 70%,rgba(0,0,0,.15) 100%)}
@@ -90,10 +100,10 @@ ${TD ? "#gl{position:absolute;inset:0;width:1080px;height:1920px}" : ""}
 #cover .cv-big{font-family:'Luckiest Guy';font-size:250px;line-height:1;color:#fff;background:var(--cv);padding:40px 50px 10px;margin:0 40px;
   -webkit-text-stroke:14px #14131b;paint-order:stroke fill;box-shadow:0 16px 0 rgba(0,0,0,.35);border-radius:6px;white-space:nowrap}
 #cover .cv-small{display:inline-block;margin-top:30px;font-family:'Permanent Marker';font-size:68px;color:#1d1b18;background:#ffd23f;padding:8px 30px 0;box-shadow:0 8px 0 rgba(0,0,0,.3);max-width:900px}
-</style>${TD ? `<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>` : ""}</head><body class="${STYLE === "sketch" || TD ? "sketch" : ""} ${TD ? "td" : ""} ${ep.style === "narr" || ep.style === "film" ? "narr" : ""} ${ep.style === "film" ? "film" : ""}">${TD ? `<canvas id="gl" width="1080" height="1920"></canvas>` : ""}<div id="stage"></div><div id="paper"></div>
+</style>${TD ? `<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>` : ""}</head><body class="${STYLE === "sketch" || TD ? "sketch" : ""} ${TD ? "td" : ""} ${ep.style === "narr" || ep.style === "film" ? "narr" : ""} ${ep.style === "film" ? "film" : ""} ${ep.style === "film" && OIL ? "oil" : ""}">${TD ? `<canvas id="gl" width="1080" height="1920"></canvas>` : ""}<div id="stage"></div><div id="paper"></div>
 <svg width="0" height="0" style="position:absolute">${[0, 1, 2].map((k) => `<filter id="boil${k}" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="turbulence" baseFrequency="0.018" numOctaves="2" seed="${k * 11 + 3}" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="7" xChannelSelector="R" yChannelSelector="G"/></filter>`).join("")}</svg>
 <script>${fs.readFileSync(path.join(here, "kit.js"), "utf8")}</script>
-<script>setup(${JSON.stringify(ep)}, ${JSON.stringify(tl)});</script>${TD ? `<script type="module" src="/kit3d.js"></script>` : ""}</body></html>`;
+<script>window.LOOK_OIL = ${ep.style === "film" && OIL};</script><script>setup(${JSON.stringify(ep)}, ${JSON.stringify(tl)});</script>${TD ? `<script type="module" src="/kit3d.js"></script>` : ""}</body></html>`;
 const page = path.join(OUT, "episode.html");
 fs.writeFileSync(page, html);
 

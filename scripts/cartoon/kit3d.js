@@ -14,6 +14,9 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 // Film style (29 Dec): set by kit.js before this module runs.
 const FILM = window.EPISODE?.style === "film";
+// Oil look (2 Jan 2027, owner: "have the Instagram videos reflect this type of vibe", meaning the site's Rembrandt
+// front page): one warm light from the side, near-black brown shadow, brush strokes and canvas. CARTOON_LOOK=film turns it off.
+const OIL = FILM && window.LOOK_OIL === true;
 
 const W = 1080, H = 1920;
 const canvas = document.getElementById("gl");
@@ -502,6 +505,12 @@ const LOOK = {
   dev: { skin: "#8a5a3c", top: "#ee7a2f", topD: "#c45f1c", leg: "#6c7080", shoe: "#24242c", hair: "#141217" },
   maya: { skin: "#e2b08a", top: "#e0a526", topD: "#b98318", leg: "#2b2a33", shoe: "#f4f1ea", hair: "#3b2418" }
 };
+if (OIL) {
+  LOOK.theo.hair = "#17120f"; LOOK.maya.hair = "#21140d";
+  Object.assign(LOOK.theo, { top: "#59632f", topD: "#434b22", leg: "#2f3a4d", shoe: "#cdbf9f" });
+  Object.assign(LOOK.dev, { top: "#9a4a24", topD: "#74351a", leg: "#4a4640" });
+  Object.assign(LOOK.maya, { top: "#b58428", topD: "#8a631c", shoe: "#cdbf9f" });
+}
 // Faces painted on the head, one texture per expression, plus a talking (open-mouth) version.
 function faceTex(face, talk, who) {
   if (FILM) return filmFace(face, talk, who);
@@ -544,7 +553,7 @@ function filmFace(face, talk, who) {
     const eye = (cx, side) => {
       const ry = face === "shock" ? 34 : face === "sad" ? 26 : 30, rx = face === "shock" ? 22 : 20, cy = 116;
       if (closed) { x.strokeStyle = "#16151c"; x.lineWidth = 8; x.beginPath(); x.arc(cx, cy + 6, 20, Math.PI * 1.1, Math.PI * 1.9); x.stroke(); return; }
-      x.fillStyle = "#fff"; x.beginPath(); x.ellipse(cx, cy, rx + 4, ry + 4, 0, 0, 7); x.fill();
+      x.fillStyle = OIL ? "#eadcbc" : "#fff"; x.beginPath(); x.ellipse(cx, cy, rx + 4, ry + 4, 0, 0, 7); x.fill();
       const g = x.createLinearGradient(0, cy - ry, 0, cy + ry); g.addColorStop(0, "#16151c"); g.addColorStop(0.45, iris); g.addColorStop(1, "#c88a52");
       x.fillStyle = g; x.beginPath(); x.ellipse(cx + (face === "smug" ? 4 : 0), cy + (face === "sad" ? 4 : 2), rx * 0.82, ry * 0.9, 0, 0, 7); x.fill();
       x.fillStyle = "#0c0b10"; x.beginPath(); x.ellipse(cx + (face === "smug" ? 4 : 0), cy + 2, rx * 0.36, ry * 0.42, 0, 0, 7); x.fill();
@@ -588,7 +597,7 @@ function makePerson(who) {
   // Torso
   const torso = box(1.12, 1.25, 0.6, m.top, 0.1); torso.position.y = 2.18; body.add(torso);
   if (who === "theo") { const pocket = box(0.7, 0.32, 0.05, m.topD, 0.04); pocket.position.set(0, 1.86, 0.31); body.add(pocket); const hood = box(0.9, 0.3, 0.35, m.topD, 0.12); hood.position.set(0, 2.82, -0.26); body.add(hood);
-    [-0.14, 0.14].forEach((x) => { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 6), mat("#f4f1ea")); s.position.set(x, 2.55, 0.32); body.add(s); }); }
+    [-0.14, 0.14].forEach((x) => { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.4, 6), mat(OIL ? "#8a7d5a" : "#f4f1ea")); s.position.set(x, 2.55, 0.32); body.add(s); }); }
   if (who === "dev") { const n = tex(128, 128, (x) => { x.fillStyle = "#fff"; x.font = "bold 84px Luckiest Guy, Impact, sans-serif"; x.textAlign = "center"; x.fillText("24", 64, 98); });
     const num = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), new THREE.MeshStandardMaterial({ map: n, transparent: true })); num.position.set(0, 2.2, 0.305); body.add(num); }
   if (who === "maya") { const hem = box(1.14, 0.18, 0.62, m.topD, 0.06); hem.position.y = 1.62; body.add(hem); }
@@ -775,17 +784,42 @@ const MOOD = {
   rain: { lift: [0.0, 0.02, 0.04], gain: [0.82, 0.92, 1.04], sat: 0.75, fog: "#1c252d", key: "#bcd4ea", hemi: "#8aa4b8", parts: "rain" },
   snow: { lift: [0.03, 0.04, 0.07], gain: [0.9, 0.98, 1.1], sat: 0.82, fog: "#c9d6e6", key: "#dfeaff", hemi: "#cfe0ff", parts: "snow" }
 };
-const M = FILM ? MOOD[window.EPISODE?.mood] || MOOD.moon : null;
+const M = FILM ? { ...(MOOD[window.EPISODE?.mood] || MOOD.moon) } : null;
+// Oil: the seven moods become two palettes, candle (warm) and window (cool grey-green), over the same brown dark.
+const COOL = ["moon", "rain", "snow"].includes(window.EPISODE?.mood || "moon");
+if (OIL) Object.assign(M, COOL
+  ? { lift: [0.022, 0.024, 0.02], gain: [0.98, 0.97, 0.86], sat: 0.5, fog: "#0d0f0d", key: "#f0e6cc", hemi: "#5d6a62" }
+  : { lift: [0.032, 0.02, 0.01], gain: [1.04, 0.93, 0.74], sat: 0.6, fog: "#120c07", key: "#ffce8c", hemi: "#6b4a2c" });
+let candle = null;
+if (OIL) {
+  candle = new THREE.SpotLight(M.key, 150, 26, 0.62, 0.95, 1.7);
+  candle.castShadow = true; candle.shadow.mapSize.set(1024, 1024); candle.shadow.bias = -0.0006; candle.shadow.radius = 6;
+  candle.shadow.camera.near = 1; candle.shadow.camera.far = 24;
+  scene.add(candle); scene.add(candle.target); key.castShadow = false;
+}
 let composer = null, grade = null, PARTS = null;
 if (FILM) {
   composer = new EffectComposer(renderer);
   composer.setPixelRatio(1); composer.setSize(W, H);
   composer.addPass(new RenderPass(scene, camera));
   // Bloom works on a quarter-size image: it is a soft glow, and full size doubled the render time on SwiftShader.
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 4, H / 4), 0.55, 0.55, 0.72));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 4, H / 4), OIL ? 0.32 : 0.55, 0.55, OIL ? 0.8 : 0.72));
   composer.addPass(new OutputPass());
+  // Brush strokes: a Kuwahara filter (each pixel takes the calmest of its four neighbourhoods), which flattens
+  // small detail into dabs and keeps the edges, the way oil paint does.
+  if (OIL) composer.addPass(new ShaderPass({
+    uniforms: { tDiffuse: { value: null }, px: { value: new THREE.Vector2(1 / W, 1 / H) } },
+    vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+    fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 px; varying vec2 vUv;
+      void quad(vec2 s, inout vec3 best, inout float low){ vec3 m = vec3(0.0), q = vec3(0.0);
+        for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) { vec3 c = texture2D(tDiffuse, vUv + vec2(float(i), float(j)) * 2.3 * s * px).rgb; m += c; q += c * c; }
+        m /= 16.0; q = abs(q / 16.0 - m * m); float v = q.r + q.g + q.b; if (v < low) { low = v; best = m; } }
+      void main(){ vec3 b = vec3(0.0); float low = 9.0;
+        quad(vec2(1.0, 1.0), b, low); quad(vec2(-1.0, 1.0), b, low); quad(vec2(1.0, -1.0), b, low); quad(vec2(-1.0, -1.0), b, low);
+        gl_FragColor = vec4(b, 1.0); }`
+  }));
   grade = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, lift: { value: new THREE.Vector3(...M.lift) }, gain: { value: new THREE.Vector3(...M.gain) }, sat: { value: M.sat }, time: { value: 0 }, vig: { value: 0.42 } },
+    uniforms: { tDiffuse: { value: null }, lift: { value: new THREE.Vector3(...M.lift) }, gain: { value: new THREE.Vector3(...M.gain) }, sat: { value: M.sat }, time: { value: 0 }, vig: { value: OIL ? 0.78 : 0.42 } },
     vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
     fragmentShader: `uniform sampler2D tDiffuse; uniform vec3 lift; uniform vec3 gain; uniform float sat; uniform float time; uniform float vig; varying vec2 vUv;
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + time*7.0) * 43758.5453); }
@@ -794,7 +828,9 @@ if (FILM) {
         c = c * gain + lift * (1.0 - c);
         c = (c - 0.5) * 1.08 + 0.5;
         vec2 d = vUv - 0.5; d.x *= 0.62; c *= 1.0 - vig * smoothstep(0.18, 0.72, length(d));
-        c += (h(vUv * 900.0) - 0.5) * 0.012;
+        ${OIL ? `vec2 g = vUv * vec2(1080.0, 1920.0);
+        float weave = 0.5 * (sin(g.x * 2.09) + sin(g.y * 2.09));
+        c *= 1.0 + 0.045 * weave;` : "c += (h(vUv * 900.0) - 0.5) * 0.012;"}
         gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }`
   });
   composer.addPass(grade);
@@ -829,6 +865,10 @@ function filmLights() {
   blend(key.color, M.key, 0.55); blend(hemi.color, M.hemi, 0.5);
   const fc = scene.fog.color.clone().lerp(new THREE.Color(M.fog), 0.6); scene.fog.color.copy(fc);
   if (scene.background?.isColor) scene.background.lerp(new THREE.Color(M.fog), 0.5);
+  if (OIL) {
+    scene.background = new THREE.Color(M.fog); scene.fog.color.set(M.fog);
+    key.intensity = CITY.visible ? 0.5 : 0.22; hemi.intensity = CITY.visible ? 0.55 : 0.5; lamp.visible = activeSet === "room"; lamp.intensity = 3; rim.visible = false;
+  }
 }
 if (FILM) filmLights();
 // Film camera: quicker cuts (the reference's median shot was 1.25 s), more close-ups and slow push-ins.
@@ -922,6 +962,12 @@ window.World = {
       CAT.userData.jaw.rotation.x = 0;
       camera.fov = fov; camera.updateProjectionMatrix();
       camera.position.copy(pos); camera.lookAt(target);
+      if (OIL) {
+        // The light stands high to one side of whoever is being watched, as in the painting, and flickers a little.
+        const o = sh.type === "aerial" || sh.type === "wide" ? V((P.x + Q.x) / 2, 0, (P.z + Q.z) / 2) : S;
+        candle.position.set(o.x + (inCity ? 2.1 : -4.6), 5.6, o.z + (inCity ? 4.7 : 2.6)); candle.target.position.set(o.x, 2.6, o.z); candle.target.updateMatrixWorld();
+        candle.intensity = (inCity ? 56 : 92) * (1 + 0.035 * Math.sin(t * 7.3) + 0.02 * Math.sin(t * 17.1));
+      }
       // Close shots: the fog closes in, so the background falls away like a shallow depth of field.
       const close = ["close", "push", "ots"].includes(sh.type);
       const baseNear = inCity ? 70 : activeSet === "palace" ? 40 : 18, baseFar = inCity ? 260 : activeSet === "palace" ? 90 : 34;
