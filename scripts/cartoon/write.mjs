@@ -20,7 +20,7 @@ import { advance, money, ACTIONS, startSeason2, s2Intro, startSeason3, s3Intro, 
 import { NOTES, DESK, PLOT } from "./story.mjs";
 import { PLAN_ARCS, PLAN_FROM } from "./season3-plan.mjs";
 import { HAND } from "./plan/hand.mjs";
-import { firstPerson as fp } from "./first-person.mjs";
+import { firstPerson as fp, mendI } from "./first-person.mjs";
 import { universeBrief, plotFor, PLACE_SETS, WEDDING, WEDDING_NUMS } from "./universe.mjs";
 import { geminiJson, groqJson, GEMINI_FEED_MODEL, GROQ_FEED_MODELS } from "../../lib/providers.mjs";
 
@@ -583,6 +583,7 @@ function repairFilm(o, f) {
     // A film stays on the people: no receipt or bank cards (an empty receipt sat on screen for 8 s, 29 Dec).
     if (b.scene === "receipt" || b.scene === "bank") b.scene = b.who === "dev" ? "dev" : mayaIn ? "couple" : "room";
     if (b.who === "narr" && !b.silent && /\bTheo\b/.test(b.say || "")) b.say = fp(b.say).replace(/\bTheo\b/g, "I");
+    if (!b.silent && b.say) b.say = mendI(b.say);
   }
   // A "silent" line written as narration ("I touched...") is spoken after all, and a real silent beat follows it.
   const st = o.story || [];

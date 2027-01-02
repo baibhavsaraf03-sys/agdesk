@@ -38,6 +38,8 @@ const EXACT = [
   ["Theo asks, and learns the bill", "I ask, and learn the bill is my mother's, not mine, so I do not sign."]
 ];
 const base = (v) => IRR[v] || (/(ch|sh|ss|x|zz|o)es$/.test(v) ? v.slice(0, -2) : /[^aeiou]ies$/.test(v) ? v.slice(0, -3) + "y" : /s$/.test(v) && !/ss$/.test(v) ? v.slice(0, -1) : v);
+/** "I hires the car" -> "I hire the car": a free writer sometimes copies a fact's verb as it stands. */
+export const mendI = (x) => String(x).replace(/\bI ((?:quietly |still |also |just |then )?)([a-z]{2,}s)\b/g, (m, adv, v) => /^(was|is|always|as|this|its|perhaps|sometimes|nevertheless|besides|guess|miss|pass|press|toss|cross|dress|kiss|confess|discuss|express|stress|possess|bus)$/.test(v) || NOT_VERB.has(v) ? m : `I ${adv}${base(v)}`);
 export function firstPerson(x) {
   return String(x).split(/(?<=[.!?]) /).map((s) => {
     const exact = EXACT.find(([a]) => s.startsWith(a));
